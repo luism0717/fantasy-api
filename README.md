@@ -128,7 +128,7 @@ Tests run against an isolated `fantasy_test_db` database — your real data is n
 
 ---
 
-## What I Learned
+## Concepts
 
 - Design and build a REST API from scratch
 - How JWT authentication works under the hood
