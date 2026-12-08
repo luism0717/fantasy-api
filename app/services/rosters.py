@@ -38,7 +38,7 @@ def add_to_roster(db: Session, data: schemas.RosterAdd, user: models.User) -> mo
     except IntegrityError:
         # A concurrent request inserted the same (team, player) after our check.
         db.rollback()
-        raise ConflictError("Player already on this roster")
+        raise ConflictError("Player already on this roster") from None
     db.refresh(roster)
     return roster
 
