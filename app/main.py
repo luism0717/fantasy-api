@@ -1,11 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
-from app.database import engine
-from app import models
 from app.routers import players, auth, leagues, rosters
-
-models.Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
     title = "Fantasy Sports API",
@@ -29,4 +25,4 @@ app.include_router(rosters.router)
 
 @app.get("/", tags=["Health"])
 def root():
-    return {"message": "Fantasy API is alive!"}
+    return {"message": "Fantasy API is alive!"}

@@ -100,12 +100,18 @@ cp .env.example .env
 ```
 Required: `DATABASE_URL`, `SECRET_KEY`, `CORS_ORIGINS` (comma-separated). Optional: `ACCESS_TOKEN_EXPIRE_MINUTES` (default 1440). `TEST_DATABASE_URL` is required to run the tests.
 
-**4. Run the server**
+**4. Apply database migrations**
+```bash
+alembic upgrade head
+```
+After changing `models.py`, generate a migration with `alembic revision --autogenerate -m "describe change"`, review it, then upgrade. If your database was created by the old `create_all()` startup, run `alembic stamp head` once instead.
+
+**5. Run the server**
 ```bash
 uvicorn app.main:app --reload
 ```
 
-**5. Open the docs**
+**6. Open the docs**
 Visit `http://localhost:8000/docs`
 
 ---
@@ -128,7 +134,6 @@ Tests run against an isolated `fantasy_test_db` database — your real data is n
 - [ ] Waiver wire system for adding/dropping players
 - [ ] Admin role: add an `is_admin` flag (default false) to users and restrict `POST`/`DELETE /players` to admins, since players are a shared catalog
 - [ ] Verify team ownership on `DELETE /rosters/{id}` and `POST /rosters` (currently only requires login)
-- [ ] Add Alembic migrations for schema changes
 
 ---
 
