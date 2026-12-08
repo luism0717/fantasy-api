@@ -1,15 +1,15 @@
-import os
-os.environ.setdefault("SECRET_KEY", "test-secret-key")
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
+from app.config import settings
 from app.main import app
 from app.database import Base, get_db
 
-TEST_DATABASE_URL = "postgresql://fantasy_user:password123@localhost/fantasy_test_db"
+if not settings.test_database_url:
+    raise RuntimeError("TEST_DATABASE_URL must be set to run the tests")
 
-engine = create_engine(TEST_DATABASE_URL)
+engine = create_engine(settings.test_database_url)
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 def override_get_db():

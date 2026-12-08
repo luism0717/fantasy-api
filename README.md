@@ -94,10 +94,11 @@ exit
 ```
 
 **3. Create a `.env` file**
+Copy the template and fill in real values (the app refuses to start if required settings are missing):
+```bash
+cp .env.example .env
 ```
-DATABASE_URL=postgresql://fantasy_user:password123@localhost/fantasy_db
-SECRET_KEY=your-secret-key
-```
+Required: `DATABASE_URL`, `SECRET_KEY`, `CORS_ORIGINS` (comma-separated). Optional: `ACCESS_TOKEN_EXPIRE_MINUTES` (default 1440). `TEST_DATABASE_URL` is required to run the tests.
 
 **4. Run the server**
 ```bash

@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from app.config import settings
 from app.database import engine
 from app import models
 from app.routers import players, auth, leagues, rosters
@@ -14,7 +15,7 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=settings.cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -28,4 +29,4 @@ app.include_router(rosters.router)
 
 @app.get("/", tags=["Health"])
 def root():
-    return {"message": "Fantasy API is alive!"}
+    return {"message": "Fantasy API is alive!"}

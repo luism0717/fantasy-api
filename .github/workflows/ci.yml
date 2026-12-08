@@ -25,6 +25,8 @@ jobs:
     env:
       SECRET_KEY: ci-test-secret-key
       DATABASE_URL: postgresql://fantasy_user:password123@localhost/fantasy_test_db
+      TEST_DATABASE_URL: postgresql://fantasy_user:password123@localhost/fantasy_test_db
+      CORS_ORIGINS: http://localhost:5173
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
