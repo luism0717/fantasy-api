@@ -35,30 +35,27 @@ http://localhost:8000/docs to click through every endpoint.
 
 ---
 
-## API Endpoints
+## API at a Glance
 
-All resource routes are under `/api/v1`. Auth is a JWT bearer token from `/api/v1/auth/login`.
-"Admin" means `users.is_admin` is true (see [docs/local-setup.md](docs/local-setup.md#admins)).
+Resources live under `/api/v1`: **auth**, **players**, **leagues** (create / join by invite code),
+and **rosters**. Auth is a JWT bearer token. The full route table with auth requirements is in
+[docs/api.md](docs/api.md), and every endpoint is explorable at http://localhost:8000/docs.
 
-| Method | Route | Auth | Description |
-|---|---|---|---|
-| GET | `/` | No | Liveness message |
-| GET | `/health` | No | Health check; verifies DB connectivity (503 if down) |
-| POST | `/api/v1/auth/register` | No | Create account |
-| POST | `/api/v1/auth/login` | No | Get JWT token (OAuth2 password form) |
-| GET | `/api/v1/players` | No | List players (paginated) |
-| GET | `/api/v1/players/{id}` | No | Get one player |
-| POST | `/api/v1/players` | Admin | Add a player |
-| DELETE | `/api/v1/players/{id}` | Admin | Remove a player (also drops it from all rosters) |
-| GET | `/api/v1/leagues` | No | List leagues (paginated) |
-| GET | `/api/v1/leagues/{id}` | No | Get one league |
-| POST | `/api/v1/leagues` | Yes | Create a league (caller becomes commissioner; invite code is generated) |
-| POST | `/api/v1/leagues/{id}/join` | Yes | Join with invite code, creating a team (403 on bad code, 400 if league is full) |
-| POST | `/api/v1/rosters` | Yes (team owner) | Add player to your team's roster (403 if you don't own the team, 400 if already on it) |
-| GET | `/api/v1/rosters/{team_id}` | No | Get team roster (paginated) |
-| DELETE | `/api/v1/rosters/{id}` | Yes (team owner) | Drop a player (403 if you don't own the team) |
+---
 
-List endpoints accept `?limit=` (1-100, default 50) and `?offset=` (default 0).
+## Architecture
+
+```mermaid
+flowchart LR
+    Client([Client]) --> MW[Middleware<br/>request ID, logging, CORS]
+    MW --> R[Routers<br/>HTTP + validation]
+    R --> S[Services<br/>business rules]
+    S --> DB[(PostgreSQL)]
+```
+
+Routers stay thin; services hold the rules and raise domain errors that one handler maps to
+HTTP responses. See [docs/architecture.md](docs/architecture.md) for the data model, auth flow
+and deployment diagrams.
 
 ---
 
@@ -76,7 +73,8 @@ in your environment for anything beyond local use.
 
 Prefer running without Docker, running tests, or making an admin user? See
 [docs/local-setup.md](docs/local-setup.md). Code layout is in
-[docs/project-structure.md](docs/project-structure.md).
+[docs/project-structure.md](docs/project-structure.md); design is in
+[docs/architecture.md](docs/architecture.md).
 
 ---
 

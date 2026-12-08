@@ -5,6 +5,8 @@ app/
 ├── main.py          # App entry point: CORS, error handler, /api/v1 router, / and /health
 ├── config.py        # Settings loaded from env vars / .env (pydantic-settings)
 ├── database.py      # PostgreSQL connection and session management
+├── middleware.py    # Request ID, per-request access log, 500 handling
+├── logging_config.py # Structured (JSON-capable) logging setup
 ├── models.py        # SQLAlchemy database table definitions
 ├── schemas.py       # Pydantic request/response models
 ├── security.py      # Password hashing, JWT creation/validation, get_current_user, require_admin
@@ -20,7 +22,7 @@ app/
     ├── players.py
     ├── leagues.py
     └── rosters.py
-migrations/          # Alembic environment and versions/ (0001 initial schema, 0002 users.is_admin)
+migrations/          # Alembic environment and versions/ (0001 initial schema, 0002 users.is_admin, 0003 constraints)
 tests/
 ├── conftest.py      # Shared test config and isolated test database
 ├── test_health.py   # Health check tests
