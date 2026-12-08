@@ -1,3 +1,4 @@
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app import models, schemas
@@ -32,7 +33,12 @@ def add_to_roster(db: Session, data: schemas.RosterAdd, user: models.User) -> mo
 
     roster = models.Roster(team_id=data.team_id, player_id=data.player_id)
     db.add(roster)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        # A concurrent request inserted the same (team, player) after our check.
+        db.rollback()
+        raise ConflictError("Player already on this roster")
     db.refresh(roster)
     return roster
 

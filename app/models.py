@@ -1,4 +1,14 @@
-from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Integer, String, false
+from sqlalchemy import (
+    Boolean,
+    Column,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    UniqueConstraint,
+    false,
+)
 from sqlalchemy.sql import func
 
 from app.database import Base
@@ -32,7 +42,7 @@ class League(Base):
     invite_code = Column(String, nullable=False, unique=True)
     sport = Column(String, default="nfl")
     max_teams = Column(Integer, default=10)
-    commissioner_id = Column(Integer, ForeignKey("users.id"))
+    commissioner_id = Column(Integer, ForeignKey("users.id"), nullable=False)
 
 
 class Team(Base):
@@ -41,15 +51,16 @@ class Team(Base):
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String, nullable=False)
     total_points = Column(Float, default=0.0)
-    league_id = Column(Integer, ForeignKey("leagues.id"))
-    owner_id = Column(Integer, ForeignKey("users.id"))
+    league_id = Column(Integer, ForeignKey("leagues.id"), nullable=False)
+    owner_id = Column(Integer, ForeignKey("users.id"), nullable=False)
 
 
 class Roster(Base):
     __tablename__ = "rosters"
+    __table_args__ = (UniqueConstraint("team_id", "player_id", name="uq_rosters_team_player"),)
 
     id = Column(Integer, primary_key=True, index=True)
-    team_id = Column(Integer, ForeignKey("teams.id"))
-    player_id = Column(Integer, ForeignKey("players.id"))
+    team_id = Column(Integer, ForeignKey("teams.id"), nullable=False)
+    player_id = Column(Integer, ForeignKey("players.id"), nullable=False)
     is_starter = Column(Boolean, default=True)
     acquired_at = Column(DateTime(timezone=True), server_default=func.now())
