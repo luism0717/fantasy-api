@@ -29,7 +29,9 @@ pre-commit install
 ## Style
 
 - Formatting and linting are handled by `ruff` (config in `pyproject.toml`).
-- Keep routers thin; put logic in services where it exists.
+- Keep routers thin; put logic and DB queries in `app/services/` and raise `ServiceError`
+  subclasses (see `app/services/errors.py`) rather than `HTTPException`.
+- New routes go under the `/api/v1` router in `app/main.py`.
 - Commit messages: short imperative summary (e.g. `feat: add waiver endpoint`).
 
 ## License

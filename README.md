@@ -23,31 +23,42 @@ No setup needed - open the link, click any endpoint, and test it live.
 | Framework | FastAPI | Modern Python framework with automatic docs generation |
 | Database | PostgreSQL | Industry-standard relational database |
 | ORM | SQLAlchemy | Type-safe database queries without writing raw SQL |
+| Migrations | Alembic | Versioned schema changes instead of `create_all()` |
+| Config | pydantic-settings | Typed settings from env vars / `.env`; fails fast if required values are missing |
 | Auth | JWT (python-jose) | Stateless authentication - learned how tokens work under the hood |
 | Password Hashing | bcrypt (passlib) | Industry standard - never store plain text passwords |
 | Testing | pytest + httpx | Isolated test suite with a separate test database |
-| Hosting | Railway | Simple cloud deployment connected to GitHub |
+| Tooling | ruff, pre-commit | Linting and formatting, enforced locally and in CI |
+| CI | GitHub Actions + Codecov | Lint, migrations check, tests with coverage on every push/PR |
+| Containers | Docker + Compose | One-command local setup (API + Postgres) |
+| Hosting | Railway | Simple cloud deployment connected to GitHub (migrations run as the release step) |
 
 ---
 
 ## API Endpoints
 
+All resource routes are under `/api/v1`. Auth is a JWT bearer token from `/api/v1/auth/login`.
+"Admin" means `users.is_admin` is true (see [docs/local-setup.md](docs/local-setup.md#admins)).
+
 | Method | Route | Auth | Description |
 |---|---|---|---|
-| GET | `/api/v1/players` | No | List all players |
+| GET | `/` | No | Liveness message |
+| GET | `/health` | No | Health check; verifies DB connectivity (503 if down) |
+| POST | `/api/v1/auth/register` | No | Create account |
+| POST | `/api/v1/auth/login` | No | Get JWT token (OAuth2 password form) |
+| GET | `/api/v1/players` | No | List players (paginated) |
 | GET | `/api/v1/players/{id}` | No | Get one player |
 | POST | `/api/v1/players` | Admin | Add a player |
 | DELETE | `/api/v1/players/{id}` | Admin | Remove a player (also drops it from all rosters) |
-| GET | `/health` | No | Health check; verifies DB connectivity (503 if down) |
-| POST | `/api/v1/auth/register` | No | Create account |
-| POST | `/api/v1/auth/login` | No | Get JWT token |
-| GET | `/api/v1/leagues` | No | List all leagues |
+| GET | `/api/v1/leagues` | No | List leagues (paginated) |
 | GET | `/api/v1/leagues/{id}` | No | Get one league |
-| POST | `/api/v1/leagues` | Yes | Create a league |
-| POST | `/api/v1/leagues/{id}/join` | Yes | Join with invite code |
-| POST | `/api/v1/rosters` | Yes | Add player to roster |
-| GET | `/api/v1/rosters/{team_id}` | No | Get team roster |
-| DELETE | `/api/v1/rosters/{id}` | Yes | Drop a player |
+| POST | `/api/v1/leagues` | Yes | Create a league (caller becomes commissioner; invite code is generated) |
+| POST | `/api/v1/leagues/{id}/join` | Yes | Join with invite code, creating a team (403 on bad code, 400 if league is full) |
+| POST | `/api/v1/rosters` | Yes (team owner) | Add player to your team's roster (403 if you don't own the team, 400 if already on it) |
+| GET | `/api/v1/rosters/{team_id}` | No | Get team roster (paginated) |
+| DELETE | `/api/v1/rosters/{id}` | Yes (team owner) | Drop a player (403 if you don't own the team) |
+
+List endpoints accept `?limit=` (1-100, default 50) and `?offset=` (default 0).
 
 ---
 
@@ -76,7 +87,6 @@ Prefer running without Docker, running tests, or making an admin user? See
 - [ ] Player stats and fantasy point calculation
 - [ ] React frontend
 - [ ] Waiver wire system for adding/dropping players
-- [ ] Verify team ownership on `DELETE /rosters/{id}` and `POST /rosters` (currently only requires login)
 - [ ] Investigate moving dependencies into `pyproject.toml` (with a lock file via `uv`/`pip-compile`) and dropping the `requirements*.txt` files
 
 ---

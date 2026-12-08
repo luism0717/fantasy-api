@@ -46,13 +46,21 @@ was created by the old `create_all()` startup, run `alembic stamp head` once ins
 ```bash
 uvicorn app.main:app --reload
 ```
-Docs are at `http://localhost:8000/docs`.
+Docs are at `http://localhost:8000/docs`; `http://localhost:8000/health` checks DB connectivity.
 
 ## Tests
 ```bash
 pytest tests/ -v
 ```
-Tests run against an isolated `fantasy_test_db` database; your real data is never touched.
+Add `--cov=app` for coverage (what CI does).
+Tests run against the database in `TEST_DATABASE_URL` (`fantasy_test_db` in the setup above); your
+real data is never touched.
+
+## Lint and format
+```bash
+ruff check . && ruff format --check .
+```
+`pre-commit install` runs these automatically on each commit.
 
 ## Admins
 Admins are set via the `users.is_admin` column, e.g.

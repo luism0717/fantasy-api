@@ -2,23 +2,41 @@
 
 ```
 app/
-├── main.py          # App entry point — registers all routers
+├── main.py          # App entry point: CORS, error handler, /api/v1 router, / and /health
+├── config.py        # Settings loaded from env vars / .env (pydantic-settings)
+├── database.py      # PostgreSQL connection and session management
 ├── models.py        # SQLAlchemy database table definitions
 ├── schemas.py       # Pydantic request/response models
-├── database.py      # PostgreSQL connection and session management
-├── security.py      # JWT token creation and validation
-└── routers/
-    ├── auth.py      # Register and login endpoints
-    ├── players.py   # Player CRUD endpoints
-    ├── leagues.py   # League management endpoints
-    └── rosters.py   # Roster management endpoints
+├── security.py      # Password hashing, JWT creation/validation, get_current_user, require_admin
+├── pagination.py    # Shared ?limit= / ?offset= dependency
+├── routers/         # Thin HTTP layer: parse input, call a service, shape the response
+│   ├── auth.py      # Register and login endpoints
+│   ├── players.py   # Player endpoints (create/delete are admin-only)
+│   ├── leagues.py   # League create/list/get/join endpoints
+│   └── rosters.py   # Roster endpoints (writes require team ownership)
+└── services/        # Business logic and DB queries
+    ├── errors.py    # ServiceError subclasses (NotFound, Forbidden, Conflict, Unauthorized) -> HTTP
+    ├── auth.py
+    ├── players.py
+    ├── leagues.py
+    └── rosters.py
+migrations/          # Alembic environment and versions/ (0001 initial schema, 0002 users.is_admin)
 tests/
 ├── conftest.py      # Shared test config and isolated test database
+├── test_health.py   # Health check tests
 ├── test_auth.py     # Auth endpoint tests
 ├── test_players.py  # Player endpoint tests
 ├── test_leagues.py  # League endpoint tests
 └── test_rosters.py  # Roster endpoint tests
+Dockerfile, docker-compose.yml   # Container image (runs migrations, then uvicorn) and local stack
+Procfile                         # Railway: `release` runs migrations, `web` starts the server
+.github/workflows/ci.yml         # Lint, migration check, tests + coverage
+pyproject.toml                   # ruff, pytest and mypy config
+requirements.txt / requirements-dev.txt   # Runtime / dev dependencies
 ```
 
-List endpoints (`/players`, `/leagues`, `/rosters/{team_id}`) accept `?limit=` (1–100,
+Request flow: router -> service -> database. Services raise `ServiceError` subclasses, and
+`main.py` turns them into JSON `{"detail": ...}` responses with the matching status code.
+
+List endpoints (`/api/v1/players`, `/api/v1/leagues`, `/api/v1/rosters/{team_id}`) accept `?limit=` (1–100,
 default 50) and `?offset=` (default 0).
