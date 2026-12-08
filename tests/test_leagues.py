@@ -1,12 +1,15 @@
 def test_create_league_unauthenticated(client):
-    response = client.post("/api/v1/leagues/", json={"name": "Test", "sport": "test", "max_teams": 8})
+    response = client.post(
+        "/api/v1/leagues/", json={"name": "Test", "sport": "test", "max_teams": 8}
+    )
     assert response.status_code == 401
 
 
 def test_create_league(client):
     # Resiter User
     client.post(
-        "/api/v1/auth/register", json={"username": "luis", "email": "luis@test.com", "password": "test123"}
+        "/api/v1/auth/register",
+        json={"username": "luis", "email": "luis@test.com", "password": "test123"},
     )
     # Login to get a token
     login = client.post("/api/v1/auth/login", data={"username": "luis", "password": "test123"})
@@ -32,7 +35,8 @@ def test_get_league_not_found(client):
 def test_join_league(client):
     # Resiter User
     client.post(
-        "/api/v1/auth/register", json={"username": "luis", "email": "luis@test.com", "password": "test123"}
+        "/api/v1/auth/register",
+        json={"username": "luis", "email": "luis@test.com", "password": "test123"},
     )
     # Login to get a token
     login = client.post("/api/v1/auth/login", data={"username": "luis", "password": "test123"})
@@ -45,14 +49,17 @@ def test_join_league(client):
     )
     invite_code = league.json()["invite_code"]
     response = client.post(
-        "/api/v1/leagues/1/join", json={"name": "My Team", "invite_code": invite_code}, headers=headers
+        "/api/v1/leagues/1/join",
+        json={"name": "My Team", "invite_code": invite_code},
+        headers=headers,
     )
     assert response.status_code == 201
 
 
 def test_join_league_with_other_leagues_invite_code(client):
     client.post(
-        "/api/v1/auth/register", json={"username": "luis", "email": "luis@test.com", "password": "test123"}
+        "/api/v1/auth/register",
+        json={"username": "luis", "email": "luis@test.com", "password": "test123"},
     )
     login = client.post("/api/v1/auth/login", data={"username": "luis", "password": "test123"})
     headers = {"Authorization": f"Bearer {login.json()['access_token']}"}

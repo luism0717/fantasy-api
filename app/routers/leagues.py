@@ -20,9 +20,7 @@ def create_league(
 
 
 @router.get("/", response_model=list[schemas.LeagueResponse])
-def get_leagues(
-    db: Session = Depends(get_db), page: Pagination = Depends(pagination_params)
-):
+def get_leagues(db: Session = Depends(get_db), page: Pagination = Depends(pagination_params)):
     return league_service.list_leagues(db, page)
 
 

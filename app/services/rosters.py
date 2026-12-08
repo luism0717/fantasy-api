@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from app import models, schemas
 from app.pagination import Pagination
 from app.services.errors import ConflictError, ForbiddenError, NotFoundError
+from app.services.players import get_player
 
 
 def get_owned_team(db: Session, team_id: int, user: models.User) -> models.Team:
@@ -16,6 +17,7 @@ def get_owned_team(db: Session, team_id: int, user: models.User) -> models.Team:
 
 def add_to_roster(db: Session, data: schemas.RosterAdd, user: models.User) -> models.Roster:
     get_owned_team(db, data.team_id, user)
+    get_player(db, data.player_id)
 
     existing = (
         db.query(models.Roster)

@@ -11,9 +11,7 @@ router = APIRouter(prefix="/players", tags=["Players"])
 
 
 @router.get("/", response_model=list[schemas.PlayerResponse])
-def get_players(
-    db: Session = Depends(get_db), page: Pagination = Depends(pagination_params)
-):
+def get_players(db: Session = Depends(get_db), page: Pagination = Depends(pagination_params)):
     return player_service.list_players(db, page)
 
 

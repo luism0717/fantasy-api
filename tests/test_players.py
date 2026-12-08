@@ -1,10 +1,3 @@
-from fastapi.testclient import TestClient
-
-from app.main import app
-
-client = TestClient(app)
-
-
 def test_get_players(client):
     response = client.get("/api/v1/players/")
     assert response.status_code == 200
@@ -87,7 +80,9 @@ def test_admin_delete_player_removes_roster_entries(client, admin_headers):
         "/api/v1/rosters/", json={"team_id": team["id"], "player_id": player["id"]}, headers=owner
     )
 
-    assert client.delete(f"/api/v1/players/{player['id']}", headers=admin_headers).status_code == 200
+    assert (
+        client.delete(f"/api/v1/players/{player['id']}", headers=admin_headers).status_code == 200
+    )
     assert client.get(f"/api/v1/rosters/{team['id']}").json() == []
 
 
