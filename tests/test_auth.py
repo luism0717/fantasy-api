@@ -3,6 +3,14 @@ def test_register_user(client):
     response = client.post("/auth/register", json={"username": "luis", "email": "luis@test.com", "password": "test123"})
     assert response.status_code == 201
 
+def test_register_does_not_return_password(client):
+    response = client.post("/auth/register", json={"username": "luis", "email": "luis@test.com", "password": "test123"})
+    body = response.json()
+    assert "hashed_password" not in body
+    assert "password" not in body
+    assert body["username"] == "luis"
+    assert body["email"] == "luis@test.com"
+
 def test_register_duplicate_email(client):
     client.post("/auth/register", json={"username": "luis", "email": "luis@test.com", "password": "test123"})
     second_response = client.post("/auth/register", json={"username": "luis", "email": "luis@test.com", "password": "test123"})
