@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from app import models, schemas
 from app.database import get_db
+from app.pagination import Pagination, pagination_params
 from app.security import get_current_user
 from app.services import leagues as league_service
 
@@ -19,8 +20,10 @@ def create_league(
 
 
 @router.get("/", response_model=list[schemas.LeagueResponse])
-def get_leagues(db: Session = Depends(get_db)):
-    return league_service.list_leagues(db)
+def get_leagues(
+    db: Session = Depends(get_db), page: Pagination = Depends(pagination_params)
+):
+    return league_service.list_leagues(db, page)
 
 
 @router.get("/{league_id}", response_model=schemas.LeagueResponse)

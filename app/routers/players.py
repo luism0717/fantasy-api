@@ -3,15 +3,18 @@ from sqlalchemy.orm import Session
 
 from app import models, schemas
 from app.database import get_db
-from app.security import get_current_user
+from app.pagination import Pagination, pagination_params
+from app.security import require_admin
 from app.services import players as player_service
 
 router = APIRouter(prefix="/players", tags=["Players"])
 
 
 @router.get("/", response_model=list[schemas.PlayerResponse])
-def get_players(db: Session = Depends(get_db)):
-    return player_service.list_players(db)
+def get_players(
+    db: Session = Depends(get_db), page: Pagination = Depends(pagination_params)
+):
+    return player_service.list_players(db, page)
 
 
 @router.get("/{player_id}", response_model=schemas.PlayerResponse)
@@ -23,7 +26,7 @@ def get_player(player_id: int, db: Session = Depends(get_db)):
 def create_player(
     player: schemas.Player,
     db: Session = Depends(get_db),
-    current_user: models.User = Depends(get_current_user),
+    _admin: models.User = Depends(require_admin),
 ):
     return player_service.create_player(db, player)
 
@@ -32,6 +35,6 @@ def create_player(
 def remove_player(
     player_id: int,
     db: Session = Depends(get_db),
-    current_user: models.User = Depends(get_current_user),
+    _admin: models.User = Depends(require_admin),
 ):
-    return player_service.remove_player(db, player_id, current_user)
+    return player_service.remove_player(db, player_id)

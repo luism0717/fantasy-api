@@ -53,19 +53,20 @@ tests/
 
 | Method | Route | Auth | Description |
 |---|---|---|---|
-| GET | `/players` | No | List all players |
-| GET | `/players/{id}` | No | Get one player |
-| POST | `/players` | Yes | Add a player |
-| DELETE | `/players/{id}` | Yes | Remove a player (403 if it is on a team you don't own) |
-| POST | `/auth/register` | No | Create account |
-| POST | `/auth/login` | No | Get JWT token |
-| GET | `/leagues` | No | List all leagues |
-| GET | `/leagues/{id}` | No | Get one league |
-| POST | `/leagues` | Yes | Create a league |
-| POST | `/leagues/{id}/join` | Yes | Join with invite code |
-| POST | `/rosters` | Yes | Add player to roster |
-| GET | `/rosters/{team_id}` | No | Get team roster |
-| DELETE | `/rosters/{id}` | Yes | Drop a player |
+| GET | `/api/v1/players` | No | List all players |
+| GET | `/api/v1/players/{id}` | No | Get one player |
+| POST | `/api/v1/players` | Admin | Add a player |
+| DELETE | `/api/v1/players/{id}` | Admin | Remove a player (also drops it from all rosters) |
+| GET | `/health` | No | Health check; verifies DB connectivity (503 if down) |
+| POST | `/api/v1/auth/register` | No | Create account |
+| POST | `/api/v1/auth/login` | No | Get JWT token |
+| GET | `/api/v1/leagues` | No | List all leagues |
+| GET | `/api/v1/leagues/{id}` | No | Get one league |
+| POST | `/api/v1/leagues` | Yes | Create a league |
+| POST | `/api/v1/leagues/{id}/join` | Yes | Join with invite code |
+| POST | `/api/v1/rosters` | Yes | Add player to roster |
+| GET | `/api/v1/rosters/{team_id}` | No | Get team roster |
+| DELETE | `/api/v1/rosters/{id}` | Yes | Drop a player |
 
 ---
 
@@ -123,6 +124,8 @@ pytest tests/ -v
 
 Tests run against an isolated `fantasy_test_db` database — your real data is never touched. 17 tests covering auth, players, leagues, and rosters.
 
+List endpoints (`/players`, `/leagues`, `/rosters/{team_id}`) accept `?limit=` (1–100, default 50) and `?offset=` (default 0). Admins are set via the `users.is_admin` column (e.g. `UPDATE users SET is_admin = true WHERE username = '...'`).
+
 ---
 
 ## Future Features
@@ -132,7 +135,6 @@ Tests run against an isolated `fantasy_test_db` database — your real data is n
 - [ ] Player stats and fantasy point calculation
 - [ ] React frontend
 - [ ] Waiver wire system for adding/dropping players
-- [ ] Admin role: add an `is_admin` flag (default false) to users and restrict `POST`/`DELETE /players` to admins, since players are a shared catalog
 - [ ] Verify team ownership on `DELETE /rosters/{id}` and `POST /rosters` (currently only requires login)
 - [ ] Investigate moving dependencies into `pyproject.toml` (with a lock file via `uv`/`pip-compile`) and dropping the `requirements*.txt` files
 

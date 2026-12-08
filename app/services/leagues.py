@@ -4,6 +4,7 @@ import string
 from sqlalchemy.orm import Session
 
 from app import models, schemas
+from app.pagination import Pagination
 from app.services.errors import ConflictError, ForbiddenError, NotFoundError
 
 
@@ -23,8 +24,14 @@ def create_league(
     return league
 
 
-def list_leagues(db: Session) -> list[models.League]:
-    return db.query(models.League).all()
+def list_leagues(db: Session, page: Pagination) -> list[models.League]:
+    return (
+        db.query(models.League)
+        .order_by(models.League.id)
+        .offset(page.offset)
+        .limit(page.limit)
+        .all()
+    )
 
 
 def get_league(db: Session, league_id: int, detail: str = "League ID not found") -> models.League:

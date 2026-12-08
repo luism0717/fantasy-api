@@ -34,3 +34,22 @@ def client():
     app.dependency_overrides[get_db] = override_get_db
     yield TestClient(app)
     app.dependency_overrides.clear()
+
+
+@pytest.fixture()
+def admin_headers(client):
+    """Auth headers for a freshly registered admin user."""
+    client.post(
+        "/api/v1/auth/register",
+        json={"username": "admin", "email": "admin@test.com", "password": "test123"},
+    )
+    from app import models
+
+    db = TestingSessionLocal()
+    try:
+        db.query(models.User).filter(models.User.username == "admin").update({"is_admin": True})
+        db.commit()
+    finally:
+        db.close()
+    login = client.post("/api/v1/auth/login", data={"username": "admin", "password": "test123"})
+    return {"Authorization": f"Bearer {login.json()['access_token']}"}
