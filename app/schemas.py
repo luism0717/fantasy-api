@@ -1,3 +1,4 @@
+from datetime import datetime
 from pydantic import BaseModel, ConfigDict
 
 # Pydantic models 
@@ -30,3 +31,47 @@ class CreateTeam(BaseModel):
 class RosterAdd(BaseModel):
     team_id: int
     player_id: int
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str
+
+
+class PlayerResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    position: str
+    nfl_team: str
+
+
+class LeagueResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    invite_code: str
+    sport: str
+    max_teams: int
+    commissioner_id: int
+
+
+class TeamResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    total_points: float
+    league_id: int
+    owner_id: int
+
+
+class RosterResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    team_id: int
+    player_id: int
+    is_starter: bool
+    acquired_at: datetime | None = None

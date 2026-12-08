@@ -1,61 +1,28 @@
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app import models, schemas
 from app.security import get_current_user
-import random
-import string
+from app.services import leagues as league_service
 
 router = APIRouter(prefix="/leagues", tags=["Leagues"])
 
-@router.post("/", status_code=201)
+
+@router.post("/", status_code=201, response_model=schemas.LeagueResponse)
 def create_league(league: schemas.CreateLeague, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
-    db_league = models.League(
-        name=league.name,
-        sport=league.sport,
-        max_teams=league.max_teams,
-        invite_code="".join(random.choices(string.ascii_uppercase + string.digits, k=6)),
-        commissioner_id=current_user.id
-    )
-    db.add(db_league)
-    db.commit()
-    db.refresh(db_league)
+    return league_service.create_league(db, league, current_user)
 
-    return db_league
 
-@router.get("/")
+@router.get("/", response_model=list[schemas.LeagueResponse])
 def get_leagues(db: Session = Depends(get_db)):
-    return db.query(models.League).all()
+    return league_service.list_leagues(db)
 
-@router.get("/{league_id}")
+
+@router.get("/{league_id}", response_model=schemas.LeagueResponse)
 def get_league(league_id: int, db: Session = Depends(get_db)):
-    league = db.query(models.League).filter(models.League.id == league_id).first()
-    if league is None:
-        raise HTTPException(status_code=404, detail="League ID not found")
-    
-    return league
+    return league_service.get_league(db, league_id)
 
-@router.post("/{league_id}/join", status_code=201)
+
+@router.post("/{league_id}/join", status_code=201, response_model=schemas.TeamResponse)
 def join_league(team: schemas.CreateTeam, league_id: int, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
-    league = db.query(models.League).filter(models.League.id == league_id).first()
-    if league is None:
-        raise HTTPException(status_code=404, detail="League not found")
-    
-    if league.invite_code != team.invite_code:
-        raise HTTPException(status_code=403, detail="Invalid invite code")
-    
-    leagueCapacity = db.query(models.Team).filter(models.Team.league_id == league_id).count()
-    if leagueCapacity >= league.max_teams:
-        raise HTTPException(status_code=400, detail="League is full")
-    
-    db_team = models.Team(
-        name = team.name,
-        total_points = 0,
-        league_id = league_id,
-        owner_id = current_user.id
-    )
-    db.add(db_team)
-    db.commit()
-    db.refresh(db_team)
-
-    return db_team
+    return league_service.join_league(db, league_id, team, current_user)
