@@ -88,6 +88,8 @@ Prefer running without Docker, running tests, or making an admin user? See
 - [ ] React frontend
 - [ ] Waiver wire system for adding/dropping players
 - [ ] Investigate moving dependencies into `pyproject.toml` (with a lock file via `uv`/`pip-compile`) and dropping the `requirements*.txt` files
+- [ ] Convert models to SQLAlchemy `Mapped[]` typing and add DB constraints. Do this before matchups, scoring and the waiver wire, which will each add several tables, so those migrations start from a clean base
+- [ ] Rate limiting, caching, async SQLAlchemy and background workers. Not needed yet add them when a feature calls for them
 
 ---
 
