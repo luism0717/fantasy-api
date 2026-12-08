@@ -1,11 +1,15 @@
 import random
 import string
+
 from sqlalchemy.orm import Session
+
 from app import models, schemas
 from app.services.errors import ConflictError, ForbiddenError, NotFoundError
 
 
-def create_league(db: Session, data: schemas.CreateLeague, commissioner: models.User) -> models.League:
+def create_league(
+    db: Session, data: schemas.CreateLeague, commissioner: models.User
+) -> models.League:
     league = models.League(
         name=data.name,
         sport=data.sport,
@@ -30,7 +34,9 @@ def get_league(db: Session, league_id: int, detail: str = "League ID not found")
     return league
 
 
-def join_league(db: Session, league_id: int, data: schemas.CreateTeam, user: models.User) -> models.Team:
+def join_league(
+    db: Session, league_id: int, data: schemas.CreateTeam, user: models.User
+) -> models.Team:
     league = get_league(db, league_id, detail="League not found")
 
     if league.invite_code != data.invite_code:

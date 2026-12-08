@@ -1,4 +1,5 @@
 from sqlalchemy.orm import Session
+
 from app import models, schemas
 from app.services.errors import ConflictError, ForbiddenError, NotFoundError
 
@@ -15,10 +16,14 @@ def get_owned_team(db: Session, team_id: int, user: models.User) -> models.Team:
 def add_to_roster(db: Session, data: schemas.RosterAdd, user: models.User) -> models.Roster:
     get_owned_team(db, data.team_id, user)
 
-    existing = db.query(models.Roster).filter(
-        models.Roster.player_id == data.player_id,
-        models.Roster.team_id == data.team_id,
-    ).first()
+    existing = (
+        db.query(models.Roster)
+        .filter(
+            models.Roster.player_id == data.player_id,
+            models.Roster.team_id == data.team_id,
+        )
+        .first()
+    )
     if existing is not None:
         raise ConflictError("Player already on this roster")
 

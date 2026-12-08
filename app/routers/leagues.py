@@ -1,7 +1,8 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
-from app.database import get_db
+
 from app import models, schemas
+from app.database import get_db
 from app.security import get_current_user
 from app.services import leagues as league_service
 
@@ -9,7 +10,11 @@ router = APIRouter(prefix="/leagues", tags=["Leagues"])
 
 
 @router.post("/", status_code=201, response_model=schemas.LeagueResponse)
-def create_league(league: schemas.CreateLeague, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def create_league(
+    league: schemas.CreateLeague,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
     return league_service.create_league(db, league, current_user)
 
 
@@ -24,5 +29,10 @@ def get_league(league_id: int, db: Session = Depends(get_db)):
 
 
 @router.post("/{league_id}/join", status_code=201, response_model=schemas.TeamResponse)
-def join_league(team: schemas.CreateTeam, league_id: int, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def join_league(
+    team: schemas.CreateTeam,
+    league_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
     return league_service.join_league(db, league_id, team, current_user)

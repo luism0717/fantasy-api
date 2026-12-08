@@ -1,7 +1,8 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
-from app.database import get_db
+
 from app import models, schemas
+from app.database import get_db
 from app.security import get_current_user
 from app.services import rosters as roster_service
 
@@ -9,7 +10,11 @@ router = APIRouter(prefix="/rosters", tags=["Rosters"])
 
 
 @router.post("/", status_code=201, response_model=schemas.RosterResponse)
-def add_to_roster(roster: schemas.RosterAdd, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def add_to_roster(
+    roster: schemas.RosterAdd,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
     return roster_service.add_to_roster(db, roster, current_user)
 
 
@@ -19,5 +24,9 @@ def get_team_roster(team_id: int, db: Session = Depends(get_db)):
 
 
 @router.delete("/{roster_id}", response_model=schemas.RosterResponse)
-def remove_from_roster(roster_id: int, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def remove_from_roster(
+    roster_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
     return roster_service.remove_from_roster(db, roster_id, current_user)

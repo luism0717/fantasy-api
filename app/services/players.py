@@ -1,4 +1,5 @@
 from sqlalchemy.orm import Session
+
 from app import models, schemas
 from app.services.errors import ForbiddenError, NotFoundError
 
@@ -28,10 +29,14 @@ def remove_player(db: Session, player_id: int, user: models.User) -> models.Play
     rosters = db.query(models.Roster).filter(models.Roster.player_id == player_id).all()
     team_ids = {r.team_id for r in rosters}
     if team_ids:
-        owned = db.query(models.Team.id).filter(
-            models.Team.id.in_(team_ids),
-            models.Team.owner_id == user.id,
-        ).all()
+        owned = (
+            db.query(models.Team.id)
+            .filter(
+                models.Team.id.in_(team_ids),
+                models.Team.owner_id == user.id,
+            )
+            .all()
+        )
         if len(owned) != len(team_ids):
             raise ForbiddenError("Player is on a team you do not own")
 
