@@ -134,6 +134,7 @@ Tests run against an isolated `fantasy_test_db` database — your real data is n
 - [ ] Waiver wire system for adding/dropping players
 - [ ] Admin role: add an `is_admin` flag (default false) to users and restrict `POST`/`DELETE /players` to admins, since players are a shared catalog
 - [ ] Verify team ownership on `DELETE /rosters/{id}` and `POST /rosters` (currently only requires login)
+- [ ] Investigate moving dependencies into `pyproject.toml` (with a lock file via `uv`/`pip-compile`) and dropping the `requirements*.txt` files
 
 ---
 
