@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60 * 24  # 1 day
 
+    log_level: str = "INFO"
+    log_json: bool = True  # set LOG_JSON=false for human-readable logs in local dev
+
     # Comma-separated in the environment, e.g. "http://localhost:5173,https://app.example.com"
     cors_origins: Annotated[list[str], NoDecode]
 
