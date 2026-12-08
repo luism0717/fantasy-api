@@ -41,8 +41,7 @@ def join_league(team: schemas.CreateTeam, league_id: int, db: Session = Depends(
     if league is None:
         raise HTTPException(status_code=404, detail="League not found")
     
-    leagueInvite = db.query(models.League).filter(models.League.invite_code == team.invite_code).first()
-    if leagueInvite is None:
+    if league.invite_code != team.invite_code:
         raise HTTPException(status_code=403, detail="Invalid invite code")
     
     leagueCapacity = db.query(models.Team).filter(models.Team.league_id == league_id).count()

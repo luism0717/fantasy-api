@@ -34,3 +34,16 @@ def test_join_league(client):
     invite_code = league.json()["invite_code"]
     response = client.post("/leagues/1/join", json={"name": "My Team", "invite_code": invite_code}, headers=headers)
     assert response.status_code == 201
+
+def test_join_league_with_other_leagues_invite_code(client):
+    client.post("/auth/register", json={"username": "luis", "email": "luis@test.com", "password": "test123"})
+    login = client.post("/auth/login", data={"username": "luis", "password": "test123"})
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    # Create two leagues, each with its own invite code
+    league1 = client.post("/leagues/", json={"name": "One", "sport": "test", "max_teams": 8}, headers=headers).json()
+    league2 = client.post("/leagues/", json={"name": "Two", "sport": "test", "max_teams": 8}, headers=headers).json()
+    assert league1["invite_code"] != league2["invite_code"]
+    # League 2's code must not grant access to league 1
+    response = client.post(f"/leagues/{league1['id']}/join", json={"name": "My Team", "invite_code": league2["invite_code"]}, headers=headers)
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Invalid invite code"
