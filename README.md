@@ -56,7 +56,7 @@ tests/
 | GET | `/players` | No | List all players |
 | GET | `/players/{id}` | No | Get one player |
 | POST | `/players` | Yes | Add a player |
-| DELETE | `/players/{id}` | Yes | Remove a player |
+| DELETE | `/players/{id}` | Yes | Remove a player (403 if it is on a team you don't own) |
 | POST | `/auth/register` | No | Create account |
 | POST | `/auth/login` | No | Get JWT token |
 | GET | `/leagues` | No | List all leagues |
@@ -125,6 +125,9 @@ Tests run against an isolated `fantasy_test_db` database — your real data is n
 - [ ] Player stats and fantasy point calculation
 - [ ] React frontend
 - [ ] Waiver wire system for adding/dropping players
+- [ ] Admin role: add an `is_admin` flag (default false) to users and restrict `POST`/`DELETE /players` to admins, since players are a shared catalog
+- [ ] Verify team ownership on `DELETE /rosters/{id}` and `POST /rosters` (currently only requires login)
+- [ ] Add Alembic migrations for schema changes
 
 ---
 
