@@ -42,7 +42,7 @@ After changing `models.py`, generate a migration with
 `alembic revision --autogenerate -m "describe change"`, review it, then upgrade. If your database
 was created by the old `create_all()` startup (before `users.is_admin` existed), run
 `alembic stamp 0001` once and then `alembic upgrade head`. Do not `stamp head`: that would skip the
-`is_admin` column. On Railway, do this once before the first deploy of the migration-enabled `release` step.
+`is_admin` column.
 
 **5. Run the server**
 ```bash

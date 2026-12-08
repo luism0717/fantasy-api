@@ -4,15 +4,15 @@
 [![codecov](https://codecov.io/gh/luism0717/fantasy-api/branch/main/graph/badge.svg)](https://codecov.io/gh/luism0717/fantasy-api)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A production-ready REST API for a fantasy sports app built from scratch with **FastAPI** and **PostgreSQL**. Built as a learning project to learn new techstacks.
+A production-style REST API for a fantasy sports app built from scratch with **FastAPI** and **PostgreSQL**. Built as a learning project to learn new techstacks.
 
 ---
 
-## Live Demo
+## Try It
 
-**Interactive API Docs:** https://web-production-eb184.up.railway.app/docs
-
-No setup needed - open the link, click any endpoint, and test it live.
+There is no hosted demo at the moment (the project isn't deployed anywhere yet). Run it locally
+with one command - see [Quick Start](#quick-start) - then open the interactive API docs at
+http://localhost:8000/docs to click through every endpoint.
 
 ---
 
@@ -31,7 +31,7 @@ No setup needed - open the link, click any endpoint, and test it live.
 | Tooling | ruff, pre-commit | Linting and formatting, enforced locally and in CI |
 | CI | GitHub Actions + Codecov | Lint, migrations check, tests with coverage on every push/PR |
 | Containers | Docker + Compose | One-command local setup (API + Postgres) |
-| Hosting | Railway | Simple cloud deployment connected to GitHub (migrations run as the release step) |
+| Deployment | Docker (Procfile included) | The container applies migrations on start, so it can run on any container host; not currently deployed |
 
 ---
 
