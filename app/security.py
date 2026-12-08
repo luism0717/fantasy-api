@@ -1,3 +1,4 @@
+import os
 from datetime import datetime, timedelta, timezone
 from jose import JWTError, jwt
 from passlib.context import CryptContext
@@ -9,8 +10,10 @@ from app.database import get_db
 # Tells passlib to use bcrypto for hashing
 pwd_context = CryptContext (schemes=["bcrypt"], deprecated="auto")
 
-# Change this to a long random string in production - this signs your tokens
-SECRET_KEY = "changethiskey"
+# Signs your tokens. Must be set in the environment (long random string).
+SECRET_KEY = os.environ.get("SECRET_KEY")
+if not SECRET_KEY:
+    raise RuntimeError("SECRET_KEY environment variable is not set")
 ALGORITHM = "HS256"
 EXPIRE_MINUTES = 60 * 24 # 1 day
 

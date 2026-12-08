@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from app.database import engine
 from app import models
 from app.routers import players, auth, leagues, rosters
@@ -9,6 +10,14 @@ app = FastAPI(
     title = "Fantasy Sports API",
     description = "A fantasy sports app build with FastAPI. Made by Luis Mendez.",
     version = "0.1.0"
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 #That request → route → function → response
