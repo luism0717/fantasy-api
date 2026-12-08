@@ -1,0 +1,59 @@
+# Local setup (without Docker)
+
+**1. Clone and install dependencies**
+```bash
+git clone https://github.com/luism0717/fantasy-api
+cd fantasy-api
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements-dev.txt
+```
+
+**2. Set up PostgreSQL**
+```bash
+sudo -i -u postgres
+psql
+CREATE DATABASE fantasy_db;
+CREATE DATABASE fantasy_test_db;
+CREATE USER fantasy_user WITH PASSWORD 'password123';
+GRANT ALL PRIVILEGES ON DATABASE fantasy_db TO fantasy_user;
+GRANT ALL PRIVILEGES ON DATABASE fantasy_test_db TO fantasy_user;
+\c fantasy_db
+GRANT ALL ON SCHEMA public TO fantasy_user;
+\c fantasy_test_db
+GRANT ALL ON SCHEMA public TO fantasy_user;
+\q
+exit
+```
+
+**3. Create a `.env` file**
+```bash
+cp .env.example .env
+```
+Required: `DATABASE_URL`, `SECRET_KEY`, `CORS_ORIGINS` (comma-separated). Optional:
+`ACCESS_TOKEN_EXPIRE_MINUTES` (default 1440). `TEST_DATABASE_URL` is required to run the tests.
+The app refuses to start if required settings are missing.
+
+**4. Apply database migrations**
+```bash
+alembic upgrade head
+```
+After changing `models.py`, generate a migration with
+`alembic revision --autogenerate -m "describe change"`, review it, then upgrade. If your database
+was created by the old `create_all()` startup, run `alembic stamp head` once instead.
+
+**5. Run the server**
+```bash
+uvicorn app.main:app --reload
+```
+Docs are at `http://localhost:8000/docs`.
+
+## Tests
+```bash
+pytest tests/ -v
+```
+Tests run against an isolated `fantasy_test_db` database; your real data is never touched.
+
+## Admins
+Admins are set via the `users.is_admin` column, e.g.
+`UPDATE users SET is_admin = true WHERE username = '...'`.

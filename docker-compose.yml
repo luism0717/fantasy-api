@@ -1,0 +1,31 @@
+# One-command local setup: `docker compose up --build`
+# The values below are for local development only. Override via a .env file or the shell.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: fantasy_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password123}
+      POSTGRES_DB: fantasy_db
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fantasy_user -d fantasy_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://fantasy_user:${POSTGRES_PASSWORD:-password123}@db/fantasy_db
+      SECRET_KEY: ${SECRET_KEY:-dev-only-insecure-secret-change-me}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+    ports:
+      - "8000:8000"
+
+volumes:
+  pgdata:
