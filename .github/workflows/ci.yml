@@ -24,6 +24,7 @@ jobs:
           --health-retries 10
     env:
       SECRET_KEY: ci-test-secret-key
+      DATABASE_URL: postgresql://fantasy_user:password123@localhost/fantasy_test_db
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
