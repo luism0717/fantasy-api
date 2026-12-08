@@ -9,10 +9,10 @@ def test_create_league(client):
     # Resiter User
     client.post(
         "/api/v1/auth/register",
-        json={"username": "luis", "email": "luis@test.com", "password": "test123"},
+        json={"username": "luis", "email": "luis@test.com", "password": "test1234"},
     )
     # Login to get a token
-    login = client.post("/api/v1/auth/login", data={"username": "luis", "password": "test123"})
+    login = client.post("/api/v1/auth/login", data={"username": "luis", "password": "test1234"})
     token = login.json()["access_token"]
     # Use the token
     headers = {"Authorization": f"Bearer {token}"}
@@ -36,10 +36,10 @@ def test_join_league(client):
     # Resiter User
     client.post(
         "/api/v1/auth/register",
-        json={"username": "luis", "email": "luis@test.com", "password": "test123"},
+        json={"username": "luis", "email": "luis@test.com", "password": "test1234"},
     )
     # Login to get a token
-    login = client.post("/api/v1/auth/login", data={"username": "luis", "password": "test123"})
+    login = client.post("/api/v1/auth/login", data={"username": "luis", "password": "test1234"})
     token = login.json()["access_token"]
     # Use the token
     headers = {"Authorization": f"Bearer {token}"}
@@ -59,9 +59,9 @@ def test_join_league(client):
 def test_join_league_with_other_leagues_invite_code(client):
     client.post(
         "/api/v1/auth/register",
-        json={"username": "luis", "email": "luis@test.com", "password": "test123"},
+        json={"username": "luis", "email": "luis@test.com", "password": "test1234"},
     )
-    login = client.post("/api/v1/auth/login", data={"username": "luis", "password": "test123"})
+    login = client.post("/api/v1/auth/login", data={"username": "luis", "password": "test1234"})
     headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
     # Create two leagues, each with its own invite code
     league1 = client.post(
@@ -79,3 +79,13 @@ def test_join_league_with_other_leagues_invite_code(client):
     )
     assert response.status_code == 403
     assert response.json()["detail"] == "Invalid invite code"
+
+
+def test_create_league_rejects_invalid_max_teams(client, admin_headers):
+    for bad in (-5, 0, 1, 33):
+        res = client.post(
+            "/api/v1/leagues/",
+            json={"name": "Bad", "sport": "test", "max_teams": bad},
+            headers=admin_headers,
+        )
+        assert res.status_code == 422

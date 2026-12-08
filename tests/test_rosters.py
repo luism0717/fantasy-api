@@ -7,10 +7,10 @@ def test_add_to_roster(client, admin_headers):
     # Resiter User
     client.post(
         "/api/v1/auth/register",
-        json={"username": "luis", "email": "luis@test.com", "password": "test123"},
+        json={"username": "luis", "email": "luis@test.com", "password": "test1234"},
     )
     # Login to get a token
-    login = client.post("/api/v1/auth/login", data={"username": "luis", "password": "test123"})
+    login = client.post("/api/v1/auth/login", data={"username": "luis", "password": "test1234"})
     token = login.json()["access_token"]
     # Use the token
     headers = {"Authorization": f"Bearer {token}"}
@@ -44,10 +44,10 @@ def test_add_duplicate_player_to_roster(client, admin_headers):
     # Resiter User
     client.post(
         "/api/v1/auth/register",
-        json={"username": "luis", "email": "luis@test.com", "password": "test123"},
+        json={"username": "luis", "email": "luis@test.com", "password": "test1234"},
     )
     # Login to get a token
-    login = client.post("/api/v1/auth/login", data={"username": "luis", "password": "test123"})
+    login = client.post("/api/v1/auth/login", data={"username": "luis", "password": "test1234"})
     token = login.json()["access_token"]
     # Use the token
     headers = {"Authorization": f"Bearer {token}"}
@@ -90,9 +90,9 @@ def test_get_roster(client):
 def _register_login(client, name):
     client.post(
         "/api/v1/auth/register",
-        json={"username": name, "email": f"{name}@test.com", "password": "test123"},
+        json={"username": name, "email": f"{name}@test.com", "password": "test1234"},
     )
-    login = client.post("/api/v1/auth/login", data={"username": name, "password": "test123"})
+    login = client.post("/api/v1/auth/login", data={"username": name, "password": "test1234"})
     return {"Authorization": f"Bearer {login.json()['access_token']}"}
 
 

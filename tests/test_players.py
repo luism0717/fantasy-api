@@ -40,9 +40,9 @@ def test_create_player(client, admin_headers):
 def _auth(client, username):
     client.post(
         "/api/v1/auth/register",
-        json={"username": username, "email": f"{username}@test.com", "password": "test123"},
+        json={"username": username, "email": f"{username}@test.com", "password": "test1234"},
     )
-    login = client.post("/api/v1/auth/login", data={"username": username, "password": "test123"})
+    login = client.post("/api/v1/auth/login", data={"username": username, "password": "test1234"})
     return {"Authorization": f"Bearer {login.json()['access_token']}"}
 
 

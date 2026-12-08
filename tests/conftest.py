@@ -41,7 +41,7 @@ def admin_headers(client):
     """Auth headers for a freshly registered admin user."""
     client.post(
         "/api/v1/auth/register",
-        json={"username": "admin", "email": "admin@test.com", "password": "test123"},
+        json={"username": "admin", "email": "admin@test.com", "password": "test1234"},
     )
     from app import models
 
@@ -51,5 +51,5 @@ def admin_headers(client):
         db.commit()
     finally:
         db.close()
-    login = client.post("/api/v1/auth/login", data={"username": "admin", "password": "test123"})
+    login = client.post("/api/v1/auth/login", data={"username": "admin", "password": "test1234"})
     return {"Authorization": f"Bearer {login.json()['access_token']}"}
