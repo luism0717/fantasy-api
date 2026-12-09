@@ -12,9 +12,9 @@ Your team and AI teams then play a simulated 14-week season and a playoff. Data 
 | Reroll | 2 per game, human only (a redo forced by an exhausted pool does not count) |
 | Pool | Players of the spun season not yet drafted. A player can be drafted once per game, in any season |
 | Regular season | 14 weeks |
-| Playoffs | Top N/2 teams (6, 4 or 2), ending week 17 |
-| Consolation | Bottom N/2 play a bracket where the loser advances; the last loser wins the poop bowl (section 6) |
-| Teams | 4, 8 or 12 (you + AI) |
+| Playoffs | Top ⌈N/2⌉ teams, single elimination, ending week 17 |
+| Consolation | Bottom ⌊N/2⌋ play a bracket where the loser advances; the last loser wins the poop bowl (section 6) |
+| Teams | 4-12 (you + AI) |
 | Scoring | PPR; kickers as in the spike. Computed from raw columns |
 
 Seasons 1999-2024, positions QB/RB/WR/TE/K. The pool is filtered to >= 8 REG games (spike).
@@ -26,7 +26,7 @@ Existing `Player`, `User`, `League`, `Team`, `Roster` stay for the manual league
 - `nfl_players(gsis_id PK, name, position)`: one row per real player. Distinct from the existing `players` table, which is hand-entered.
 - `player_weeks(gsis_id, season, week, team, stats columns, fantasy_points)`: REG-season weekly lines. Points are computed at ingest. Unique on (gsis_id, season, week).
 - `games(id, user_id, status, num_teams, seed, rerolls_used, created_at)`: one solo game. `seed` makes randomness reproducible; `rerolls_used` is 0-2. `status`: `drafting | regular_season | playoffs | complete`.
-- `game_teams(id, game_id, name, is_human, draft_slot, wins, losses, points_for)`.
+- `game_teams(id, game_id, name, is_human, draft_slot, wins, losses, ties, points_for)`.
 - `draft_picks(id, game_id, team_id, round, pick_no, season, gsis_id, slot)`: unique on (game_id, gsis_id) enforces draft-once-per-game; unique on (game_id, pick_no) guards against duplicate picks. `slot` is the lineup slot filled (QB, RB1, ..., FLEX1, K).
 - `draft_spins(game_id, round, season, reroll_no)`: `reroll_no` 0 is the round's shared season; 1-2 are the human's rerolls (own pick only). Unique on (game_id, round, reroll_no). Stored so a refresh does not re-roll.
 - `matchups(id, game_id, week, round_type, home_team_id, away_team_id, home_points, away_points)`: `round_type` is `regular | playoff | consolation`.
@@ -58,21 +58,15 @@ created -> round start (spin season) -> picks in snake order -> next round ... -
 
 ## 5. Season simulation
 
-Weeks 1-14: the schedule cycles a round-robin over the N teams (fixed order from the seed) and truncates at week 14, so with 12 teams each team repeats 3 opponents, with 8 it is exactly two cycles, and with 4 the last cycle is cut short (3-game cycles, 14 weeks). A team's week score is the sum of its 9 players' real points for that week. Higher score wins. A regular-season tie is half a win for each team; a playoff tie goes to the higher seed. No randomness: results are fully determined by the draft.
+Weeks 1-14: the schedule cycles a round-robin over the N teams (fixed order from the seed) and truncates at week 14. With an odd N a dummy opponent is added, so one team sits out each week (no game, no result). Game counts can differ by a game or two, which is why standings use win percentage. A team's week score is the sum of its 9 players' real points for that week. Higher score wins. A regular-season tie is recorded in `ties` and counts as half a win; a playoff tie goes to the higher seed. No randomness: results are fully determined by the draft.
 
 **Byes are intended.** Every real player has a bye week, and with no bench each team scores 0 from that slot once. It hits all teams and mirrors real fantasy football, so it is kept as is.
 
-AI teams are drafted by the rule in section 4, so they are deterministic given the seed. Standings sort by wins, then points for.
+AI teams are drafted by the rule in section 4, so they are deterministic given the seed. Standings sort by win percentage ((wins + 1/2 ties) / games played), then points for.
 
 ## 6. Playoffs and consolation
 
-Allowed sizes are 4, 8 and 12 teams. The playoff bracket gets N/2 teams, and the bottom half mirrors it. Brackets are aligned to end in week 17.
-
-| Teams | Top bracket (winner advances) | Bottom bracket (loser advances) |
-|-------|-------------------------------|---------------------------------|
-| 12 | 6 teams, 3 rounds, weeks 15-17 | 6 teams, 3 rounds, weeks 15-17 |
-| 8 | 4 teams: semifinals week 16, final week 17 | 4 teams, same shape |
-| 4 | 2 teams: final week 17 | 2 teams: final week 17 |
+Allowed sizes are 4-12 teams. The top ⌈N/2⌉ teams (by standings) play the playoff bracket; the bottom ⌊N/2⌋ play the consolation bracket. Both are single elimination with k teams and ⌈log₂k⌉ rounds, aligned to end in week 17 (a 2-team bracket is just the week-17 final; 3-4 teams start in week 16; 5-8 teams start in week 15). With fewer teams than a full bracket, the top seeds get byes in round 1 and later rounds reseed (highest remaining seed hosts the lowest). The playoff winner advances; in the consolation bracket the loser advances, so the last loser wins the trophy.
 
 **12-team example** (seeds are regular-season standings):
 
@@ -90,7 +84,7 @@ A bye in the bottom bracket is a good thing: it skips a chance to lose. Playoff 
 
 | Method | Path | Purpose |
 |--------|------|---------|
-| POST | `/games` | Create a solo game (`num_teams` of 4, 8 or 12); AI teams are created |
+| POST | `/games` | Create a solo game (`num_teams` 4-12); AI teams are created |
 | GET | `/games/{id}` | State: status, teams, current pick |
 | POST | `/games/{id}/reroll` | Reroll the season for the human's current pick (max 2 per game) |
 | GET | `/games/{id}/pool` | Draftable players for the current pick's season, filterable by position |
@@ -109,7 +103,7 @@ Routers stay thin. Draft, simulation and playoff logic go in `app/services/` (`g
 3. Loser advances; the loser of the week-17 consolation final wins the "worst" trophy.
 4. AI picks best available that fits an open slot, so a lineup can always be completed.
 5. No DST.
-6. Team counts are 4, 8 or 12, with the bracket shapes in section 6.
+6. Team counts are 4-12; odd counts get a schedule bye each week, and brackets follow the generic rule in section 6.
 7. Solo only. Multiplayer is a later milestone (turn locking, concurrent picks, pick timer).
 
 ## 9. Implementation order (proposed issues)
