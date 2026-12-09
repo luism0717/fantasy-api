@@ -1,6 +1,6 @@
 # Design: Fantasy All-Time (issue #10)
 
-Solo-mode fantasy football on nflverse data. Each draft round spins a random NFL season; you pick one player-season from it.
+Solo-mode fantasy football (multiplayer is out of scope: it needs turn locking and concurrent picks) on nflverse data. Each draft round spins a random NFL season; you pick one player-season from it.
 Your team and AI teams then play a simulated 14-week season and a playoff. Data feasibility: [spike-nflverse-data.md](../spike-nflverse-data.md).
 
 ## 1. Locked rules
@@ -9,11 +9,11 @@ Your team and AI teams then play a simulated 14-week season and a playoff. Data 
 |------|-------|
 | Roster | 9 picks: 1 QB, 2 RB, 2 WR, 1 TE, 2 FLEX (RB/WR/TE), 1 K. All 9 start; no bench |
 | Draft | Snake, 9 rounds. One season is spun per round |
-| Reroll | Allowed (limits: open question 1) |
+| Reroll | 2 per game, human only (a redo forced by an exhausted pool does not count) |
 | Pool | Players of the spun season not yet drafted. A player can be drafted once per game, in any season |
 | Regular season | 14 weeks |
 | Playoffs | 6 teams, weeks 15-17 |
-| Consolation | Bottom 6 play a bracket where the loser advances (section 6) |
+| Consolation | Bottom 6 play a bracket where the loser advances; the last loser wins the poop bowl trophy (section 6) |
 | Teams | Max 12 (you + AI) |
 | Scoring | PPR; kickers as in the spike. Computed from raw columns |
 
@@ -67,7 +67,7 @@ AI teams are drafted by the rule in section 4, so they are deterministic given t
 12-team format (smaller games scale proportionally, see open question 3):
 
 - Top 6 by standings play a 3-week single-elimination bracket. Weeks 15-17: seeds 1-2 get a week-15 bye; week 15 is 3v6 and 4v5; week 16 is the semifinals (reseeded: 1 and 2 host the lowest and highest remaining seeds); week 17 is the final.
-- Bottom 6 (seeds 7-12) play the same shape of bracket, except the loser of each game advances. The team that is still advancing at week 17 loses the last game and finishes last. Byes go to seeds 7 and 8 (the better of the bottom six, mirroring the main bracket).
+- Bottom 6 (seeds 7-12) play the same shape of bracket, except the loser of each game advances. The loser of the week-17 consolation final wins the trophy for finishing last ("worst of the worst"). Byes go to seeds 7 and 8 (the better of the bottom six, mirroring the main bracket).
 - Playoff weeks 15-17 use real weeks 15-17 of the drafted seasons. Players with no row score 0.
 
 ## 7. API surface (under `/api/v1`)
@@ -86,14 +86,18 @@ AI teams are drafted by the rule in section 4, so they are deterministic given t
 
 Routers stay thin. Draft, simulation and playoff logic go in `app/services/` (`games.py`, `draft.py`, `simulation.py`), raising `ServiceError` subclasses (for example `Conflict` for a wrong-status action or a duplicate player).
 
-## 8. Open questions
+## 8. Decisions and open questions
 
-1. How many rerolls per round? Unlimited rerolls make the spin meaningless; a cap (for example 1 to 3 per round, or per game) is suggested.
-2. Does a pick fix both player and season? The design assumes yes (one player-season).
-3. Consolation bracket shape for fewer than 12 teams: scale the main bracket with 6 qualifiers capped at N/2, and mirror it for the rest.
-4. Is "the loser advances" meant as a toilet bowl (the last survivor finishes 12th)? The design assumes so. Does the consolation winner get any reward?
-5. Is the AI draft strategy (best available by season points) enough, or should it vary by team?
-6. DST is excluded. Add later, from `player_stats_def_*`.
+Decided:
+1. Rerolls: 2 per game, human only. AI teams never reroll.
+2. One player-season per pick, and a player can be drafted once per game across all seasons (unique on `(game_id, gsis_id)`).
+3. Loser advances; the loser of the week-17 consolation final wins the "worst" trophy.
+4. AI picks best available *that fits an open slot*, so a lineup can always be completed (no QB, QB, QB with one QB slot).
+5. No DST.
+
+Open:
+1. Does the whole round share one spun season (AI and human pick from it), or does each AI turn spin its own? Section 4 says the latter, which conflicts with "one season is spun per round".
+2. Consolation shape for fewer than 12 teams (see the examples in the design discussion).
 
 ## 9. Implementation order (proposed issues)
 
