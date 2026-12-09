@@ -1,7 +1,7 @@
 """Spike for issue #9: validate nflverse weekly data for QB/RB/WR/TE/K (1999+).
 
-Usage: python scripts/nflverse_spike.py DATA_DIR
-DATA_DIR holds player_stats_{yr}.csv and player_stats_kicking_{yr}.csv from
+Usage: python scripts/nflverse_spike.py DATA_DIR [Name:season[:k] ...]
+DATA_DIR is a real folder path (not the literal text), 1999-2024, and holds player_stats_{yr}.csv and player_stats_kicking_{yr}.csv from
 https://github.com/nflverse/nflverse-data/releases/tag/player_stats
 """
 import csv
@@ -22,12 +22,14 @@ def f(r, k):
 
 
 def score_off(r):
-    """Standard scoring (no PPR): 0.04/pass yd, 4/pass TD, -2 INT, 0.1/rush+rec yd,
-    6/TD, -2 fumble lost, 2/2pt."""
+    """League scoring (PPR): 0.04/pass yd, 4/pass TD, -1 INT, 1/reception, 0.1/rush+rec yd,
+    6/TD (incl. special-teams TD), -2 fumble lost, 2/2pt.
+    Not available in nflverse weekly stats: fumble-recovery TD, ST forced/recovered fumbles."""
     return (
-        f(r, "passing_yards") * 0.04 + f(r, "passing_tds") * 4 - f(r, "interceptions") * 2
+        f(r, "passing_yards") * 0.04 + f(r, "passing_tds") * 4 - f(r, "interceptions")
+        + f(r, "receptions")
         + (f(r, "rushing_yards") + f(r, "receiving_yards")) * 0.1
-        + (f(r, "rushing_tds") + f(r, "receiving_tds")) * 6
+        + (f(r, "rushing_tds") + f(r, "receiving_tds") + f(r, "special_teams_tds")) * 6
         - (f(r, "sack_fumbles_lost") + f(r, "rushing_fumbles_lost") + f(r, "receiving_fumbles_lost")) * 2
         + (f(r, "passing_2pt_conversions") + f(r, "rushing_2pt_conversions") + f(r, "receiving_2pt_conversions")) * 2
     )
@@ -36,7 +38,7 @@ def score_off(r):
 def score_k(r):
     fg = (f(r, "fg_made_0_19") + f(r, "fg_made_20_29") + f(r, "fg_made_30_39")) * 3 \
         + f(r, "fg_made_40_49") * 4 + (f(r, "fg_made_50_59") + f(r, "fg_made_60_")) * 5
-    return fg + f(r, "pat_made") - f(r, "fg_missed") * 0  # no miss penalty
+    return fg + f(r, "pat_made") - f(r, "fg_missed") - f(r, "pat_missed")
 
 
 def load(d, prefix, yr):
@@ -59,8 +61,8 @@ def main(d):
                 s = score_k(r) if r.get("_k") else score_off(r)
                 by[r["position"]][r["player_id"]].append(s)
                 if not r.get("_k") and r.get("fantasy_points"):
-                    # standard fantasy_points from nflverse includes same components
-                    nfl_diff.append(abs(s - f(r, "fantasy_points")))
+                    # nflverse fantasy_points_ppr is -2/INT; ours is -1/INT
+                    nfl_diff.append(abs(s - (f(r, "fantasy_points_ppr") + f(r, "interceptions"))))
         cells = []
         for p in POS:
             pl = by[p]
@@ -72,7 +74,7 @@ def main(d):
     print("\nSeasons where pool(>=8g) < 2x starters across 12 teams:", thin or "none")
     if nfl_diff:
         n = len(nfl_diff)
-        print(f"\nOur std score vs nflverse fantasy_points: n={n}, mean abs diff={sum(nfl_diff)/n:.3f}, "
+        print(f"\nOur PPR score vs nflverse fantasy_points_ppr (INT-adjusted): n={n}, mean abs diff={sum(nfl_diff)/n:.3f}, "
               f"rows within 0.01={sum(d_ < .01 for d_ in nfl_diff)/n:.1%}")
 
 
@@ -94,6 +96,8 @@ def log(d, name, yr, kicker=False):
 
 if __name__ == "__main__":
     d = sys.argv[1]
+    if not (Path(d) / "player_stats_1999.csv").exists():
+        sys.exit(f"{d!r} has no player_stats_1999.csv. Pass the real folder of downloaded CSVs (1999-2024).")
     main(d)
     if len(sys.argv) > 2:
         for spec in sys.argv[2:]:

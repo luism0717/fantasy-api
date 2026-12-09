@@ -18,11 +18,12 @@ and Marshall Faulk 1999 shows 15 games, 1267 rush yds / 976 rec yds vs 1381 / 10
 team-games, 3 seasons), not a blocker. Ingest should not assume 16 rows per player-season.
 
 ## 2. Fantasy scores are sensible
-Standard scoring (0.04/pass yd, 4/pass TD, -2 INT, 0.1/rush+rec yd, 6/TD, -2 fumble lost, 2/2pt) computed from raw columns:
+League scoring (PPR): 0.04/pass yd, 4/pass TD, -1 INT, 1/reception, 0.1/rush+rec yd, 6/TD (incl. special-teams TD), -2 fumble lost,
+2/2pt. Kickers: 3 pts FG under 40 yds, 4 for 40-49, 5 for 50+, 1/PAT, -1 per missed FG or PAT.
 
-- Matches nflverse's own `fantasy_points` on 99.6% of 122,410 offensive rows (mean abs diff 0.026). Scoring can be computed from raw stats; no need to trust a precomputed column.
-- Peyton Manning 2004 (49 TD, 4557 yds): 360.1 pts over 16 games. Randy Moss 2007: 287.3. Tony Gonzalez 2004: 168.3. Adam Vinatieri 2004 (K): 152.0.
-- Kicker scoring needs the distance bands (3/4/5 pts); `fg_made_0_19 ... fg_made_60_` cover it.
+- After adjusting for the INT difference (nflverse PPR uses -2), our calculation matches nflverse's `fantasy_points_ppr` on 100% of 122,410 offensive rows. Scoring can be computed from raw columns.
+- Peyton Manning 2004 (49 TD, 4557 yds): 370.1 pts over 16 games. Randy Moss 2007: 385.3. Tony Gonzalez 2004: 270.3. Adam Vinatieri 2004 (K): 150.0.
+- Not in the weekly data, so not scored: fumble-recovery TDs, special-teams (player) forced/recovered fumbles. Team defense scoring needs `player_stats_def_*` plus points allowed from team stats; not covered here.
 
 ## 3. Pool size per position per season
 Players with >= 8 regular-season games, minimum across all 26 seasons, vs starters needed in a 12-team league (1 QB, 2 RB, 2 WR, 1 TE, 1 K):
