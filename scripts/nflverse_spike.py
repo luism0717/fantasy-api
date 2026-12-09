@@ -1,7 +1,7 @@
 """Spike for issue #9: validate nflverse weekly data for QB/RB/WR/TE/K (1999+).
 
-Usage: python scripts/nflverse_spike.py DATA_DIR [Name:season[:k] ...]
-DATA_DIR is a real folder path (not the literal text), 1999-2024, and holds player_stats_{yr}.csv and player_stats_kicking_{yr}.csv from
+Usage: python scripts/nflverse_spike.py [DATA_DIR] [Name:season[:k] ...]
+DATA_DIR defaults to data/nflverse (fill it with scripts/download_nflverse.py); it holds player_stats_{yr}.csv and player_stats_kicking_{yr}.csv from
 https://github.com/nflverse/nflverse-data/releases/tag/player_stats
 """
 import csv
@@ -95,11 +95,13 @@ def log(d, name, yr, kicker=False):
 
 
 if __name__ == "__main__":
-    d = sys.argv[1]
+    args = sys.argv[1:]
+    d = "data/nflverse"
+    if args and ":" not in args[0]:
+        d = args.pop(0)
     if not (Path(d) / "player_stats_1999.csv").exists():
-        sys.exit(f"{d!r} has no player_stats_1999.csv. Pass the real folder of downloaded CSVs (1999-2024).")
+        sys.exit(f"{d!r} has no player_stats_1999.csv. Run scripts/download_nflverse.py first.")
     main(d)
-    if len(sys.argv) > 2:
-        for spec in sys.argv[2:]:
-            n, y, *k = spec.split(":")
-            log(d, n, int(y), bool(k))
+    for spec in args:
+        n, y, *k = spec.split(":")
+        log(d, n, int(y), bool(k))
