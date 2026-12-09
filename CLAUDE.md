@@ -22,6 +22,9 @@ Design: `docs/design/fantasy-all-time.md` (once it exists). Roadmap: GitHub issu
 - Run `/check` before saying "done" (CI runs ruff, alembic, pytest; mypy is report-only until #1).
 - After any change, run `/sync-docs` (it holds the change-to-doc map).
 
+## Skills
+- If a skill's steps prove wrong or incomplete during a task, propose a fix to that skill at the end. If the same multi-step workflow comes up a second time, propose a new skill. Propose only; write nothing until approved.
+
 ## Token hygiene
 - `git diff --stat` before a full diff; read file ranges, not whole files; `pytest -q` and show only failures.
 - Never read `data/**` or `venv/**`.
