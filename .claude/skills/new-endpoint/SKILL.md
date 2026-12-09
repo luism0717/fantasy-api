@@ -1,0 +1,14 @@
+---
+name: new-endpoint
+description: Scaffold a new API endpoint following the project's router -> service -> model layering, with tests and docs. Use when adding or changing a route.
+argument-hint: "<resource> <verb> <short description>"
+---
+Follow existing code in `app/routers/players.py` and `app/services/players.py` as the template; read them first.
+
+1. Schema(s) in `app/schemas.py` (request + `response_model`).
+2. Service function in `app/services/<resource>.py`: takes `db` + plain args, raises `ServiceError` subclasses (`app/services/errors.py`), returns ORM/domain objects.
+3. Thin route in `app/routers/<resource>.py`: auth via `get_current_user`/`require_admin`, pagination via `app/pagination.py` for lists, correct status code (201 on create).
+4. Model change? Run `/db-migration`.
+5. Tests in `tests/test_<resource>.py`: happy path, 401/403 auth, 404/409 error cases, validation 422.
+6. Run `/check`, then `/sync-docs` (at least `docs/api.md`).
+Keep it minimal: no extra layers, helpers, or options not requested.
