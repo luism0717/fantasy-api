@@ -2,7 +2,7 @@
 
 **Verdict: the data is sufficient. No design change needed.** Script: [scripts/nflverse_spike.py](../scripts/nflverse_spike.py)
 (stdlib only). Run it against a folder of downloaded CSVs:
-`python scripts/nflverse_spike.py DATA_DIR "Peyton Manning:2004"`.
+`python scripts/nflverse_spike.py "Peyton Manning:2004"` (game log) or `python scripts/nflverse_spike.py --pool 2004 --top 25` (ranked player pool). Download data first with `scripts/download_nflverse.py`.
 
 ## Source
 Release tag `player_stats` of `nflverse/nflverse-data`, one file per season, 1999-2024 (26 seasons):
@@ -21,7 +21,7 @@ team-games, 3 seasons), not a blocker. Ingest should not assume 16 rows per play
 League scoring (PPR): 0.04/pass yd, 4/pass TD, -1 INT, 1/reception, 0.1/rush+rec yd, 6/TD (incl. special-teams TD), -2 fumble lost,
 2/2pt. Kickers: 3 pts FG under 40 yds, 4 for 40-49, 5 for 50+, 1/PAT, -1 per missed FG or PAT.
 
-- After adjusting for the INT difference (nflverse PPR uses -2), our calculation matches nflverse's `fantasy_points_ppr` on 100% of 122,410 offensive rows. Scoring can be computed from raw columns.
+- After adjusting for the INT difference (nflverse PPR uses -2), our calculation matches nflverse's `fantasy_points_ppr` on 100% of 122,365 offensive rows. Scoring can be computed from raw columns.
 - Peyton Manning 2004 (49 TD, 4557 yds): 370.1 pts over 16 games. Randy Moss 2007: 385.3. Tony Gonzalez 2004: 270.3. Adam Vinatieri 2004 (K): 150.0.
 - Not in the weekly data, so not scored: fumble-recovery TDs, special-teams (player) forced/recovered fumbles. Team defense scoring needs `player_stats_def_*` plus points allowed from team stats; not covered here.
 

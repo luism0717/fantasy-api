@@ -1,6 +1,7 @@
 """Spike for issue #9: validate nflverse weekly data for QB/RB/WR/TE/K (1999+).
 
 Usage: python scripts/nflverse_spike.py [DATA_DIR] [Name:season[:k] ...]
+       python scripts/nflverse_spike.py [DATA_DIR] --pool YEAR [--top N] [--min-games G]
 DATA_DIR defaults to data/nflverse (fill it with scripts/download_nflverse.py); it holds player_stats_{yr}.csv and player_stats_kicking_{yr}.csv from
 https://github.com/nflverse/nflverse-data/releases/tag/player_stats
 """
@@ -53,7 +54,8 @@ def main(d):
     thin = []
     nfl_diff = []
     for yr in range(1999, 2025):
-        rows = [r for r in load(d, "player_stats", yr) if r["season_type"] == "REG"]
+        rows = [r for r in load(d, "player_stats", yr)
+                if r["season_type"] == "REG" and r["position"] != "K"]  # K only from the kicking file
         rows += [dict(r, position="K", _k=1) for r in load(d, "player_stats_kicking", yr) if r["season_type"] == "REG"]
         by = defaultdict(lambda: defaultdict(list))
         for r in rows:
@@ -94,13 +96,48 @@ def log(d, name, yr, kicker=False):
     print(f"  games={len(rows)} total={tot:.1f}")
 
 
+def pool(d, yr, top=25, min_games=8):
+    """Print each position's player pool for a season, ranked by PPR points."""
+    rows = [r for r in load(d, "player_stats", yr)
+                if r["season_type"] == "REG" and r["position"] != "K"]  # K only from the kicking file
+    rows += [dict(r, position="K", recent_team=r["team"], _k=1)
+             for r in load(d, "player_stats_kicking", yr) if r["season_type"] == "REG"]
+    players = {}
+    for r in rows:
+        if r["position"] not in POS:
+            continue
+        p = players.setdefault(r["player_id"], {"name": r["player_display_name"], "pos": r["position"],
+                                                "team": r["recent_team"], "g": 0, "pts": 0.0, "wk": 0})
+        p["g"] += 1
+        p["pts"] += score_k(r) if r.get("_k") else score_off(r)
+        if int(r["week"]) >= p["wk"]:
+            p["wk"], p["team"] = int(r["week"]), r["recent_team"]
+    print(f"\n=== {yr} player pool (REG season, PPR, >= {min_games} games) ===")
+    for pos in POS:
+        pl = sorted((p for p in players.values() if p["pos"] == pos), key=lambda p: -p["pts"])
+        elig = [p for p in pl if p["g"] >= min_games]
+        print(f"\n{pos}: {len(elig)} eligible of {len(pl)} total (showing top {min(top, len(elig))})")
+        print(f"  {'#':>3} {'player':<24} {'team':<4} {'gms':>3} {'pts':>7} {'avg':>6}")
+        for i, p in enumerate(elig[:top], 1):
+            print(f"  {i:>3} {p['name']:<24} {p['team']:<4} {p['g']:>3} {p['pts']:7.1f} {p['pts'] / p['g']:6.1f}")
+
+
 if __name__ == "__main__":
     args = sys.argv[1:]
     d = "data/nflverse"
-    if args and ":" not in args[0]:
+    if args and ":" not in args[0] and not args[0].startswith("--"):
         d = args.pop(0)
     if not (Path(d) / "player_stats_1999.csv").exists():
         sys.exit(f"{d!r} has no player_stats_1999.csv. Run scripts/download_nflverse.py first.")
+    opts = {}
+    for flag in ("--pool", "--top", "--min-games"):
+        if flag in args:
+            i = args.index(flag)
+            opts[flag] = int(args[i + 1])
+            del args[i:i + 2]
+    if "--pool" in opts:
+        pool(d, opts["--pool"], opts.get("--top", 25), opts.get("--min-games", 8))
+        sys.exit()
     main(d)
     for spec in args:
         n, y, *k = spec.split(":")
