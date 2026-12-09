@@ -71,6 +71,7 @@ erDiagram
 
 `rosters` has a unique constraint on `(team_id, player_id)`, so a player can be on a team once.
 A concurrent duplicate insert is caught as an `IntegrityError` and returned as a conflict.
+`leagues.max_teams` has a check constraint (2–32), and defaulted columns (`sport`, `max_teams`, `total_points`, `is_starter`, timestamps) are `NOT NULL` with server defaults.
 Columns shown are abbreviated; see [app/models.py](../app/models.py) for the full schema.
 
 ## Auth

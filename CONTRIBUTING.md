@@ -22,6 +22,7 @@ pre-commit install
    ```bash
    ruff check . && ruff format --check .
    alembic upgrade head && alembic check
+   mypy app
    pytest -v
    ```
 5. Open a pull request describing what changed and why.

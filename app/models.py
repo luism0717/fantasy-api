@@ -1,14 +1,14 @@
+from datetime import datetime
+
 from sqlalchemy import (
-    Boolean,
-    Column,
+    CheckConstraint,
     DateTime,
-    Float,
     ForeignKey,
-    Integer,
-    String,
     UniqueConstraint,
     false,
+    true,
 )
+from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
 
 from app.database import Base
@@ -17,50 +17,53 @@ from app.database import Base
 class Player(Base):
     __tablename__ = "players"
 
-    id = Column(Integer, primary_key=True, index=True)
-    name = Column(String, nullable=False)
-    position = Column(String, nullable=False)
-    nfl_team = Column(String, nullable=False)
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    name: Mapped[str]
+    position: Mapped[str]
+    nfl_team: Mapped[str]
 
 
 class User(Base):
     __tablename__ = "users"
 
-    id = Column(Integer, primary_key=True, index=True)
-    username = Column(String, nullable=False, unique=True)
-    email = Column(String, nullable=False, unique=True)
-    hashed_password = Column(String, nullable=False)
-    is_admin = Column(Boolean, nullable=False, default=False, server_default=false())
-    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    username: Mapped[str] = mapped_column(unique=True)
+    email: Mapped[str] = mapped_column(unique=True)
+    hashed_password: Mapped[str]
+    is_admin: Mapped[bool] = mapped_column(default=False, server_default=false())
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class League(Base):
     __tablename__ = "leagues"
+    __table_args__ = (CheckConstraint("max_teams BETWEEN 2 AND 32", name="ck_leagues_max_teams"),)
 
-    id = Column(Integer, primary_key=True, index=True)
-    name = Column(String, nullable=False)
-    invite_code = Column(String, nullable=False, unique=True)
-    sport = Column(String, default="nfl")
-    max_teams = Column(Integer, default=10)
-    commissioner_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    name: Mapped[str]
+    invite_code: Mapped[str] = mapped_column(unique=True)
+    sport: Mapped[str] = mapped_column(default="nfl", server_default="nfl")
+    max_teams: Mapped[int] = mapped_column(default=10, server_default="10")
+    commissioner_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
 
 
 class Team(Base):
     __tablename__ = "teams"
 
-    id = Column(Integer, primary_key=True, index=True)
-    name = Column(String, nullable=False)
-    total_points = Column(Float, default=0.0)
-    league_id = Column(Integer, ForeignKey("leagues.id"), nullable=False)
-    owner_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    name: Mapped[str]
+    total_points: Mapped[float] = mapped_column(default=0.0, server_default="0")
+    league_id: Mapped[int] = mapped_column(ForeignKey("leagues.id"))
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
 
 
 class Roster(Base):
     __tablename__ = "rosters"
     __table_args__ = (UniqueConstraint("team_id", "player_id", name="uq_rosters_team_player"),)
 
-    id = Column(Integer, primary_key=True, index=True)
-    team_id = Column(Integer, ForeignKey("teams.id"), nullable=False)
-    player_id = Column(Integer, ForeignKey("players.id"), nullable=False)
-    is_starter = Column(Boolean, default=True)
-    acquired_at = Column(DateTime(timezone=True), server_default=func.now())
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    team_id: Mapped[int] = mapped_column(ForeignKey("teams.id"))
+    player_id: Mapped[int] = mapped_column(ForeignKey("players.id"))
+    is_starter: Mapped[bool] = mapped_column(default=True, server_default=true())
+    acquired_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
