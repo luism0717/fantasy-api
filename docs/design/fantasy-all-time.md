@@ -117,3 +117,4 @@ Routers stay thin. Draft, simulation and playoff logic go in `app/services/` (`g
 3. Simulation: schedule, scoring, standings.
 4. Playoffs and consolation.
 5. Read endpoints and docs update.
+6. Multiplayer (later milestone): turn locking, concurrent picks, pick timer.
