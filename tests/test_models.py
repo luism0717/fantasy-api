@@ -100,15 +100,11 @@ def test_same_player_allowed_in_different_games():
             _pick(db, game, _team(db, game))
 
 
-@pytest.mark.parametrize("reroll_no", [0, 3])
-def test_draft_spin_reroll_bounds(reroll_no):
+def test_draft_spin_reroll_no_bounded():
     with TestingSessionLocal() as db:
         game = _game(db)
-        db.add(models.DraftSpin(game_id=game.id, round=1, season=2000, reroll_no=reroll_no))
-        if reroll_no == 3:
-            with pytest.raises(IntegrityError):
-                db.flush()
-        else:
+        db.add(models.DraftSpin(game_id=game.id, round=1, season=2000, reroll_no=3))
+        with pytest.raises(IntegrityError, match="ck_draft_spins_reroll_no"):
             db.flush()
 
 
