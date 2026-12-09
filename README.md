@@ -83,9 +83,9 @@ Prefer running without Docker, running tests, or making an admin user? See
 Planned work is tracked in [GitHub Issues](https://github.com/luism0717/fantasy-api/issues),
 grouped by [milestone](https://github.com/luism0717/fantasy-api/milestones). In short:
 
-- **Foundations:** typed models and DB constraints, `pyproject.toml` + lock file
-- **Game mechanics:** weekly matchups, player stats and fantasy points, waiver wire
-- **Live data & frontend:** live scoring from a sports data API, React frontend
+- **Foundations:** typed models and DB constraints, `pyproject.toml` + lock file, design doc, nflverse data spike
+- **Data & draft:** nflverse ingest, fantasy scoring, random-season spin, snake draft
+- **Simulation & frontend:** season and playoff simulation, solo mode with AI teams, results, React frontend
 
 ---
 

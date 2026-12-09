@@ -1,0 +1,101 @@
+"""Spike for issue #9: validate nflverse weekly data for QB/RB/WR/TE/K (1999+).
+
+Usage: python scripts/nflverse_spike.py DATA_DIR
+DATA_DIR holds player_stats_{yr}.csv and player_stats_kicking_{yr}.csv from
+https://github.com/nflverse/nflverse-data/releases/tag/player_stats
+"""
+import csv
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+POS = ["QB", "RB", "WR", "TE", "K"]
+SLOTS = {"QB": 1, "RB": 2, "WR": 2, "TE": 1, "K": 1}  # starters; FLEX ignored
+TEAMS = 12
+
+
+def f(r, k):
+    try:
+        return float(r.get(k) or 0)
+    except ValueError:
+        return 0.0
+
+
+def score_off(r):
+    """Standard scoring (no PPR): 0.04/pass yd, 4/pass TD, -2 INT, 0.1/rush+rec yd,
+    6/TD, -2 fumble lost, 2/2pt."""
+    return (
+        f(r, "passing_yards") * 0.04 + f(r, "passing_tds") * 4 - f(r, "interceptions") * 2
+        + (f(r, "rushing_yards") + f(r, "receiving_yards")) * 0.1
+        + (f(r, "rushing_tds") + f(r, "receiving_tds")) * 6
+        - (f(r, "sack_fumbles_lost") + f(r, "rushing_fumbles_lost") + f(r, "receiving_fumbles_lost")) * 2
+        + (f(r, "passing_2pt_conversions") + f(r, "rushing_2pt_conversions") + f(r, "receiving_2pt_conversions")) * 2
+    )
+
+
+def score_k(r):
+    fg = (f(r, "fg_made_0_19") + f(r, "fg_made_20_29") + f(r, "fg_made_30_39")) * 3 \
+        + f(r, "fg_made_40_49") * 4 + (f(r, "fg_made_50_59") + f(r, "fg_made_60_")) * 5
+    return fg + f(r, "pat_made") - f(r, "fg_missed") * 0  # no miss penalty
+
+
+def load(d, prefix, yr):
+    p = Path(d) / f"{prefix}_{yr}.csv"
+    with p.open(newline="") as fh:
+        return list(csv.DictReader(fh))
+
+
+def main(d):
+    print("season | " + " | ".join(f"{p}: rows/players/pool(>=8g)" for p in POS))
+    need = {p: SLOTS[p] * TEAMS for p in POS}
+    thin = []
+    nfl_diff = []
+    for yr in range(1999, 2025):
+        rows = [r for r in load(d, "player_stats", yr) if r["season_type"] == "REG"]
+        rows += [dict(r, position="K", _k=1) for r in load(d, "player_stats_kicking", yr) if r["season_type"] == "REG"]
+        by = defaultdict(lambda: defaultdict(list))
+        for r in rows:
+            if r["position"] in POS:
+                s = score_k(r) if r.get("_k") else score_off(r)
+                by[r["position"]][r["player_id"]].append(s)
+                if not r.get("_k") and r.get("fantasy_points"):
+                    # standard fantasy_points from nflverse includes same components
+                    nfl_diff.append(abs(s - f(r, "fantasy_points")))
+        cells = []
+        for p in POS:
+            pl = by[p]
+            pool = sum(1 for g in pl.values() if len(g) >= 8)
+            cells.append(f"{p} {sum(len(g) for g in pl.values())}/{len(pl)}/{pool}")
+            if pool < need[p] * 2:  # want ~2x starters so draft isn't depleting the pool
+                thin.append((yr, p, pool, need[p]))
+        print(yr, "|", " | ".join(cells))
+    print("\nSeasons where pool(>=8g) < 2x starters across 12 teams:", thin or "none")
+    if nfl_diff:
+        n = len(nfl_diff)
+        print(f"\nOur std score vs nflverse fantasy_points: n={n}, mean abs diff={sum(nfl_diff)/n:.3f}, "
+              f"rows within 0.01={sum(d_ < .01 for d_ in nfl_diff)/n:.1%}")
+
+
+def log(d, name, yr, kicker=False):
+    rows = load(d, "player_stats_kicking" if kicker else "player_stats", yr)
+    rows = [r for r in rows if r["player_display_name"] == name and r["season_type"] == "REG"]
+    tot = 0
+    print(f"\n{name} {yr}")
+    for r in sorted(rows, key=lambda r: int(r["week"])):
+        s = score_k(r) if kicker else score_off(r)
+        tot += s
+        line = (f"fg {int(f(r,'fg_made'))}/{int(f(r,'fg_att'))} xp {int(f(r,'pat_made'))}" if kicker else
+                f"pass {int(f(r,'passing_yards'))}y {int(f(r,'passing_tds'))}td {int(f(r,'interceptions'))}int | "
+                f"rush {int(f(r,'rushing_yards'))}y {int(f(r,'rushing_tds'))}td | "
+                f"rec {int(f(r,'receptions'))}/{int(f(r,'receiving_yards'))}y {int(f(r,'receiving_tds'))}td")
+        print(f"  wk{int(r['week']):>2} {r['recent_team'] if not kicker else r['team']:>3} {s:6.1f}  {line}")
+    print(f"  games={len(rows)} total={tot:.1f}")
+
+
+if __name__ == "__main__":
+    d = sys.argv[1]
+    main(d)
+    if len(sys.argv) > 2:
+        for spec in sys.argv[2:]:
+            n, y, *k = spec.split(":")
+            log(d, n, int(y), bool(k))
