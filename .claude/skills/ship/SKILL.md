@@ -1,6 +1,7 @@
 ---
 name: ship
 description: Pre-PR gate - run checks, sync docs, review the diff, and prepare a commit message/PR description. Use only when the user says ship, wrap up, or is ready to commit/PR.
+disable-model-invocation: true
 ---
 1. `/check` must pass (mypy is report-only until #1: new errors from this change block, known ones don't).
 2. `/sync-docs`.
