@@ -36,6 +36,17 @@ POSITIONS = ["QB", "RB", "WR", "TE", "K"]
 STARTER_SLOTS = {"QB": 1, "RB": 2, "WR": 2, "TE": 1, "K": 1}
 LEAGUE_TEAMS = 12
 
+
+def expected_team_games(season):
+    """Regular-season team-games the NFL actually played: teams x games per team.
+
+    31 teams in 1999-2001, 32 from 2002; 16 games per team, 17 from 2021.
+    """
+    teams = 31 if season < 2002 else 32
+    games = 17 if season >= 2021 else 16
+    return teams * games
+
+
 # A player needs this many regular-season games to count as part of the pool.
 MIN_GAMES_DEFAULT = 8
 
@@ -155,14 +166,19 @@ def coverage_report(data_dir):
     starters_needed = {pos: STARTER_SLOTS[pos] * LEAGUE_TEAMS for pos in POSITIONS}
     thin_seasons = []  # (season, position, pool size, starters needed)
     score_differences = []  # our score vs nflverse's own, per offensive row
+    missing_team_games = []  # (season, present, expected) where data has gaps
 
     for season in range(FIRST_SEASON, LAST_SEASON + 1):
         # game_scores[position][player_id] = list of that player's per-game scores
         game_scores = defaultdict(lambda: defaultdict(list))
+        # Each (week, team) with at least one offensive line = one team-game present.
+        team_games_present = set()
 
         for row in load_season(data_dir, season):
             if row["position"] not in POSITIONS:
                 continue
+            if not row.get("is_kicker"):
+                team_games_present.add((row["week"], row["recent_team"]))
             points = score(row)
             game_scores[row["position"]][row["player_id"]].append(points)
 
@@ -182,10 +198,24 @@ def coverage_report(data_dir):
                 thin_seasons.append((season, pos, pool_size, starters_needed[pos]))
         print(season, "|", " | ".join(cells))
 
+        expected = expected_team_games(season)
+        if len(team_games_present) != expected:
+            missing_team_games.append((season, len(team_games_present), expected))
+
     print(
         f"\nSeasons where pool(>={MIN_GAMES_DEFAULT}g) < 2x starters across {LEAGUE_TEAMS} teams:",
         thin_seasons or "none",
     )
+
+    # Completeness: does every real team-game have at least one player line?
+    # Also guards the check itself: a count above "expected" would mean the
+    # expected-games rule in expected_team_games() is wrong for that season.
+    seasons = LAST_SEASON - FIRST_SEASON + 1
+    print(
+        f"\nTeam-games with data vs expected: complete in {seasons - len(missing_team_games)} of {seasons} seasons"
+    )
+    for season, present, expected in missing_team_games:
+        print(f"  {season}: {present}/{expected} ({present / expected:.1%})")
 
     if score_differences:
         n = len(score_differences)

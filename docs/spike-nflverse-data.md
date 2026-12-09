@@ -12,10 +12,16 @@ Release tag `player_stats` of `nflverse/nflverse-data`, one file per season, 199
 - Newer `stats_player_week_{yr}` files exist in the same release (not evaluated here); `player_stats_*` was used, so watch for its deprecation.
 
 ## 1. Coverage back to 1999
-All five positions have weekly lines in every season 1999-2024. Regular-season team-games present vs expected: 100% in 23 of 26
-seasons; 1999 (494/496), 2000 (492/496) and 2022 (542/544) each miss 2-4 team-games. Example: no LA/BAL/LAC rows in 1999 week 1,
-and Marshall Faulk 1999 shows 15 games, 1267 rush yds / 976 rec yds vs 1381 / 1048 in reality. Treat as a small known gap (<0.5% of
-team-games, 3 seasons), not a blocker. Ingest should not assume 16 rows per player-season.
+All five positions have weekly lines in every season 1999-2024. Reproduce with `python scripts/nflverse_spike.py`, which prints
+a "Team-games with data vs expected" section. A team-game counts as present if the team has at least one offensive line in that
+week; expected is teams x games (31 teams 1999-2001, 32 from 2002; 16 games, 17 from 2021).
+
+Result: complete in 23 of 26 seasons; 1999 (494/496), 2000 (492/496) and 2022 (542/544) each miss 2-4 team-games, under 0.5%.
+Treat as a small known gap, not a blocker. Ingest should not assume 16 rows per player-season.
+
+Not reproducible from the script (one-off checks, from memory of real stats, so treat as anecdotal): in 1999 week 1 no LA/BAL/LAC
+rows appeared, and Marshall Faulk's 1999 line (15 games, 1267 rush / 976 rec yds) looked low against my recollection of his real
+season (about 1381 / 1048). Which team-games are missing was not pinned down.
 
 ## 2. Fantasy scores are sensible
 League scoring (PPR): 0.04/pass yd, 4/pass TD, -1 INT, 1/reception, 0.1/rush+rec yd, 6/TD (incl. special-teams TD), -2 fumble lost,
