@@ -1,6 +1,6 @@
 # Design: Fantasy All-Time (issue #10)
 
-Solo-mode fantasy football (multiplayer is out of scope: it needs turn locking and concurrent picks) on nflverse data. Each draft round spins a random NFL season; you pick one player-season from it.
+Solo-mode fantasy football on nflverse data (multiplayer is a later milestone: it needs turn locking and concurrent picks). Each draft round spins one random NFL season, shared by every team; you pick one player-season from it.
 Your team and AI teams then play a simulated 14-week season and a playoff. Data feasibility: [spike-nflverse-data.md](../spike-nflverse-data.md).
 
 ## 1. Locked rules
@@ -8,13 +8,13 @@ Your team and AI teams then play a simulated 14-week season and a playoff. Data 
 | Rule | Value |
 |------|-------|
 | Roster | 9 picks: 1 QB, 2 RB, 2 WR, 1 TE, 2 FLEX (RB/WR/TE), 1 K. All 9 start; no bench |
-| Draft | Snake, 9 rounds. One season is spun per round |
+| Draft | Snake, 9 rounds. One season is spun per round and every team picks from it |
 | Reroll | 2 per game, human only (a redo forced by an exhausted pool does not count) |
 | Pool | Players of the spun season not yet drafted. A player can be drafted once per game, in any season |
 | Regular season | 14 weeks |
 | Playoffs | 6 teams, weeks 15-17 |
-| Consolation | Bottom 6 play a bracket where the loser advances; the last loser wins the poop bowl trophy (section 6) |
-| Teams | Max 12 (you + AI) |
+| Consolation | Bottom 6 play a bracket where the loser advances; the last loser wins the poop bowl (section 6) |
+| Teams | 4, 8 or 12 (you + AI) |
 | Scoring | PPR; kickers as in the spike. Computed from raw columns |
 
 Seasons 1999-2024, positions QB/RB/WR/TE/K. The pool is filtered to >= 8 REG games (spike).
@@ -27,8 +27,8 @@ Existing `Player`, `User`, `League`, `Team`, `Roster` stay for the manual league
 - `player_weeks(gsis_id, season, week, team, stats columns, fantasy_points)`: REG-season weekly lines. Points are computed at ingest. Unique on (gsis_id, season, week).
 - `games(id, user_id, status, num_teams, created_at)`: one solo game. `status`: `drafting | regular_season | playoffs | complete`.
 - `game_teams(id, game_id, name, is_human, draft_slot, wins, losses, points_for)`.
-- `draft_picks(id, game_id, team_id, round, pick_no, season, gsis_id, slot)`: unique on (game_id, gsis_id) enforces draft-once-per-game. `slot` is the lineup slot filled (QB, RB1, ..., FLEX1, K).
-- `draft_spins(game_id, round, season, reroll_no)`: the spin history for the current round, so a refresh does not re-roll.
+- `draft_picks(id, game_id, team_id, round, pick_no, season, gsis_id, slot)`: unique on (game_id, gsis_id) enforces draft-once-per-game; unique on (game_id, pick_no) guards against duplicate picks. `slot` is the lineup slot filled (QB, RB1, ..., FLEX1, K).
+- `draft_spins(game_id, round, season, reroll_no)`: `reroll_no` 0 is the round's shared season; 1-2 are the human's rerolls (own pick only). Stored so a refresh does not re-roll.
 - `matchups(id, game_id, week, round_type, home_team_id, away_team_id, home_points, away_points)`: `round_type` is `regular | playoff | consolation`.
 
 A drafted player-season is fixed: the team scores that player's real stats from that season, weeks 1-14 mapped one to one.
@@ -45,15 +45,15 @@ Open issue carried from the spike: `player_stats_*` may be deprecated in favour 
 ## 4. Draft state machine
 
 ```
-created -> spinning -> picking -> (next pick) ... -> complete
-              ^           |
-              +-- reroll -+
+created -> round start (spin season) -> picks in snake order -> next round ... -> complete
+                                           |
+                       human turn: reroll (max 2 per game) swaps the season for the human's pick only
 ```
 
-- Rounds 1-9, snake order. On the human's turn: `POST spin` returns a season (random, uniform over 1999-2024) and the draftable pool. The human may reroll or pick.
-- On an AI turn the server resolves the pick instantly: spin a season, pick the best undrafted player-season that fills an open slot (highest total fantasy points, ties by id). AI teams do not reroll.
-- Slot rules: a pick must fit an open slot. FLEX accepts RB/WR/TE once the position's fixed slots are full. A pick that fits no open slot is rejected.
-- Pool exhaustion: if a spun season has no undrafted player for any open slot, the spin is redone automatically (K and TE are the tightest, per the spike).
+- Rounds 1-9, snake order. At the start of each round the server spins one season (seeded, uniform over 1999-2024). Every team picks from that season's undrafted players. If the season cannot fill the open slots of the teams still to pick, it is re-spun automatically (K and TE are the tightest, per the spike).
+- Human turn: `GET pool` shows the round's season. `POST reroll` replaces it with a new random season for the human's pick only, at most 2 per game. AI teams still pick from the round's original season.
+- AI turn: the server resolves it instantly. Pick the best undrafted player-season (highest total fantasy points, ties by id) that fills an open slot. AI teams never reroll.
+- Slot rules (human and AI): a pick must fit an open slot, so QB, QB, QB is rejected with one QB slot. FLEX accepts RB/WR/TE once the position's fixed slots are full.
 - The state lives in the database (`games.status`, `draft_picks`, `draft_spins`), so the server is stateless between requests. Randomness is seeded per game and stored (`games.seed`) so a game is reproducible.
 
 ## 5. Season simulation
@@ -64,20 +64,34 @@ AI teams are drafted by the rule in section 4, so they are deterministic given t
 
 ## 6. Playoffs and consolation
 
-12-team format (smaller games scale proportionally, see open question 3):
+Allowed sizes are 4, 8 and 12 teams. The playoff bracket gets N/2 teams, and the bottom half mirrors it. Brackets are aligned to end in week 17.
 
-- Top 6 by standings play a 3-week single-elimination bracket. Weeks 15-17: seeds 1-2 get a week-15 bye; week 15 is 3v6 and 4v5; week 16 is the semifinals (reseeded: 1 and 2 host the lowest and highest remaining seeds); week 17 is the final.
-- Bottom 6 (seeds 7-12) play the same shape of bracket, except the loser of each game advances. The loser of the week-17 consolation final wins the trophy for finishing last ("worst of the worst"). Byes go to seeds 7 and 8 (the better of the bottom six, mirroring the main bracket).
-- Playoff weeks 15-17 use real weeks 15-17 of the drafted seasons. Players with no row score 0.
+| Teams | Top bracket (winner advances) | Bottom bracket (loser advances) |
+|-------|-------------------------------|---------------------------------|
+| 12 | 6 teams, 3 rounds, weeks 15-17 | 6 teams, 3 rounds, weeks 15-17 |
+| 8 | 4 teams: semifinals week 16, final week 17 | 4 teams, same shape |
+| 4 | 2 teams: final week 17 | 2 teams: final week 17 |
+
+**12-team example** (seeds are regular-season standings):
+
+| Week | Top bracket (seeds 1-6) | Bottom bracket (seeds 7-12) |
+|------|-------------------------|-----------------------------|
+| 15 | Seeds 1 and 2 on a bye. 3v6 and 4v5 | Seeds 7 and 8 on a bye. 9v12 and 10v11. The losers advance |
+| 16 | Semifinals: 1 and 2 host the lowest and highest remaining seeds. Winners advance | 7 and 8 each play one of the week-15 losers (same reseeding). The losers advance |
+| 17 | Final. The winner is champion | The two week-16 losers play. **The loser wins the trophy** |
+
+A bye in the bottom bracket is a good thing: it skips a chance to lose. Playoff weeks use real weeks 15-17 of the drafted seasons; a player with no row scores 0.
+
+**8-team example:** top bracket 1v4 and 2v3 in week 16, winners meet in week 17. Bottom bracket 5v8 and 6v7 in week 16, the two losers meet in week 17, and the loser of that game wins the trophy.
 
 ## 7. API surface (under `/api/v1`)
 
 | Method | Path | Purpose |
 |--------|------|---------|
-| POST | `/games` | Create a solo game (`num_teams`, 2-12); AI teams are created |
+| POST | `/games` | Create a solo game (`num_teams` of 4, 8 or 12); AI teams are created |
 | GET | `/games/{id}` | State: status, teams, current pick |
-| POST | `/games/{id}/spin` | Spin (or reroll) a season for the human's current pick |
-| GET | `/games/{id}/pool` | Draftable players for the current spin, filterable by position |
+| POST | `/games/{id}/reroll` | Reroll the season for the human's current pick (max 2 per game) |
+| GET | `/games/{id}/pool` | Draftable players for the current pick's season, filterable by position |
 | POST | `/games/{id}/picks` | Draft a player-season; advances through AI picks to the next human turn |
 | POST | `/games/{id}/simulate` | Play regular season, then playoffs; moves status to `complete` |
 | GET | `/games/{id}/standings` | Standings |
@@ -86,23 +100,20 @@ AI teams are drafted by the rule in section 4, so they are deterministic given t
 
 Routers stay thin. Draft, simulation and playoff logic go in `app/services/` (`games.py`, `draft.py`, `simulation.py`), raising `ServiceError` subclasses (for example `Conflict` for a wrong-status action or a duplicate player).
 
-## 8. Decisions and open questions
+## 8. Decisions
 
-Decided:
-1. Rerolls: 2 per game, human only. AI teams never reroll.
+1. One season per round, shared by every team. The human can reroll their own pick's season twice per game; AI teams never reroll.
 2. One player-season per pick, and a player can be drafted once per game across all seasons (unique on `(game_id, gsis_id)`).
 3. Loser advances; the loser of the week-17 consolation final wins the "worst" trophy.
-4. AI picks best available *that fits an open slot*, so a lineup can always be completed (no QB, QB, QB with one QB slot).
+4. AI picks best available that fits an open slot, so a lineup can always be completed.
 5. No DST.
-
-Open:
-1. Does the whole round share one spun season (AI and human pick from it), or does each AI turn spin its own? Section 4 says the latter, which conflicts with "one season is spun per round".
-2. Consolation shape for fewer than 12 teams (see the examples in the design discussion).
+6. Team counts are 4, 8 or 12, with the bracket shapes in section 6.
+7. Solo only. Multiplayer is a later milestone (turn locking, concurrent picks, pick timer).
 
 ## 9. Implementation order (proposed issues)
 
 1. Ingest: tables, migration, loader, tests.
-2. Game and draft: `games`, `draft_picks`, spin and pick endpoints, AI picks.
+2. Game and draft: `games`, `draft_picks`, reroll and pick endpoints, AI picks.
 3. Simulation: schedule, scoring, standings.
 4. Playoffs and consolation.
 5. Read endpoints and docs update.
