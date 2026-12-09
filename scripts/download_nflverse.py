@@ -6,6 +6,7 @@ Defaults: data/nflverse, 1999, 2024.
 Safe to rerun: files that already exist (and aren't empty) are skipped, so a
 rerun only fetches what is missing. The data/ folder is git-ignored.
 """
+
 import sys
 import urllib.request
 from pathlib import Path

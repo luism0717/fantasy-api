@@ -21,6 +21,7 @@ Data source: https://github.com/nflverse/nflverse-data/releases/tag/player_stats
   player_stats_{year}.csv          weekly QB/RB/WR/TE lines
   player_stats_kicking_{year}.csv  weekly K lines (kickers live in their own file)
 """
+
 import csv
 import sys
 from collections import defaultdict
@@ -42,6 +43,7 @@ MIN_GAMES_DEFAULT = 8
 # ---------------------------------------------------------------------------
 # Reading the data
 # ---------------------------------------------------------------------------
+
 
 def num(row, column):
     """Return a CSV cell as a float. Blank or non-numeric cells count as 0."""
@@ -67,7 +69,8 @@ def load_season(data_dir, season):
     kickers come only from the kicking file.
     """
     rows = [
-        r for r in read_csv(data_dir, "player_stats", season)
+        r
+        for r in read_csv(data_dir, "player_stats", season)
         if r["season_type"] == "REG" and r["position"] != "K"
     ]
     for r in read_csv(data_dir, "player_stats_kicking", season):
@@ -81,6 +84,7 @@ def load_season(data_dir, season):
 # Fantasy scoring (the league's PPR rules)
 # ---------------------------------------------------------------------------
 
+
 def score_offense(row):
     """Fantasy points for one QB/RB/WR/TE game.
 
@@ -91,15 +95,23 @@ def score_offense(row):
     Not in the weekly data, so not scored: fumble-recovery TDs and special
     teams forced/recovered fumbles.
     """
-    passing = num(row, "passing_yards") * 0.04 + num(row, "passing_tds") * 4 - num(row, "interceptions")
+    passing = (
+        num(row, "passing_yards") * 0.04 + num(row, "passing_tds") * 4 - num(row, "interceptions")
+    )
     receptions = num(row, "receptions")
     yards = (num(row, "rushing_yards") + num(row, "receiving_yards")) * 0.1
-    touchdowns = (num(row, "rushing_tds") + num(row, "receiving_tds") + num(row, "special_teams_tds")) * 6
+    touchdowns = (
+        num(row, "rushing_tds") + num(row, "receiving_tds") + num(row, "special_teams_tds")
+    ) * 6
     fumbles_lost = (
-        num(row, "sack_fumbles_lost") + num(row, "rushing_fumbles_lost") + num(row, "receiving_fumbles_lost")
+        num(row, "sack_fumbles_lost")
+        + num(row, "rushing_fumbles_lost")
+        + num(row, "receiving_fumbles_lost")
     ) * 2
     two_point = (
-        num(row, "passing_2pt_conversions") + num(row, "rushing_2pt_conversions") + num(row, "receiving_2pt_conversions")
+        num(row, "passing_2pt_conversions")
+        + num(row, "rushing_2pt_conversions")
+        + num(row, "receiving_2pt_conversions")
     ) * 2
     return passing + receptions + yards + touchdowns - fumbles_lost + two_point
 
@@ -127,6 +139,7 @@ def score(row):
 # Report 1: coverage for every season
 # ---------------------------------------------------------------------------
 
+
 def coverage_report(data_dir):
     """Per season and position print: weekly lines / distinct players / pool size.
 
@@ -134,11 +147,14 @@ def coverage_report(data_dir):
     season where that is under twice the starters needed across the league,
     since a draft needs spare players beyond the starting slots.
     """
-    print("season | " + " | ".join(f"{pos}: lines/players/pool(>={MIN_GAMES_DEFAULT}g)" for pos in POSITIONS))
+    print(
+        "season | "
+        + " | ".join(f"{pos}: lines/players/pool(>={MIN_GAMES_DEFAULT}g)" for pos in POSITIONS)
+    )
 
     starters_needed = {pos: STARTER_SLOTS[pos] * LEAGUE_TEAMS for pos in POSITIONS}
-    thin_seasons = []          # (season, position, pool size, starters needed)
-    score_differences = []     # our score vs nflverse's own, per offensive row
+    thin_seasons = []  # (season, position, pool size, starters needed)
+    score_differences = []  # our score vs nflverse's own, per offensive row
 
     for season in range(FIRST_SEASON, LAST_SEASON + 1):
         # game_scores[position][player_id] = list of that player's per-game scores
@@ -166,26 +182,32 @@ def coverage_report(data_dir):
                 thin_seasons.append((season, pos, pool_size, starters_needed[pos]))
         print(season, "|", " | ".join(cells))
 
-    print(f"\nSeasons where pool(>={MIN_GAMES_DEFAULT}g) < 2x starters across {LEAGUE_TEAMS} teams:",
-          thin_seasons or "none")
+    print(
+        f"\nSeasons where pool(>={MIN_GAMES_DEFAULT}g) < 2x starters across {LEAGUE_TEAMS} teams:",
+        thin_seasons or "none",
+    )
 
     if score_differences:
         n = len(score_differences)
         mean_diff = sum(score_differences) / n
         exact = sum(diff < 0.01 for diff in score_differences) / n
-        print(f"\nOur PPR score vs nflverse fantasy_points_ppr (interception-adjusted): "
-              f"n={n}, mean abs diff={mean_diff:.3f}, rows within 0.01={exact:.1%}")
+        print(
+            f"\nOur PPR score vs nflverse fantasy_points_ppr (interception-adjusted): "
+            f"n={n}, mean abs diff={mean_diff:.3f}, rows within 0.01={exact:.1%}"
+        )
 
 
 # ---------------------------------------------------------------------------
 # Report 2: one player's game log
 # ---------------------------------------------------------------------------
 
+
 def game_log(data_dir, name, season, is_kicker=False):
     """Print a player's regular-season games, week by week, with fantasy points."""
     file_prefix = "player_stats_kicking" if is_kicker else "player_stats"
     rows = [
-        r for r in read_csv(data_dir, file_prefix, season)
+        r
+        for r in read_csv(data_dir, file_prefix, season)
         if r["player_display_name"] == name and r["season_type"] == "REG"
     ]
 
@@ -215,6 +237,7 @@ def game_log(data_dir, name, season, is_kicker=False):
 # Report 3: ranked player pool for one season
 # ---------------------------------------------------------------------------
 
+
 def player_pool(data_dir, season, top=25, min_games=MIN_GAMES_DEFAULT):
     """Print each position's players for a season, best fantasy total first.
 
@@ -227,10 +250,17 @@ def player_pool(data_dir, season, top=25, min_games=MIN_GAMES_DEFAULT):
         if row["position"] not in POSITIONS:
             continue
         week = int(row["week"])
-        player = players.setdefault(row["player_id"], {
-            "name": row["player_display_name"], "pos": row["position"],
-            "team": row["recent_team"], "games": 0, "points": 0.0, "last_week": 0,
-        })
+        player = players.setdefault(
+            row["player_id"],
+            {
+                "name": row["player_display_name"],
+                "pos": row["position"],
+                "team": row["recent_team"],
+                "games": 0,
+                "points": 0.0,
+                "last_week": 0,
+            },
+        )
         player["games"] += 1
         player["points"] += score(row)
         # Show the team they finished the season with (matters for mid-season trades).
@@ -239,19 +269,26 @@ def player_pool(data_dir, season, top=25, min_games=MIN_GAMES_DEFAULT):
 
     print(f"\n=== {season} player pool (REG season, PPR, >= {min_games} games) ===")
     for pos in POSITIONS:
-        at_position = sorted((p for p in players.values() if p["pos"] == pos), key=lambda p: -p["points"])
+        at_position = sorted(
+            (p for p in players.values() if p["pos"] == pos), key=lambda p: -p["points"]
+        )
         eligible = [p for p in at_position if p["games"] >= min_games]
-        print(f"\n{pos}: {len(eligible)} eligible of {len(at_position)} total "
-              f"(showing top {min(top, len(eligible))})")
+        print(
+            f"\n{pos}: {len(eligible)} eligible of {len(at_position)} total "
+            f"(showing top {min(top, len(eligible))})"
+        )
         print(f"  {'#':>3} {'player':<24} {'team':<4} {'gms':>3} {'pts':>7} {'avg':>6}")
         for rank, p in enumerate(eligible[:top], 1):
-            print(f"  {rank:>3} {p['name']:<24} {p['team']:<4} {p['games']:>3} "
-                  f"{p['points']:7.1f} {p['points'] / p['games']:6.1f}")
+            print(
+                f"  {rank:>3} {p['name']:<24} {p['team']:<4} {p['games']:>3} "
+                f"{p['points']:7.1f} {p['points'] / p['games']:6.1f}"
+            )
 
 
 # ---------------------------------------------------------------------------
 # Command line
 # ---------------------------------------------------------------------------
+
 
 def pop_int_option(args, flag):
     """Remove `flag VALUE` from args and return VALUE as an int, or None if absent."""
@@ -259,7 +296,7 @@ def pop_int_option(args, flag):
         return None
     i = args.index(flag)
     value = int(args[i + 1])
-    del args[i:i + 2]
+    del args[i : i + 2]
     return value
 
 
@@ -271,7 +308,9 @@ def cli():
     if args and ":" not in args[0] and not args[0].startswith("--"):
         data_dir = args.pop(0)
     if not (Path(data_dir) / f"player_stats_{FIRST_SEASON}.csv").exists():
-        sys.exit(f"{data_dir!r} has no player_stats_{FIRST_SEASON}.csv. Run scripts/download_nflverse.py first.")
+        sys.exit(
+            f"{data_dir!r} has no player_stats_{FIRST_SEASON}.csv. Run scripts/download_nflverse.py first."
+        )
 
     pool_season = pop_int_option(args, "--pool")
     top = pop_int_option(args, "--top") or 25
