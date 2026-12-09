@@ -32,7 +32,7 @@ FIRST_SEASON, LAST_SEASON = 1999, 2024
 
 POSITIONS = ["QB", "RB", "WR", "TE", "K"]
 
-# Starters per team in the planned game (the FLEX slot is ignored here).
+# Starters per team in the planned game (the 2 FLEX slots are ignored here; fullbacks are not in POSITIONS, so they are excluded).
 STARTER_SLOTS = {"QB": 1, "RB": 2, "WR": 2, "TE": 1, "K": 1}
 LEAGUE_TEAMS = 12
 

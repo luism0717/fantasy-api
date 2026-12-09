@@ -42,7 +42,10 @@ Players with >= 8 regular-season games, minimum across all 26 seasons, vs starte
 | TE  | 46 (2004, 2005)   | 50-73   | 12 |
 | K   | 30 (2021)         | 31-34   | 12 |
 
-Every season clears 2x the starter count, so the pool fills every slot with room for a bench. Tightest spots are **K** (30-34 total, so
+Note: the 2 FLEX slots per team (24 more starters across 12 teams, drawn from RB/WR/TE) are left out of "starters needed", so RB, WR and TE demand is understated.
+Note: fullbacks (`FB`, ~240 weekly lines in 2004) are excluded from the pool; only QB/RB/WR/TE/K positions are counted, so FBs are not folded into RB.
+
+Excluding FLEX, every season clears 2x the starter count. Counting FLEX, RB/WR/TE need 84 starters in total against a combined minimum pool of 222 (72+104+46, different seasons, so approximate), about 2.6x, but if the 24 FLEX slots all went to RBs the RB pool alone (72 vs 48) would drop to 1.5x. So the pool fills every slot with room for a bench. Tightest spots are **K** (30-34 total, so
 a draft will take ~35-40% of them with 1 K per team) and **QB**/**TE** (~2.6-3x). Adding extra K or QB slots would deplete those pools quickly. Players with fewer than 8 games exist (e.g. 82 QBs in 1999, only 42 with 8+ games), so the
 draftable pool should be filtered by games played.
 
