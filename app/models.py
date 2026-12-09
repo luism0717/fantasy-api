@@ -110,6 +110,13 @@ class DraftPick(Base):
     __table_args__ = (
         UniqueConstraint("game_id", "gsis_id", name="uq_draft_picks_game_player"),
         UniqueConstraint("game_id", "pick_no", name="uq_draft_picks_game_pick_no"),
+        UniqueConstraint("team_id", "slot", name="uq_draft_picks_team_slot"),
+        UniqueConstraint("team_id", "round", name="uq_draft_picks_team_round"),
+        CheckConstraint("round BETWEEN 1 AND 9", name="ck_draft_picks_round"),
+        CheckConstraint(
+            "slot IN ('QB', 'RB1', 'RB2', 'WR1', 'WR2', 'TE', 'FLEX1', 'FLEX2', 'K')",
+            name="ck_draft_picks_slot",
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
@@ -142,6 +149,8 @@ class Matchup(Base):
         CheckConstraint(
             "round_type IN ('regular', 'playoff', 'consolation')", name="ck_matchups_round_type"
         ),
+        CheckConstraint("week BETWEEN 1 AND 17", name="ck_matchups_week"),
+        CheckConstraint("home_team_id <> away_team_id", name="ck_matchups_distinct_teams"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True, index=True)

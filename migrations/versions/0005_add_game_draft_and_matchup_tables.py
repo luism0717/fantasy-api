@@ -76,7 +76,11 @@ def upgrade() -> None:
     sa.ForeignKeyConstraint(['team_id'], ['game_teams.id'], ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('game_id', 'gsis_id', name='uq_draft_picks_game_player'),
-    sa.UniqueConstraint('game_id', 'pick_no', name='uq_draft_picks_game_pick_no')
+    sa.UniqueConstraint('game_id', 'pick_no', name='uq_draft_picks_game_pick_no'),
+    sa.UniqueConstraint('team_id', 'slot', name='uq_draft_picks_team_slot'),
+    sa.UniqueConstraint('team_id', 'round', name='uq_draft_picks_team_round'),
+    sa.CheckConstraint('round BETWEEN 1 AND 9', name='ck_draft_picks_round'),
+    sa.CheckConstraint("slot IN ('QB', 'RB1', 'RB2', 'WR1', 'WR2', 'TE', 'FLEX1', 'FLEX2', 'K')", name='ck_draft_picks_slot')
     )
     op.create_index(op.f('ix_draft_picks_id'), 'draft_picks', ['id'], unique=False)
     op.create_table('matchups',
@@ -89,6 +93,8 @@ def upgrade() -> None:
     sa.Column('home_points', sa.Float(), nullable=True),
     sa.Column('away_points', sa.Float(), nullable=True),
     sa.CheckConstraint("round_type IN ('regular', 'playoff', 'consolation')", name='ck_matchups_round_type'),
+    sa.CheckConstraint('week BETWEEN 1 AND 17', name='ck_matchups_week'),
+    sa.CheckConstraint('home_team_id <> away_team_id', name='ck_matchups_distinct_teams'),
     sa.ForeignKeyConstraint(['away_team_id'], ['game_teams.id'], ondelete='CASCADE'),
     sa.ForeignKeyConstraint(['game_id'], ['games.id'], ondelete='CASCADE'),
     sa.ForeignKeyConstraint(['home_team_id'], ['game_teams.id'], ondelete='CASCADE'),
