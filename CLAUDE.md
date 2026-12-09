@@ -5,7 +5,7 @@ FastAPI + PostgreSQL + SQLAlchemy + Alembic learning project. Layout: `docs/proj
 ## Hard rules (from past sessions)
 - **Never `git commit`, `git push`, or open a PR unless explicitly asked.** "Make changes" / "update the readme" means edit files only.
 - Don't deploy or suggest paid services; the project is intentionally undeployed.
-- Prefer a single file over splitting into several; ask before adding new files beyond what a task needs.
+- No new files beyond the layering and what the task needs; ask before adding any others.
 
 ## Code standards
 - Minimal code: smallest change that solves the task. No speculative abstractions, unused params, dead code, or comments restating the code.
