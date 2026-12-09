@@ -40,7 +40,7 @@ A drafted player-season is fixed: the team scores that player's real stats from 
 3. Rows load into `nfl_players` and `player_weeks`. Ingest is idempotent (upsert on the unique key) and tolerates missing team-games (1999, 2000, 2022).
 4. Ingest keeps all regular-season weeks. The simulation reads real weeks 1-17 (regular season 1-14, playoffs 15-17). Real week 18 (2021+) is ignored. A player with no row for a week scores 0 (bye or injured).
 
-Open issue carried from the spike: `player_stats_*` may be deprecated in favour of `stats_player_week_*`. Ingest is isolated in one script so a swap is cheap.
+Ingest reads `stats_player_week_{yr}.csv` (one file, kickers included), not `player_stats_*`; see the spike doc. Only `read_weeks` and `STAT_COLUMNS` in `app/services/nflverse.py` know the file's column names, so a swap is cheap.
 
 ## 4. Draft state machine
 

@@ -9,7 +9,16 @@ Release tag `player_stats` of `nflverse/nflverse-data`, one file per season, 199
 
 - `player_stats_{yr}.csv`: weekly QB/RB/WR/TE lines (~1.3 MB/yr). Keyed by `player_id` (GSIS id), `season`, `week`, `season_type` (`REG`/`POST`).
 - `player_stats_kicking_{yr}.csv`: weekly K lines (FG made by distance band, XP). **Kickers are a separate file**; ingest has to join the two.
-- Newer `stats_player_week_{yr}` files exist in the same release (not evaluated here); `player_stats_*` was used, so watch for its deprecation.
+- Newer `stats_player_week_{yr}` files exist in the same release (not evaluated here); `player_stats_*` was used. They were evaluated in #12, see below.
+
+## Follow-up (#12): `stats_player_week_{yr}` vs `player_stats_*`
+Compared for 1999, 2004, 2022 and 2024. Ingest uses `stats_player_week_*`.
+
+- One file per season covers every position, kickers included (no join with the kicking file). 1999-2024 exist; 2025 returned 404 when checked.
+- Renamed columns: `recent_team` -> `team`, `interceptions` -> `passing_interceptions`, `sacks` -> `sacks_suffered`. The fg/pat columns match the kicking file.
+- Every QB/RB/WR/TE row in `player_stats_*` is also in the new file. The new file adds 560-800 rows per season, nearly all zero-point lines (6 non-zero in 1999, 0 in 2004).
+- Values mostly match. 2004/2022/2024 differ on 1-11 rows per stat. 1999 differs on about 100 rows for yardage (for example Dan Marino wk1 passing yards 182 old vs 215 new); which file is right was not checked.
+- Kickers: 26-59 more K rows per season in the new file than in the kicking file; not investigated.
 
 ## 1. Coverage back to 1999
 All five positions have weekly lines in every season 1999-2024. Reproduce with `python scripts/nflverse_spike.py`, which prints
