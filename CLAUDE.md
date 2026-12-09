@@ -19,7 +19,7 @@ Design: `docs/design/fantasy-all-time.md` (once it exists). Roadmap: GitHub issu
 - Type hints on new code (mypy runs with `check_untyped_defs`). No secrets in code; config via `app/config.py`.
 
 ## Checks & docs
-- Run `/check` before saying "done" (CI runs ruff, alembic, pytest; mypy is report-only until #1).
+- Run `/check` before saying "done" (CI runs ruff, mypy, alembic, pytest).
 - After any change, run `/sync-docs` (it holds the change-to-doc map).
 
 ## Skills
@@ -28,5 +28,3 @@ Design: `docs/design/fantasy-all-time.md` (once it exists). Roadmap: GitHub issu
 ## Token hygiene
 - `git diff --stat` before a full diff; read file ranges, not whole files; `pytest -q` and show only failures.
 - Never read `data/**` or `venv/**`.
-
-When #1 lands: make mypy blocking, add it to `ci.yml`, and update `/check` and `/ship`.
