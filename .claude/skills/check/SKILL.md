@@ -2,7 +2,7 @@
 name: check
 description: Run the same lint, format, type, migration and test checks CI runs, and fix failures. Use before declaring any code change done, or when CI failed.
 ---
-Run from repo root with the venv active (`source venv/bin/activate` if `ruff` isn't found):
+Ruff config is in `pyproject.toml` (E,F,I,UP,B; line length 100). Run from repo root with the venv active (`source venv/bin/activate` if `ruff` isn't found):
 
 1. `ruff check . --fix && ruff format .` (CI uses `ruff==0.8.6`; match its output)
 2. `mypy app` is report-only until issue #1 (Mapped[] conversion) lands: the known Column[str] errors don't fail the check. Fail only on new errors in files you changed.

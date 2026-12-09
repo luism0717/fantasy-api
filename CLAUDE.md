@@ -2,6 +2,10 @@
 
 FastAPI + PostgreSQL + SQLAlchemy + Alembic learning project. Layout: `docs/project-structure.md`.
 
+## Direction
+Fantasy football "all-time" game on nflverse data: spin a random season, snake-draft a team, simulate season + playoffs (solo mode vs AI teams).
+Design: `docs/design/fantasy-all-time.md` (once it exists). Roadmap: GitHub issues/milestones.
+
 ## Hard rules (from past sessions)
 - **Never `git commit`, `git push`, or open a PR unless explicitly asked.** "Make changes" / "update the readme" means edit files only.
 - Don't deploy or suggest paid services; the project is intentionally undeployed.
@@ -14,27 +18,12 @@ FastAPI + PostgreSQL + SQLAlchemy + Alembic learning project. Layout: `docs/proj
 - Every behavior change needs a test in `tests/`.
 - Type hints on new code (mypy runs with `check_untyped_defs`). No secrets in code; config via `app/config.py`.
 
-## Checks (run before saying "done"; CI runs ruff, alembic and pytest, not mypy)
-```
-ruff check . && ruff format --check .
-mypy app   # report only: known errors until #1 (Mapped[] conversion); don't fix them in unrelated changes
-alembic upgrade head && alembic check
-pytest -q
-```
-Use `/check`. Ruff config is in `pyproject.toml` (E,F,I,UP,B; line length 100).
+## Checks & docs
+- Run `/check` before saying "done" (CI runs ruff, alembic, pytest; mypy is report-only until #1).
+- After any change, run `/sync-docs` (it holds the change-to-doc map).
 
-## Docs must stay in sync
-After any change, run `/sync-docs`. Mapping:
-- routes/auth requirements -> `docs/api.md`
-- models, data flow, auth, deployment -> `docs/architecture.md` (+ README mermaid if the flow changes)
-- file/dir added, moved, removed; migrations list -> `docs/project-structure.md`
-- setup, env vars, commands -> `docs/local-setup.md`, `.env.example`
-- workflow/style/checks -> `CONTRIBUTING.md`
-- features, stack, roadmap -> `README.md`
-- new concept learned -> `docs/learning-notes.md`
-- design/spikes -> `docs/design/`, `docs/spike-*.md`
+## Token hygiene
+- `git diff --stat` before a full diff; read file ranges, not whole files; `pytest -q` and show only failures.
+- Never read `data/**` or `venv/**`.
 
-## Skills & agents
-`/check`, `/sync-docs`, `/new-endpoint`, `/db-migration`, `/ship` (skills in `.claude/skills/`); `code-reviewer`, `docs-auditor` (agents in `.claude/agents/`).
-
-When #1 lands: make mypy blocking, add it to `ci.yml`, and update this section, `/check` and `/ship`.
+When #1 lands: make mypy blocking, add it to `ci.yml`, and update `/check` and `/ship`.

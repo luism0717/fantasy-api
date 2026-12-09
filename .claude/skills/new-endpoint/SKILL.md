@@ -3,7 +3,7 @@ name: new-endpoint
 description: Scaffold a new API endpoint following the project's router -> service -> model layering, with tests and docs. Use when adding or changing a route.
 argument-hint: "<resource> <verb> <short description>"
 ---
-Follow existing code in `app/routers/players.py` and `app/services/players.py` as the template; read them first.
+Follow the nearest existing router in `app/routers/` and its service in `app/services/` as the template; read them first.
 
 1. Schema(s) in `app/schemas.py` (request + `response_model`).
 2. Service function in `app/services/<resource>.py`: takes `db` + plain args, raises `ServiceError` subclasses (`app/services/errors.py`), returns ORM/domain objects.
