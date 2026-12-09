@@ -36,6 +36,11 @@ erDiagram
     LEAGUES ||--o{ TEAMS : contains
     TEAMS ||--o{ ROSTERS : has
     PLAYERS ||--o{ ROSTERS : "appears on"
+    USERS ||--o{ GAMES : plays
+    GAMES ||--o{ GAME_TEAMS : has
+    GAMES ||--o{ DRAFT_SPINS : has
+    GAME_TEAMS ||--o{ DRAFT_PICKS : makes
+    GAME_TEAMS ||--o{ MATCHUPS : "home or away"
 
     USERS {
         int id PK
@@ -67,11 +72,46 @@ erDiagram
         int team_id FK
         int player_id FK
     }
+    GAMES {
+        int id PK
+        int user_id FK
+        string status
+        int num_teams
+        int seed
+        int rerolls_used
+    }
+    GAME_TEAMS {
+        int id PK
+        int game_id FK
+        string name
+        bool is_human
+        int draft_slot
+    }
+    DRAFT_PICKS {
+        int id PK
+        int game_id FK
+        int team_id FK
+        int pick_no
+        string gsis_id
+    }
+    DRAFT_SPINS {
+        int id PK
+        int game_id FK
+        int round
+        int reroll_no
+    }
+    MATCHUPS {
+        int id PK
+        int game_id FK
+        int week
+        string round_type
+    }
 ```
 
 `rosters` has a unique constraint on `(team_id, player_id)`, so a player can be on a team once.
 A concurrent duplicate insert is caught as an `IntegrityError` and returned as a conflict.
 `leagues.max_teams` has a check constraint (2–32), and defaulted columns (`sport`, `max_teams`, `total_points`, `is_starter`, timestamps) are `NOT NULL` with server defaults.
+The all-time game tables (`games`, `game_teams`, `draft_picks`, `draft_spins`, `matchups`) follow [the design doc](design/fantasy-all-time.md). `draft_picks` is unique on `(game_id, gsis_id)` (a player is drafted once per game) and `(game_id, pick_no)`, and per team on `(team_id, slot)` and `(team_id, round)`, so a lineup slot or round cannot be filled twice. `draft_picks.round` (1–9) and `slot` (QB, RB1, RB2, WR1, WR2, TE, FLEX1, FLEX2, K), `matchups.week` (1–17) and `matchups.home_team_id <> away_team_id` are checked. `games.num_teams` (4–12), `games.rerolls_used` and `draft_spins.reroll_no` (0–2), `games.status` and `matchups.round_type` have check constraints. Nothing in the database ties a pick or matchup team to the same game; the service layer builds those rows. `draft_picks.gsis_id` has no foreign key until `nfl_players` exists (ingest, #12).
 Columns shown are abbreviated; see [app/models.py](../app/models.py) for the full schema.
 
 ## Auth
