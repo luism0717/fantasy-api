@@ -71,7 +71,10 @@ def missing_seasons(files: Iterable[Path]) -> list[int]:
 
 
 def read_weeks(path: Path) -> Iterator[dict[str, Any]]:
-    """Yield regular-season QB/RB/WR/TE/K lines from a stats_player_week_{yr}.csv file."""
+    """Yield regular-season QB/RB/WR/TE/K lines from a stats_player_week_{yr}.csv file.
+
+    All-zero lines (inactive players) are skipped; an absent week already scores 0.
+    """
     with path.open(newline="") as f:
         for row in csv.DictReader(f):
             if row["season_type"] != "REG" or row["position"] not in POSITIONS:
@@ -80,6 +83,8 @@ def read_weeks(path: Path) -> Iterator[dict[str, Any]]:
                 stat: sum(_num(row, column) for column in columns)
                 for stat, columns in STAT_COLUMNS.items()
             }
+            if not any(stats.values()):
+                continue
             yield {
                 "gsis_id": row["player_id"],
                 "name": row["player_display_name"],

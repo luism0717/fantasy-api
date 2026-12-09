@@ -43,12 +43,15 @@ def test_read_weeks_filters_and_scores(tmp_path):
                  fg_made_40_49=1, fg_made_60_=1, fg_missed=1, pat_made=2),
             _row(player_id="lb", player_display_name="L B", position="LB"),
             _row(player_id="qb", player_display_name="Q B", position="QB", season_type="POST"),
+            _row(player_id="idle", player_display_name="I D", position="RB", rushing_yards=0),
+            _row(player_id="fum", player_display_name="F U", position="RB", rushing_fumbles_lost=1),
         ],
     )  # fmt: skip
 
     weeks = {w["gsis_id"]: w for w in nflverse.read_weeks(path)}
 
-    assert set(weeks) == {"qb", "wr", "k"}
+    assert set(weeks) == {"qb", "wr", "k", "fum"}  # "idle" (all zeros) is skipped
+    assert weeks["fum"]["fantasy_points"] == -2
     assert weeks["qb"]["fantasy_points"] == 12 + 8 - 1 + 1 - 2  # yds, TDs, INT, rush yds, fumble
     assert weeks["wr"]["fantasy_points"] == 5 + 10
     assert weeks["k"]["fantasy_points"] == 3 + 4 + 5 + 2 - 1
