@@ -10,6 +10,7 @@ from app import models
 
 POSITIONS = {"QB", "RB", "WR", "TE", "K"}
 BATCH_SIZE = 5000
+FIRST_SEASON, LAST_SEASON = 1999, 2024
 
 # Weekly stat -> the nflverse columns summed into it. The only code that knows nflverse
 # column names; if the source file changes, only this mapping (and read_weeks) changes.
@@ -61,6 +62,12 @@ def fantasy_points(stats: dict[str, int]) -> float:
         - stats["pat_missed"],
         2,
     )
+
+
+def missing_seasons(files: Iterable[Path]) -> list[int]:
+    """Seasons in FIRST_SEASON..LAST_SEASON with no stats_player_week_{yr}.csv among files."""
+    present = {int(f.stem.rsplit("_", 1)[1]) for f in files}
+    return [y for y in range(FIRST_SEASON, LAST_SEASON + 1) if y not in present]
 
 
 def read_weeks(path: Path) -> Iterator[dict[str, Any]]:

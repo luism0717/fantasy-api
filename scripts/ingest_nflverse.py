@@ -19,6 +19,12 @@ def main(data_dir: str = "data/nflverse") -> None:
     files = sorted(Path(data_dir).glob("stats_player_week_*.csv"))
     if not files:
         sys.exit(f"no stats_player_week_*.csv files in {data_dir}")
+    if missing := nflverse.missing_seasons(files):
+        print(
+            f"WARNING: no data for seasons {missing} "
+            f"(expected {nflverse.FIRST_SEASON}-{nflverse.LAST_SEASON}); the game will have no such seasons to spin.",
+            file=sys.stderr,
+        )
     with SessionLocal() as db:
         count = nflverse.load_weeks(db, chain.from_iterable(nflverse.read_weeks(f) for f in files))
     print(f"loaded {count} weekly lines from {len(files)} files")

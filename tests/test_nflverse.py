@@ -25,6 +25,12 @@ def _row(**kw: object) -> dict[str, object]:
     return {"season": 2004, "week": 1, "season_type": "REG", "team": "IND", **kw}
 
 
+def test_missing_seasons_lists_gaps():
+    files = [Path(f"stats_player_week_{y}.csv") for y in range(1999, 2025) if y not in (2002, 2019)]
+    assert nflverse.missing_seasons(files) == [2002, 2019]
+    assert nflverse.missing_seasons([]) == list(range(1999, 2025))
+
+
 def test_read_weeks_filters_and_scores(tmp_path):
     path = _write(
         tmp_path / "stats_player_week_2004.csv",

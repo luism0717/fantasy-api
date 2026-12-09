@@ -5,7 +5,7 @@
 `python scripts/nflverse_spike.py "Peyton Manning:2004"` (game log) or `python scripts/nflverse_spike.py --pool 2004 --top 25` (ranked player pool). Download data first with `scripts/download_nflverse.py`.
 
 ## Source
-Release tag `player_stats` of `nflverse/nflverse-data`, one file per season, 1999-2024 (26 seasons):
+Release tag `player_stats` of `nflverse/nflverse-data`, one file per season, 1999-2024 (26 seasons; the `stats_player_week` files for 2002 and 2019 are currently missing, see #12 below):
 
 - `player_stats_{yr}.csv`: weekly QB/RB/WR/TE lines (~1.3 MB/yr). Keyed by `player_id` (GSIS id), `season`, `week`, `season_type` (`REG`/`POST`).
 - `player_stats_kicking_{yr}.csv`: weekly K lines (FG made by distance band, XP). **Kickers are a separate file**; ingest has to join the two.
@@ -14,7 +14,7 @@ Release tag `player_stats` of `nflverse/nflverse-data`, one file per season, 199
 ## Follow-up (#12): `stats_player_week_{yr}` vs `player_stats_*`
 Compared for 1999, 2004, 2022 and 2024. Ingest uses `stats_player_week_*`.
 
-- One file per season covers every position, kickers included (no join with the kicking file). 1999-2024 exist; 2025 returned 404 when checked.
+- One file per season covers every position, kickers included (no join with the kicking file). 1999-2024 existed when compared, but as of 2026-12 `stats_player_week_2002.csv` and `stats_player_week_2019.csv` return 404 (the other 24 seasons work); ingest warns about missing seasons. 2025 returned 404 when checked.
 - Renamed columns: `recent_team` -> `team`, `interceptions` -> `passing_interceptions`, `sacks` -> `sacks_suffered`. The fg/pat columns match the kicking file.
 - Every QB/RB/WR/TE row in `player_stats_*` is also in the new file. The new file adds 560-800 rows per season, nearly all zero-point lines (6 non-zero in 1999, 0 in 2004).
 - Values mostly match. 2004/2022/2024 differ on 1-11 rows per stat. 1999 differs on about 100 rows for yardage (for example Dan Marino wk1 passing yards 182 old vs 215 new); which file is right was not checked.
