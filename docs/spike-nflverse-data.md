@@ -5,11 +5,24 @@
 `python scripts/nflverse_spike.py "Peyton Manning:2004"` (game log) or `python scripts/nflverse_spike.py --pool 2004 --top 25` (ranked player pool). Download data first with `scripts/download_nflverse.py`.
 
 ## Source
-Release tag `player_stats` of `nflverse/nflverse-data`, one file per season, 1999-2024 (26 seasons):
+Release tag `player_stats` of `nflverse/nflverse-data`, one file per season, 1999-2024 (26 seasons; the `stats_player_week` files for 2002 and 2019 are currently missing, see #12 below):
 
 - `player_stats_{yr}.csv`: weekly QB/RB/WR/TE lines (~1.3 MB/yr). Keyed by `player_id` (GSIS id), `season`, `week`, `season_type` (`REG`/`POST`).
 - `player_stats_kicking_{yr}.csv`: weekly K lines (FG made by distance band, XP). **Kickers are a separate file**; ingest has to join the two.
-- Newer `stats_player_week_{yr}` files exist in the same release (not evaluated here); `player_stats_*` was used, so watch for its deprecation.
+- Newer `stats_player_week_{yr}` files exist in the same release (not evaluated here); `player_stats_*` was used. They were evaluated in #12, see below.
+
+## Follow-up (#12): `stats_player_week_{yr}` vs `player_stats_*`
+Compared for 1999, 2004, 2022 and 2024. Ingest uses `stats_player_week_*`.
+
+- One file per season covers every position, kickers included (no join with the kicking file). 1999-2024 existed when compared, but as of 2026-12 `stats_player_week_2002.csv` and `stats_player_week_2019.csv` return 404 (the other 24 seasons work); ingest warns about missing seasons. 2025 returned 404 when checked.
+- Renamed columns: `recent_team` -> `team`, `interceptions` -> `passing_interceptions`, `sacks` -> `sacks_suffered`. The fg/pat columns match the kicking file.
+- Every QB/RB/WR/TE row in `player_stats_*` is also in the new file. The new file adds 560-800 rows per season, nearly all zero-point lines (6 non-zero in 1999, 0 in 2004).
+- Values mostly match, but not everywhere: 988 of 118,974 overlapping regular-season rows differ by more than 0.01 PPR points (756 of them in 1999-2000). Which file is right was checked against nflverse play-by-play (`pbp` release, summing yards/TDs/INTs/receptions per player-week) for every differing stat cell:
+  - **1999-2003: the new file is right.** It matches play-by-play on 1,009 of 1,014 differing cells (5 match neither); the old file on none. The old file undercounts yardage and receptions in 1999-2000 (Aikman wk1: 355 passing yds old, 362 new and play-by-play).
+  - **2004-2024: neither file is clean, and the old one is slightly better.** About 10 rows per season differ; play-by-play agrees with the old file on 75 cells, the new on 21, neither on 6 (all 2011 wk13: Brees 401 old, 475 new, 342 play-by-play). The new file sometimes credits yards or TDs to the wrong player (Josh Allen 2024 wk13: 7 receiving yds and a receiving TD in the new file, none in play-by-play).
+  - Ingest keeps `stats_player_week_*`: its errors are rare and small after 2003, while the old file's 1999-2000 errors are about 750 rows. Residual noise of about 10 rows per season is accepted. A per-season source switch is not worth the second code path.
+  - The original comparison also reported 44 old rows missing from the new file; recomputing with `player_id`/`week` (and with season type) found none, so that count is not reproduced.
+- Kickers: 26-59 more K rows per season in the new file than in the kicking file; not investigated.
 
 ## 1. Coverage back to 1999
 All five positions have weekly lines in every season 1999-2024. Reproduce with `python scripts/nflverse_spike.py`, which prints

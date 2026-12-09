@@ -125,7 +125,7 @@ class DraftPick(Base):
     round: Mapped[int]
     pick_no: Mapped[int]
     season: Mapped[int]
-    gsis_id: Mapped[str]
+    gsis_id: Mapped[str] = mapped_column(ForeignKey("nfl_players.gsis_id"))
     slot: Mapped[str]
 
 
@@ -161,3 +161,39 @@ class Matchup(Base):
     away_team_id: Mapped[int] = mapped_column(ForeignKey("game_teams.id", ondelete="CASCADE"))
     home_points: Mapped[float | None]
     away_points: Mapped[float | None]
+
+
+class NflPlayer(Base):
+    __tablename__ = "nfl_players"
+
+    gsis_id: Mapped[str] = mapped_column(primary_key=True)
+    name: Mapped[str]
+    position: Mapped[str]
+
+
+class PlayerWeek(Base):
+    __tablename__ = "player_weeks"
+    __table_args__ = (CheckConstraint("week BETWEEN 1 AND 18", name="ck_player_weeks_week"),)
+
+    gsis_id: Mapped[str] = mapped_column(ForeignKey("nfl_players.gsis_id"), primary_key=True)
+    season: Mapped[int] = mapped_column(primary_key=True)
+    week: Mapped[int] = mapped_column(primary_key=True)
+    team: Mapped[str]
+    passing_yards: Mapped[int] = mapped_column(default=0, server_default="0")
+    passing_tds: Mapped[int] = mapped_column(default=0, server_default="0")
+    interceptions: Mapped[int] = mapped_column(default=0, server_default="0")
+    rushing_yards: Mapped[int] = mapped_column(default=0, server_default="0")
+    rushing_tds: Mapped[int] = mapped_column(default=0, server_default="0")
+    receptions: Mapped[int] = mapped_column(default=0, server_default="0")
+    receiving_yards: Mapped[int] = mapped_column(default=0, server_default="0")
+    receiving_tds: Mapped[int] = mapped_column(default=0, server_default="0")
+    special_teams_tds: Mapped[int] = mapped_column(default=0, server_default="0")
+    fumbles_lost: Mapped[int] = mapped_column(default=0, server_default="0")
+    two_point_conversions: Mapped[int] = mapped_column(default=0, server_default="0")
+    fg_made_0_39: Mapped[int] = mapped_column(default=0, server_default="0")
+    fg_made_40_49: Mapped[int] = mapped_column(default=0, server_default="0")
+    fg_made_50_plus: Mapped[int] = mapped_column(default=0, server_default="0")
+    fg_missed: Mapped[int] = mapped_column(default=0, server_default="0")
+    pat_made: Mapped[int] = mapped_column(default=0, server_default="0")
+    pat_missed: Mapped[int] = mapped_column(default=0, server_default="0")
+    fantasy_points: Mapped[float] = mapped_column(default=0.0, server_default="0")

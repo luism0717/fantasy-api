@@ -17,8 +17,8 @@ from pathlib import Path
 # nflverse publishes one CSV per season under this release tag.
 BASE_URL = "https://github.com/nflverse/nflverse-data/releases/download/player_stats"
 
-# Two files per season: QB/RB/WR/TE weekly lines, and kickers (a separate file).
-FILE_PREFIXES = ("player_stats", "player_stats_kicking")
+# stats_player_week is what ingest reads (all positions, kickers included). The other two are the spike's older sources.
+FILE_PREFIXES = ("stats_player_week", "player_stats", "player_stats_kicking")
 
 # A dropped connection is retried this many times, waiting 2s, 4s, 8s... between tries.
 MAX_ATTEMPTS = 4

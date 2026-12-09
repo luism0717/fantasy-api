@@ -21,8 +21,10 @@ app/
     ├── auth.py
     ├── players.py
     ├── leagues.py
-    └── rosters.py
-migrations/          # Alembic environment and versions/ (0001 initial schema, 0002 users.is_admin, 0003 constraints, 0004 NOT NULL defaults + max_teams check, 0005 game/draft/matchup tables)
+    ├── rosters.py
+    └── nflverse.py  # nflverse ingest: CSV adapter, PPR scoring, upsert into nfl_players/player_weeks
+scripts/             # download_nflverse.py (fetch CSVs), ingest_nflverse.py (load them), nflverse_spike.py (issue #9 analysis)
+migrations/          # Alembic environment and versions/ (0001 initial schema, 0002 users.is_admin, 0003 constraints, 0004 NOT NULL defaults + max_teams check, 0005 game/draft/matchup tables, 0006 nfl_players + player_weeks)
 tests/
 ├── conftest.py      # Shared test config and isolated test database
 ├── test_health.py   # Health check tests
@@ -30,7 +32,8 @@ tests/
 ├── test_players.py  # Player endpoint tests
 ├── test_leagues.py  # League endpoint tests
 ├── test_rosters.py  # Roster endpoint tests
-└── test_models.py   # DB constraint and default tests
+├── test_models.py   # DB constraint and default tests
+└── test_nflverse.py # nflverse ingest: parsing, scoring, idempotent upsert
 Dockerfile, docker-compose.yml   # Container image (runs migrations, then uvicorn) and local stack
 Procfile                         # Railway: `release` runs migrations, `web` starts the server
 .github/workflows/ci.yml         # Lint, migration check, tests + coverage

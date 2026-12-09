@@ -65,9 +65,24 @@ def test_game_defaults_applied():
 
 
 def _pick(db, game, team, **kw) -> None:
-    fields = {"round": 1, "pick_no": 1, "season": 2020, "gsis_id": "00-1", "slot": "QB"}
-    db.add(models.DraftPick(game_id=game.id, team_id=team.id, **(fields | kw)))
+    fields = {"round": 1, "pick_no": 1, "season": 2020, "gsis_id": "00-1", "slot": "QB"} | kw
+    db.merge(models.NflPlayer(gsis_id=fields["gsis_id"], name="P", position="QB"))
     db.flush()
+    db.add(models.DraftPick(game_id=game.id, team_id=team.id, **fields))
+    db.flush()
+
+
+def test_draft_pick_requires_known_player():
+    with TestingSessionLocal() as db:
+        game = _game(db)
+        db.add(
+            models.DraftPick(
+                game_id=game.id, team_id=_team(db, game).id, round=1, pick_no=1,
+                season=2020, gsis_id="nobody", slot="QB",
+            )
+        )  # fmt: skip
+        with pytest.raises(IntegrityError, match="draft_picks_gsis_id_fkey"):
+            db.flush()
 
 
 @pytest.mark.parametrize(

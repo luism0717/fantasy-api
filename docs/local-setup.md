@@ -44,7 +44,15 @@ was created by the old `create_all()` startup (before `users.is_admin` existed),
 `alembic stamp 0001` once and then `alembic upgrade head`. Do not `stamp head`: that would skip the
 `is_admin` column.
 
-**5. Run the server**
+**5. Load nflverse stats (for the all-time game)**
+```bash
+python scripts/download_nflverse.py data/nflverse 1999 2024
+python scripts/ingest_nflverse.py data/nflverse
+```
+Ingest reads `stats_player_week_{yr}.csv`, keeps regular-season QB/RB/WR/TE/K lines and upserts
+them, so it is safe to rerun.
+
+**6. Run the server**
 ```bash
 uvicorn app.main:app --reload
 ```
