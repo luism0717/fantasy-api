@@ -58,7 +58,7 @@ created -> round start (spin season) -> picks in snake order -> next round ... -
 
 ## 5. Season simulation
 
-Weeks 1-14: the schedule cycles a round-robin over the N teams (fixed order from the seed) and truncates at week 14. With an odd N a dummy opponent is added, so one team sits out each week (no game, no result). Game counts can differ by a game or two, which is why standings use win percentage. A team's week score is the sum of its 9 players' real points for that week. Higher score wins. A regular-season tie is recorded in `ties` and counts as half a win; a playoff tie goes to the higher seed. No randomness: results are fully determined by the draft.
+Weeks 1-14: the schedule cycles a round-robin over the N teams (fixed order from the seed) and truncates at week 14. With an odd N a dummy opponent is added, so one team sits out each week (no game, no result). Game counts can differ by a game or two, which is why standings use win percentage. A team's week score is the sum of its 9 players' real points for that week. Higher score wins. A regular-season tie is recorded in `ties` and counts as half a win; a bracket tie goes to the higher seed, who counts as the winner. In the consolation bracket, where the loser advances, that means the lower seed advances. No randomness: results are fully determined by the draft.
 
 **Byes are intended.** Every real player has a bye week, and with no bench each team scores 0 from that slot once. It hits all teams and mirrors real fantasy football, so it is kept as is.
 
