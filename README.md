@@ -78,16 +78,14 @@ Prefer running without Docker, running tests, or making an admin user? See
 
 ---
 
-## Future Features
+## Roadmap
 
-- [ ] Live scoring by syncing with a sports data API
-- [ ] Weekly matchup system
-- [ ] Player stats and fantasy point calculation
-- [ ] React frontend
-- [ ] Waiver wire system for adding/dropping players
-- [ ] Investigate moving dependencies into `pyproject.toml` (with a lock file via `uv`/`pip-compile`) and dropping the `requirements*.txt` files
-- [ ] Convert models to SQLAlchemy `Mapped[]` typing and add DB constraints. Do this before matchups, scoring and the waiver wire, which will each add several tables, so those migrations start from a clean base
-- [ ] Rate limiting, caching, async SQLAlchemy and background workers. Not needed yet add them when a feature calls for them
+Planned work is tracked in [GitHub Issues](https://github.com/luism0717/fantasy-api/issues),
+grouped by [milestone](https://github.com/luism0717/fantasy-api/milestones). In short:
+
+- **Foundations:** typed models and DB constraints, `pyproject.toml` + lock file, design doc, nflverse data spike
+- **Data & draft:** nflverse ingest, fantasy scoring, random-season spin, snake draft
+- **Simulation & frontend:** season and playoff simulation, solo mode with AI teams, results, React frontend
 
 ---
 
