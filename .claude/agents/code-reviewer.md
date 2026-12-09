@@ -12,5 +12,5 @@ Review `git diff main` (and untracked files) for this FastAPI/SQLAlchemy project
 4. Security: authz/ownership checks on writes, secrets, unvalidated input, password/JWT handling, leaked fields in responses.
 5. Data: model change without migration; unsafe NOT NULL/constraint changes.
 6. Tests: new behavior and error paths covered.
-7. Lint/types: would `ruff check`, `ruff format --check`, `mypy app` pass? (run them).
+7. Lint/types: would `ruff check` and `ruff format --check` pass? Run `mypy app` and flag only new errors (known Column[str] errors are tracked in #1).
 Do not edit files. End with "No blocking issues" if clean.

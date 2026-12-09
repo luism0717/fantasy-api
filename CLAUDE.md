@@ -14,9 +14,10 @@ FastAPI + PostgreSQL + SQLAlchemy + Alembic learning project. Layout: `docs/proj
 - Every behavior change needs a test in `tests/`.
 - Type hints on new code (mypy runs with `check_untyped_defs`). No secrets in code; config via `app/config.py`.
 
-## Checks (CI runs these; run before saying "done")
+## Checks (run before saying "done"; CI runs ruff, alembic and pytest, not mypy)
 ```
-ruff check . && ruff format --check . && mypy app
+ruff check . && ruff format --check .
+mypy app   # report only: known errors until #1 (Mapped[] conversion); don't fix them in unrelated changes
 alembic upgrade head && alembic check
 pytest -q
 ```
@@ -35,3 +36,5 @@ After any change, run `/sync-docs`. Mapping:
 
 ## Skills & agents
 `/check`, `/sync-docs`, `/new-endpoint`, `/db-migration`, `/ship` (skills in `.claude/skills/`); `code-reviewer`, `docs-auditor` (agents in `.claude/agents/`).
+
+When #1 lands: make mypy blocking, add it to `ci.yml`, and update this section, `/check` and `/ship`.
