@@ -22,7 +22,7 @@ app/
     ├── players.py
     ├── leagues.py
     └── rosters.py
-migrations/          # Alembic environment and versions/ (0001 initial schema, 0002 users.is_admin, 0003 constraints, 0004 NOT NULL defaults + max_teams check)
+migrations/          # Alembic environment and versions/ (0001 initial schema, 0002 users.is_admin, 0003 constraints, 0004 NOT NULL defaults + max_teams check, 0005 game/draft/matchup tables)
 tests/
 ├── conftest.py      # Shared test config and isolated test database
 ├── test_health.py   # Health check tests
