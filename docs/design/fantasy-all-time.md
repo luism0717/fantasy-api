@@ -12,8 +12,8 @@ Your team and AI teams then play a simulated 14-week season and a playoff. Data 
 | Reroll | 2 per game, human only (a redo forced by an exhausted pool does not count) |
 | Pool | Players of the spun season not yet drafted. A player can be drafted once per game, in any season |
 | Regular season | 14 weeks |
-| Playoffs | 6 teams, weeks 15-17 |
-| Consolation | Bottom 6 play a bracket where the loser advances; the last loser wins the poop bowl (section 6) |
+| Playoffs | Top N/2 teams (6, 4 or 2), ending week 17 |
+| Consolation | Bottom N/2 play a bracket where the loser advances; the last loser wins the poop bowl (section 6) |
 | Teams | 4, 8 or 12 (you + AI) |
 | Scoring | PPR; kickers as in the spike. Computed from raw columns |
 
@@ -25,20 +25,20 @@ Existing `Player`, `User`, `League`, `Team`, `Roster` stay for the manual league
 
 - `nfl_players(gsis_id PK, name, position)`: one row per real player. Distinct from the existing `players` table, which is hand-entered.
 - `player_weeks(gsis_id, season, week, team, stats columns, fantasy_points)`: REG-season weekly lines. Points are computed at ingest. Unique on (gsis_id, season, week).
-- `games(id, user_id, status, num_teams, created_at)`: one solo game. `status`: `drafting | regular_season | playoffs | complete`.
+- `games(id, user_id, status, num_teams, seed, rerolls_used, created_at)`: one solo game. `seed` makes randomness reproducible; `rerolls_used` is 0-2. `status`: `drafting | regular_season | playoffs | complete`.
 - `game_teams(id, game_id, name, is_human, draft_slot, wins, losses, points_for)`.
 - `draft_picks(id, game_id, team_id, round, pick_no, season, gsis_id, slot)`: unique on (game_id, gsis_id) enforces draft-once-per-game; unique on (game_id, pick_no) guards against duplicate picks. `slot` is the lineup slot filled (QB, RB1, ..., FLEX1, K).
-- `draft_spins(game_id, round, season, reroll_no)`: `reroll_no` 0 is the round's shared season; 1-2 are the human's rerolls (own pick only). Stored so a refresh does not re-roll.
+- `draft_spins(game_id, round, season, reroll_no)`: `reroll_no` 0 is the round's shared season; 1-2 are the human's rerolls (own pick only). Unique on (game_id, round, reroll_no). Stored so a refresh does not re-roll.
 - `matchups(id, game_id, week, round_type, home_team_id, away_team_id, home_points, away_points)`: `round_type` is `regular | playoff | consolation`.
 
-A drafted player-season is fixed: the team scores that player's real stats from that season, weeks 1-14 mapped one to one.
+A drafted player-season is fixed: the team scores that player's real stats from that season, weeks mapped one to one to real weeks (simulated weeks 1-17 read real weeks 1-17).
 
 ## 3. Data pipeline
 
 1. `scripts/download_nflverse.py` fetches `player_stats_{yr}.csv` and `player_stats_kicking_{yr}.csv` (already exists).
 2. An ingest script joins the two files on `player_id`, keeps `season_type == REG`, and computes `fantasy_points` from raw columns (PPR, INT -1, kickers per the spike).
 3. Rows load into `nfl_players` and `player_weeks`. Ingest is idempotent (upsert on the unique key) and tolerates missing team-games (1999, 2000, 2022).
-4. Weeks 15-17 of a real season are not used. Simulated weeks 1-14 map to real weeks 1-14. Real week 18 (2021+) is ignored. A player with no row for a week scores 0 (bye or injured).
+4. Ingest keeps all regular-season weeks. The simulation reads real weeks 1-17 (regular season 1-14, playoffs 15-17). Real week 18 (2021+) is ignored. A player with no row for a week scores 0 (bye or injured).
 
 Open issue carried from the spike: `player_stats_*` may be deprecated in favour of `stats_player_week_*`. Ingest is isolated in one script so a swap is cheap.
 
@@ -50,7 +50,7 @@ created -> round start (spin season) -> picks in snake order -> next round ... -
                        human turn: reroll (max 2 per game) swaps the season for the human's pick only
 ```
 
-- Rounds 1-9, snake order. At the start of each round the server spins one season (seeded, uniform over 1999-2024). Every team picks from that season's undrafted players. If the season cannot fill the open slots of the teams still to pick, it is re-spun automatically (K and TE are the tightest, per the spike).
+- Rounds 1-9, snake order. At the start of each round the server spins one season (seeded, uniform over 1999-2024). Every team picks from that season's undrafted players. A season is rejected and re-spun automatically if, for any team still to pick this round, it has no undrafted player in a slot that team still needs (K and TE are the tightest, per the spike).
 - Human turn: `GET pool` shows the round's season. `POST reroll` replaces it with a new random season for the human's pick only, at most 2 per game. AI teams still pick from the round's original season.
 - AI turn: the server resolves it instantly. Pick the best undrafted player-season (highest total fantasy points, ties by id) that fills an open slot. AI teams never reroll.
 - Slot rules (human and AI): a pick must fit an open slot, so QB, QB, QB is rejected with one QB slot. FLEX accepts RB/WR/TE once the position's fixed slots are full.
@@ -58,7 +58,9 @@ created -> round start (spin season) -> picks in snake order -> next round ... -
 
 ## 5. Season simulation
 
-Weeks 1-14: a round-robin schedule over the N teams (repeat or truncate to 14 games). A team's week score is the sum of its 9 players' real points for that week. Higher score wins; ties are broken by season points-for. No randomness: results are fully determined by the draft.
+Weeks 1-14: the schedule cycles a round-robin over the N teams (fixed order from the seed) and truncates at week 14, so with 12 teams each team repeats 3 opponents, with 8 it is exactly two cycles, and with 4 the last cycle is cut short (3-game cycles, 14 weeks). A team's week score is the sum of its 9 players' real points for that week. Higher score wins. A regular-season tie is half a win for each team; a playoff tie goes to the higher seed. No randomness: results are fully determined by the draft.
+
+**Byes are intended.** Every real player has a bye week, and with no bench each team scores 0 from that slot once. It hits all teams and mirrors real fantasy football, so it is kept as is.
 
 AI teams are drafted by the rule in section 4, so they are deterministic given the seed. Standings sort by wins, then points for.
 
