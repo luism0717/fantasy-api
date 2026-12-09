@@ -17,7 +17,11 @@ Compared for 1999, 2004, 2022 and 2024. Ingest uses `stats_player_week_*`.
 - One file per season covers every position, kickers included (no join with the kicking file). 1999-2024 existed when compared, but as of 2026-12 `stats_player_week_2002.csv` and `stats_player_week_2019.csv` return 404 (the other 24 seasons work); ingest warns about missing seasons. 2025 returned 404 when checked.
 - Renamed columns: `recent_team` -> `team`, `interceptions` -> `passing_interceptions`, `sacks` -> `sacks_suffered`. The fg/pat columns match the kicking file.
 - Every QB/RB/WR/TE row in `player_stats_*` is also in the new file. The new file adds 560-800 rows per season, nearly all zero-point lines (6 non-zero in 1999, 0 in 2004).
-- Values mostly match. 2004/2022/2024 differ on 1-11 rows per stat. 1999 differs on about 100 rows for yardage (for example Dan Marino wk1 passing yards 182 old vs 215 new); which file is right was not checked.
+- Values mostly match, but not everywhere: 988 of 118,974 overlapping regular-season rows differ by more than 0.01 PPR points (756 of them in 1999-2000). Which file is right was checked against nflverse play-by-play (`pbp` release, summing yards/TDs/INTs/receptions per player-week) for every differing stat cell:
+  - **1999-2003: the new file is right.** It matches play-by-play on 1,009 of 1,014 differing cells (5 match neither); the old file on none. The old file undercounts yardage and receptions in 1999-2000 (Aikman wk1: 355 passing yds old, 362 new and play-by-play).
+  - **2004-2024: neither file is clean, and the old one is slightly better.** About 10 rows per season differ; play-by-play agrees with the old file on 75 cells, the new on 21, neither on 6 (all 2011 wk13: Brees 401 old, 475 new, 342 play-by-play). The new file sometimes credits yards or TDs to the wrong player (Josh Allen 2024 wk13: 7 receiving yds and a receiving TD in the new file, none in play-by-play).
+  - Ingest keeps `stats_player_week_*`: its errors are rare and small after 2003, while the old file's 1999-2000 errors are about 750 rows. Residual noise of about 10 rows per season is accepted. A per-season source switch is not worth the second code path.
+  - The original comparison also reported 44 old rows missing from the new file; recomputing with `player_id`/`week` (and with season type) found none, so that count is not reproduced.
 - Kickers: 26-59 more K rows per season in the new file than in the kicking file; not investigated.
 
 ## 1. Coverage back to 1999
