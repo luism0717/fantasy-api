@@ -74,7 +74,8 @@ in your environment for anything beyond local use.
 Prefer running without Docker, running tests, or making an admin user? See
 [docs/local-setup.md](docs/local-setup.md). Code layout is in
 [docs/project-structure.md](docs/project-structure.md); design is in
-[docs/architecture.md](docs/architecture.md).
+[docs/architecture.md](docs/architecture.md), and the planned all-time game is in
+[docs/design/fantasy-all-time.md](docs/design/fantasy-all-time.md).
 
 ---
 
