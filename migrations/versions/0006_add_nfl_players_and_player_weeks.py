@@ -53,9 +53,11 @@ def upgrade() -> None:
     sa.ForeignKeyConstraint(['gsis_id'], ['nfl_players.gsis_id'], ),
     sa.PrimaryKeyConstraint('gsis_id', 'season', 'week')
     )
+    op.create_foreign_key('draft_picks_gsis_id_fkey', 'draft_picks', 'nfl_players', ['gsis_id'], ['gsis_id'])
 
 
 def downgrade() -> None:
     """Downgrade schema."""
+    op.drop_constraint('draft_picks_gsis_id_fkey', 'draft_picks', type_='foreignkey')
     op.drop_table('player_weeks')
     op.drop_table('nfl_players')

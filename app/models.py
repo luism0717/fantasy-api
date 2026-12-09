@@ -125,7 +125,7 @@ class DraftPick(Base):
     round: Mapped[int]
     pick_no: Mapped[int]
     season: Mapped[int]
-    gsis_id: Mapped[str]
+    gsis_id: Mapped[str] = mapped_column(ForeignKey("nfl_players.gsis_id"))
     slot: Mapped[str]
 
 
