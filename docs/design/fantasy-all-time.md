@@ -62,7 +62,7 @@ Weeks 1-14: the schedule cycles a round-robin over the N teams (fixed order from
 
 **Byes are intended.** Every real player has a bye week, and with no bench each team scores 0 from that slot once. It hits all teams and mirrors real fantasy football, so it is kept as is.
 
-AI teams are drafted by the rule in section 4, so they are deterministic given the seed. Standings sort by win percentage ((wins + 1/2 ties) / games played), then points for.
+AI teams are drafted by the rule in section 4, so they are deterministic given the seed. Standings sort by win percentage ((wins + 1/2 ties) / games played), then points for, then lowest draft slot (seeding needs a total order).
 
 ## 6. Playoffs and consolation
 

@@ -24,7 +24,7 @@ app/
     ├── leagues.py
     ├── rosters.py
     ├── draft.py     # Draft helpers: snake order, open slots, seeded round season spin, reroll, pool, AI picks, create game, submit pick
-    ├── simulation.py  # Deterministic weekly team scores (weeks 1-17) from each pick's own player-season
+    ├── simulation.py  # Weekly team scores (weeks 1-17), regular-season schedule + results, standings order
     └── nflverse.py  # nflverse ingest: CSV adapter, PPR scoring, upsert into nfl_players/player_weeks
 scripts/             # download_nflverse.py (fetch CSVs), ingest_nflverse.py (load them), nflverse_spike.py (issue #9 analysis)
 migrations/          # Alembic environment and versions/ (0001 initial schema, 0002 users.is_admin, 0003 constraints, 0004 NOT NULL defaults + max_teams check, 0005 game/draft/matchup tables, 0006 nfl_players + player_weeks)
@@ -38,7 +38,7 @@ tests/
 ├── test_models.py   # DB constraint and default tests
 ├── test_nflverse.py # nflverse ingest: parsing, scoring, idempotent upsert
 ├── test_draft.py    # Snake order, season spin, rerolls, pool, solo draft and AI picks
-└── test_simulation.py # Weekly team scoring: sums, byes, mixed seasons, week bounds, rounding
+└── test_simulation.py # Weekly scoring, regular-season schedule, results, standings tiebreaks
 Dockerfile, docker-compose.yml   # Container image (runs migrations, then uvicorn) and local stack
 Procfile                         # Railway: `release` runs migrations, `web` starts the server
 .github/workflows/ci.yml         # Lint, migration check, tests + coverage
