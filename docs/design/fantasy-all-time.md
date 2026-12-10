@@ -66,7 +66,7 @@ AI teams are drafted by the rule in section 4, so they are deterministic given t
 
 ## 6. Playoffs and consolation
 
-Allowed sizes are 4-12 teams. The top ⌈N/2⌉ teams (by standings) play the playoff bracket; the bottom ⌊N/2⌋ play the consolation bracket. Both are single elimination with k teams and ⌈log₂k⌉ rounds, aligned to end in week 17 (a 2-team bracket is just the week-17 final; 3-4 teams start in week 16; 5-8 teams start in week 15). With fewer teams than a full bracket, the top seeds get byes in round 1 and later rounds reseed (highest remaining seed hosts the lowest). The playoff winner advances; in the consolation bracket the loser advances, so the last loser wins the trophy.
+Allowed sizes are 4-12 teams. The top ⌈N/2⌉ teams (by standings) play the playoff bracket; the bottom ⌊N/2⌋ play the consolation bracket. Both are single elimination with k teams and ⌈log₂k⌉ rounds, aligned to end in week 17 (a 2-team bracket is just the week-17 final; 3-4 teams start in week 16; 5-8 teams start in week 15). With fewer teams than a full bracket, the top seeds get byes in round 1 and later rounds reseed (highest remaining seed hosts the lowest). Home is always the higher seed and ties go to home. The playoff winner advances; in the consolation bracket the loser advances, so the last loser wins the trophy.
 
 **12-team example** (seeds are regular-season standings):
 

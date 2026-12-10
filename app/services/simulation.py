@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import models
+from app.services import draft
 from app.services.errors import StateConflictError
 
 WEEKS = range(1, 18)
@@ -63,7 +64,9 @@ def standings_order(teams: Iterable[models.GameTeam]) -> list[int]:
     return [t.id for t in sorted(teams, key=key)]
 
 
-def play_regular_season(db: Session, game: models.Game) -> None:
+def play_regular_season(
+    db: Session, game: models.Game, scores: dict[int, dict[int, float]]
+) -> None:
     """Play weeks 1-14, record matchups and standings, move the game to playoffs.
 
     Does not commit; the caller owns the transaction.
@@ -74,7 +77,6 @@ def play_regular_season(db: Session, game: models.Game) -> None:
         t.id: t
         for t in db.scalars(select(models.GameTeam).where(models.GameTeam.game_id == game.id))
     }
-    scores = weekly_scores(db, game.id)
     rounds = _schedule(sorted(teams), game.seed)
     for week in range(1, REGULAR_WEEKS + 1):
         for home, away in rounds[(week - 1) % len(rounds)]:
@@ -102,3 +104,92 @@ def play_regular_season(db: Session, game: models.Game) -> None:
     for t in teams.values():
         t.points_for = round(t.points_for, 2)
     game.status = "playoffs"
+
+
+def _bracket(
+    game_id: int,
+    seeds: list[int],
+    round_type: str,
+    advance_loser: bool,
+    scores: dict[int, dict[int, float]],
+) -> list[models.Matchup]:
+    """Single-elimination bracket over `seeds` (best first), ending in week 17.
+
+    The top seeds take byes in round 1; every round pairs the highest remaining seed
+    against the lowest. Home is always the higher seed and a tie goes to home.
+    """
+    rank = {t: i for i, t in enumerate(seeds)}
+    rounds = (len(seeds) - 1).bit_length()
+    byes = (1 << rounds) - len(seeds)
+    waiting, alive = seeds[:byes], seeds[byes:]
+    matchups = []
+    for week in range(17 - rounds + 1, 18):
+        advancing = waiting
+        for i in range(len(alive) // 2):
+            home, away = alive[i], alive[-1 - i]
+            hp, ap = scores[home][week], scores[away][week]
+            matchups.append(
+                models.Matchup(
+                    game_id=game_id,
+                    week=week,
+                    round_type=round_type,
+                    home_team_id=home,
+                    away_team_id=away,
+                    home_points=hp,
+                    away_points=ap,
+                )
+            )
+            advancing = [*advancing, home if (hp >= ap) != advance_loser else away]
+        waiting, alive = [], sorted(advancing, key=rank.__getitem__)
+    return matchups
+
+
+def play_playoffs(db: Session, game: models.Game, scores: dict[int, dict[int, float]]) -> None:
+    """Play the playoff and consolation brackets (weeks 15-17) and complete the game.
+
+    Does not commit; the caller owns the transaction.
+    """
+    if game.status != "playoffs":
+        raise StateConflictError("Game is not in the playoffs")
+    teams = db.scalars(select(models.GameTeam).where(models.GameTeam.game_id == game.id))
+    order = standings_order(teams)
+    cut = -(-len(order) // 2)
+    db.add_all(_bracket(game.id, order[:cut], "playoff", False, scores))
+    db.add_all(_bracket(game.id, order[cut:], "consolation", True, scores))
+    game.status = "complete"
+
+
+def final_results(db: Session, game_id: int) -> tuple[int, int]:
+    """`(champion_team_id, trophy_team_id)`: the week-17 playoff winner and consolation loser."""
+    finals = {
+        m.round_type: m
+        for m in db.scalars(
+            select(models.Matchup).where(
+                models.Matchup.game_id == game_id,
+                models.Matchup.week == 17,
+                models.Matchup.round_type.in_(["playoff", "consolation"]),
+            )
+        )
+    }
+    playoff, consolation = finals["playoff"], finals["consolation"]
+    return _winner(playoff), _loser(consolation)
+
+
+def _winner(m: models.Matchup) -> int:
+    return m.home_team_id if (m.home_points or 0) >= (m.away_points or 0) else m.away_team_id
+
+
+def _loser(m: models.Matchup) -> int:
+    return m.away_team_id if _winner(m) == m.home_team_id else m.home_team_id
+
+
+def simulate(db: Session, game_id: int, user: models.User) -> tuple[models.Game, int, int]:
+    """Play the whole game for its owner and commit once."""
+    game = draft.get_game(db, game_id, user, lock=True)
+    scores = weekly_scores(db, game.id)
+    play_regular_season(db, game, scores)
+    play_playoffs(db, game, scores)
+    db.flush()
+    champion, trophy = final_results(db, game.id)
+    db.commit()
+    return game, champion, trophy

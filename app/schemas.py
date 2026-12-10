@@ -90,6 +90,12 @@ class RerollResponse(BaseModel):
     rerolls_used: int
 
 
+class SimulateResponse(BaseModel):
+    status: str
+    champion_team_id: int
+    trophy_team_id: int
+
+
 class PoolPlayer(BaseModel):
     gsis_id: str
     name: str
