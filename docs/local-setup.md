@@ -4,9 +4,8 @@
 ```bash
 git clone https://github.com/luism0717/fantasy-api
 cd fantasy-api
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements-dev.txt
+uv sync   # creates .venv from uv.lock (install uv: https://docs.astral.sh/uv/)
+source .venv/bin/activate
 ```
 
 **2. Set up PostgreSQL**

@@ -28,7 +28,7 @@ http://localhost:8000/docs to click through every endpoint.
 | Auth | JWT (python-jose) | Stateless authentication - learned how tokens work under the hood |
 | Password Hashing | bcrypt (passlib) | Industry standard - never store plain text passwords |
 | Testing | pytest + httpx | Isolated test suite with a separate test database |
-| Tooling | ruff, pre-commit | Linting and formatting, enforced locally and in CI |
+| Tooling | uv, ruff, pre-commit | Locked dependencies (`pyproject.toml` + `uv.lock`); linting and formatting, enforced locally and in CI |
 | CI | GitHub Actions + Codecov | Lint, migrations check, tests with coverage on every push/PR |
 | Containers | Docker + Compose | One-command local setup (API + Postgres) |
 | Deployment | Docker (Procfile included) | The container applies migrations on start, so it can run on any container host; not currently deployed |

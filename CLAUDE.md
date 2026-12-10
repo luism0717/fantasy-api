@@ -27,4 +27,4 @@ Design: `docs/design/fantasy-all-time.md` (once it exists). Roadmap: GitHub issu
 
 ## Token hygiene
 - `git diff --stat` before a full diff; read file ranges, not whole files; `pytest -q` and show only failures.
-- Never read `data/**` or `venv/**`.
+- Never read `data/**` or `.venv/**`.

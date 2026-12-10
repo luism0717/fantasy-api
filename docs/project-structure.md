@@ -37,8 +37,7 @@ tests/
 Dockerfile, docker-compose.yml   # Container image (runs migrations, then uvicorn) and local stack
 Procfile                         # Railway: `release` runs migrations, `web` starts the server
 .github/workflows/ci.yml         # Lint, migration check, tests + coverage
-pyproject.toml                   # ruff, pytest and mypy config
-requirements.txt / requirements-dev.txt   # Runtime / dev dependencies
+pyproject.toml, uv.lock          # Dependencies (runtime + dev group), lock file, ruff/pytest/mypy config
 ```
 
 Request flow: router -> service -> database. Services raise `ServiceError` subclasses, and

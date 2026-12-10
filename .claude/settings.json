@@ -1,6 +1,6 @@
 {
   "permissions": {
-    "deny": ["Read(./data/**)", "Read(./venv/**)"]
+    "deny": ["Read(./data/**)", "Read(./.venv/**)"]
   },
   "hooks": {
     "PostToolUse": [
@@ -9,7 +9,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -c \"import json,sys; d=json.load(sys.stdin); print(d.get('tool_response',{}).get('filePath') or d['tool_input']['file_path'])\" | { read -r f; case \"$f\" in *.py) \"$CLAUDE_PROJECT_DIR/venv/bin/ruff\" format \"$f\" ;; esac; } 2>/dev/null || true"
+            "command": "python3 -c \"import json,sys; d=json.load(sys.stdin); print(d.get('tool_response',{}).get('filePath') or d['tool_input']['file_path'])\" | { read -r f; case \"$f\" in *.py) \"$CLAUDE_PROJECT_DIR/.venv/bin/ruff\" format \"$f\" ;; esac; } 2>/dev/null || true"
           }
         ]
       }
