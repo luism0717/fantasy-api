@@ -8,6 +8,7 @@ from app.database import get_db
 from app.pagination import Pagination, pagination_params
 from app.security import get_current_user
 from app.services import draft as draft_service
+from app.services import simulation as simulation_service
 
 router = APIRouter(prefix="/games", tags=["Games"])
 
@@ -50,3 +51,13 @@ def get_pool(
     page: Pagination = Depends(pagination_params),
 ):
     return draft_service.pool(db, game_id, current_user, position, page)
+
+
+@router.post("/{game_id}/simulate", response_model=schemas.SimulateResponse)
+def simulate(
+    game_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    game, champion, trophy = simulation_service.simulate(db, game_id, current_user)
+    return {"status": game.status, "champion_team_id": champion, "trophy_team_id": trophy}

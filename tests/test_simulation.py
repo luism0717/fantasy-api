@@ -1,3 +1,4 @@
+import random
 from collections import defaultdict
 
 import pytest
@@ -8,6 +9,8 @@ from app.services.errors import StateConflictError
 from app.services.simulation import (
     WEEKS,
     _schedule,
+    final_results,
+    play_playoffs,
     play_regular_season,
     standings_order,
     weekly_scores,
@@ -298,3 +301,222 @@ def test_points_for_is_rounded_so_equal_totals_fall_to_draft_slot() -> None:
         assert a.points_for == b.points_for == 0.6
         a.wins, a.losses, a.ties = b.wins, b.losses, b.ties = 7, 7, 0
         assert standings_order([b, a]) == [a.id, b.id]
+
+
+def _seeded(
+    db, n: int, overrides: dict[tuple[int, int], float] | None = None, status: str = "playoffs"
+):
+    """Game in playoffs; seed r (1-based) scores 10*(n+1-r) in weeks 15-17 unless overridden."""
+    overrides = overrides or {}
+    user = db.scalars(select(models.User).where(models.User.username == "luis")).first()
+    if user is None:
+        user = models.User(username="luis", email="luis@test.com", hashed_password="x")
+        db.add(user)
+        db.flush()
+    game = models.Game(user_id=user.id, num_teams=n, seed=1, status=status)
+    db.add(game)
+    db.flush()
+    teams = [
+        models.GameTeam(game_id=game.id, name=f"S{r}", draft_slot=r, wins=n - r, losses=r)
+        for r in range(1, n + 1)
+    ]
+    db.add_all(teams)
+    db.flush()
+    for r, team in enumerate(teams, 1):
+        points = {w: overrides.get((r, w), 10.0 * (n + 1 - r)) for w in (15, 16, 17)}
+        _weeks(db, f"G{game.id}S{r}", 2020, points)
+        db.add(
+            models.DraftPick(
+                game_id=game.id,
+                team_id=team.id,
+                round=1,
+                pick_no=r,
+                season=2020,
+                gsis_id=f"G{game.id}S{r}",
+                slot="WR1",
+            )
+        )
+    db.flush()
+    return game, teams
+
+
+def _play(n: int, overrides: dict[tuple[int, int], float] | None = None):
+    """Play the brackets; returns ((week, round_type, home seed, away seed) rows, champion seed,
+    trophy seed, status)."""
+    with TestingSessionLocal() as db:
+        game, teams = _seeded(db, n, overrides)
+        play_playoffs(db, game)
+        db.flush()
+        seed = {t.id: r for r, t in enumerate(teams, 1)}
+        rows = db.scalars(
+            select(models.Matchup).where(
+                models.Matchup.game_id == game.id, models.Matchup.round_type != "regular"
+            )
+        )
+        games = sorted(
+            (m.week, m.round_type, seed[m.home_team_id], seed[m.away_team_id]) for m in rows
+        )
+        champion, trophy = final_results(db, game.id)
+        return games, seed[champion], seed[trophy], game.status
+
+
+def test_twelve_team_design_example() -> None:
+    games, champion, trophy, status = _play(12)
+    assert games == [
+        (15, "consolation", 9, 12),
+        (15, "consolation", 10, 11),
+        (15, "playoff", 3, 6),
+        (15, "playoff", 4, 5),
+        (16, "consolation", 7, 12),
+        (16, "consolation", 8, 11),
+        (16, "playoff", 1, 4),
+        (16, "playoff", 2, 3),
+        (17, "consolation", 11, 12),
+        (17, "playoff", 1, 2),
+    ]
+    assert (champion, trophy, status) == (1, 12, "complete")
+
+
+def test_eight_team_design_example() -> None:
+    games, champion, trophy, _ = _play(8)
+    assert games == [
+        (16, "consolation", 5, 8),
+        (16, "consolation", 6, 7),
+        (16, "playoff", 1, 4),
+        (16, "playoff", 2, 3),
+        (17, "consolation", 7, 8),
+        (17, "playoff", 1, 2),
+    ]
+    assert (champion, trophy) == (1, 8)
+
+
+def test_brackets_start_in_different_weeks_for_odd_sizes() -> None:
+    games, *_ = _play(5)  # playoff of 3, consolation of 2
+    assert games == [
+        (16, "playoff", 2, 3),
+        (17, "consolation", 4, 5),
+        (17, "playoff", 1, 2),
+    ]
+    games, *_ = _play(9)  # playoff of 5, consolation of 4
+    assert min(w for w, rt, *_ in games if rt == "playoff") == 15
+    assert min(w for w, rt, *_ in games if rt == "consolation") == 16
+
+
+@pytest.mark.parametrize("n", range(4, 13))
+def test_bracket_invariants(n: int) -> None:
+    rng = random.Random(n)
+    overrides = {(r, w): float(rng.randint(0, 3)) for r in range(1, n + 1) for w in (15, 16, 17)}
+    games, *_ = _play(n, overrides)
+    assert len(games) == n - 2
+
+    cut = -(-n // 2)
+    for round_type, size in (("playoff", cut), ("consolation", n - cut)):
+        bracket = [g for g in games if g[1] == round_type]
+        assert len(bracket) == size - 1
+        assert [g[0] for g in bracket].count(17) == 1
+        first = 17 if size == 2 else 16 if size <= 4 else 15
+        assert min(g[0] for g in bracket) == first
+        gone: set[int] = set()  # playoff: losers; consolation: winners
+        for week in range(first, 18):
+            played = [t for g in bracket if g[0] == week for t in g[2:]]
+            assert len(played) == len(set(played))
+            assert not gone & set(played)
+            for _, _, home, away in (g for g in bracket if g[0] == week):
+                home_wins = overrides[(home, week)] >= overrides[(away, week)]
+                out_home = home_wins == (round_type == "consolation")
+                gone.add(home if out_home else away)
+
+
+@pytest.mark.parametrize("n", [9, 10, 11, 12])
+def test_top_seeds_skip_week_15(n: int) -> None:
+    games, *_ = _play(n)
+    cut = -(-n // 2)
+    for round_type, seeds in (
+        ("playoff", range(1, cut + 1)),
+        ("consolation", range(cut + 1, n + 1)),
+    ):
+        k = len(seeds)
+        in_15 = {t for g in games if g[:2] == (15, round_type) for t in g[2:]}
+        byes = {s for s in seeds if s not in in_15}
+        if k in (5, 6):
+            assert byes == set(list(seeds)[: 8 - k])
+        else:
+            assert not in_15
+
+
+def test_upsets_reseed_next_round() -> None:
+    # playoff: 6 beats 3. consolation: 12 beats 9 and 11 beats 10, so 9 and 10 (the losers) advance.
+    games, champion, _, _ = _play(12, {(6, 15): 999.0, (12, 15): 999.0, (11, 15): 999.0})
+    wk16 = [g for g in games if g[0] == 16]
+    assert (16, "playoff", 1, 6) in wk16 and (16, "playoff", 2, 4) in wk16
+    assert (16, "consolation", 7, 10) in wk16 and (16, "consolation", 8, 9) in wk16
+    assert champion == 1
+
+
+def test_upset_decides_champion_and_trophy() -> None:
+    _, champion, trophy, _ = _play(4, {(2, 17): 999.0, (4, 17): 999.0})
+    assert (champion, trophy) == (2, 3)
+
+
+def test_playoff_tie_goes_to_higher_seed() -> None:
+    games, champion, _, _ = _play(6, {(2, 16): 50.0, (3, 16): 50.0})  # 2 hosts 3
+    assert (17, "playoff", 1, 2) in games
+    _, champion, _, _ = _play(4, {(1, 17): 5.0, (2, 17): 5.0})
+    assert champion == 1
+
+
+def test_consolation_tie_sends_lower_seed_through() -> None:
+    # 6 teams: consolation is 4 (bye), then 5 v 6 in week 16. A tie makes 5 the "winner", 6 advances.
+    games, *_ = _play(6, {(5, 16): 7.0, (6, 16): 7.0})
+    assert (17, "consolation", 4, 6) in games
+    _, _, trophy, _ = _play(4, {(3, 17): 5.0, (4, 17): 5.0})  # tie: home 3 "wins", 4 gets trophy
+    assert trophy == 4
+
+
+def test_playoffs_wrong_status_conflicts() -> None:
+    with TestingSessionLocal() as db:
+        game, _ = _seeded(db, 4)
+        game.status = "regular_season"
+        with pytest.raises(StateConflictError):
+            play_playoffs(db, game)
+        game.status = "playoffs"
+        play_playoffs(db, game)
+        with pytest.raises(StateConflictError):
+            play_playoffs(db, game)
+
+
+def _headers(client, name: str) -> dict[str, str]:
+    client.post(
+        "/api/v1/auth/register",
+        json={"username": name, "email": f"{name}@test.com", "password": "test1234"},
+    )
+    login = client.post("/api/v1/auth/login", data={"username": name, "password": "test1234"})
+    return {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+
+def _route_game(status: str) -> int:
+    with TestingSessionLocal() as db:
+        game, _ = _seeded(db, 4, status=status)
+        db.commit()
+        return game.id
+
+
+def test_simulate_route_plays_whole_game_once(client) -> None:
+    headers = _headers(client, "luis")
+    game_id = _route_game("regular_season")
+    response = client.post(f"/api/v1/games/{game_id}/simulate", headers=headers)
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "complete"
+    with TestingSessionLocal() as db:
+        assert final_results(db, game_id) == (body["champion_team_id"], body["trophy_team_id"])
+    assert client.post(f"/api/v1/games/{game_id}/simulate", headers=headers).status_code == 409
+
+
+def test_simulate_route_rejects_other_users_and_drafting_games(client) -> None:
+    owner = _headers(client, "luis")
+    other = _headers(client, "other")
+    ready = _route_game("regular_season")
+    drafting = _route_game("drafting")
+    assert client.post(f"/api/v1/games/{ready}/simulate", headers=other).status_code == 404
+    assert client.post(f"/api/v1/games/{drafting}/simulate", headers=owner).status_code == 409
