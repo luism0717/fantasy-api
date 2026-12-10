@@ -64,7 +64,9 @@ def standings_order(teams: Iterable[models.GameTeam]) -> list[int]:
     return [t.id for t in sorted(teams, key=key)]
 
 
-def play_regular_season(db: Session, game: models.Game) -> None:
+def play_regular_season(
+    db: Session, game: models.Game, scores: dict[int, dict[int, float]]
+) -> None:
     """Play weeks 1-14, record matchups and standings, move the game to playoffs.
 
     Does not commit; the caller owns the transaction.
@@ -75,7 +77,6 @@ def play_regular_season(db: Session, game: models.Game) -> None:
         t.id: t
         for t in db.scalars(select(models.GameTeam).where(models.GameTeam.game_id == game.id))
     }
-    scores = weekly_scores(db, game.id)
     rounds = _schedule(sorted(teams), game.seed)
     for week in range(1, REGULAR_WEEKS + 1):
         for home, away in rounds[(week - 1) % len(rounds)]:
@@ -143,7 +144,7 @@ def _bracket(
     return matchups
 
 
-def play_playoffs(db: Session, game: models.Game) -> None:
+def play_playoffs(db: Session, game: models.Game, scores: dict[int, dict[int, float]]) -> None:
     """Play the playoff and consolation brackets (weeks 15-17) and complete the game.
 
     Does not commit; the caller owns the transaction.
@@ -153,7 +154,6 @@ def play_playoffs(db: Session, game: models.Game) -> None:
     teams = db.scalars(select(models.GameTeam).where(models.GameTeam.game_id == game.id))
     order = standings_order(teams)
     cut = -(-len(order) // 2)
-    scores = weekly_scores(db, game.id)
     db.add_all(_bracket(game.id, order[:cut], "playoff", False, scores))
     db.add_all(_bracket(game.id, order[cut:], "consolation", True, scores))
     game.status = "complete"
@@ -186,8 +186,9 @@ def _loser(m: models.Matchup) -> int:
 def simulate(db: Session, game_id: int, user: models.User) -> tuple[models.Game, int, int]:
     """Play the whole game for its owner and commit once."""
     game = draft.get_game(db, game_id, user, lock=True)
-    play_regular_season(db, game)
-    play_playoffs(db, game)
+    scores = weekly_scores(db, game.id)
+    play_regular_season(db, game, scores)
+    play_playoffs(db, game, scores)
     db.flush()
     champion, trophy = final_results(db, game.id)
     db.commit()

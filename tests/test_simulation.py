@@ -205,7 +205,7 @@ def _league(db, n: int, points: list[float], seed: int = 1):
 def test_schedule_properties(n: int) -> None:
     with TestingSessionLocal() as db:
         game, teams = _league(db, n, [float(i) for i in range(n)])
-        play_regular_season(db, game)
+        play_regular_season(db, game, weekly_scores(db, game.id))
         db.flush()
         rows = db.scalars(select(models.Matchup).where(models.Matchup.game_id == game.id)).all()
 
@@ -226,7 +226,7 @@ def test_schedule_properties(n: int) -> None:
 def test_results_and_tie_counts_half_win() -> None:
     with TestingSessionLocal() as db:
         game, (a, b, c, d) = _league(db, 4, [10.0, 10.0, 5.0, 1.0])
-        play_regular_season(db, game)
+        play_regular_season(db, game, weekly_scores(db, game.id))
 
         assert game.status == "playoffs"
         assert a.ties == b.ties > 0
@@ -241,7 +241,7 @@ def test_results_and_tie_counts_half_win() -> None:
 def test_odd_league_bye_adds_no_points() -> None:
     with TestingSessionLocal() as db:
         game, teams = _league(db, 5, [9.0, 8.0, 7.0, 6.0, 5.0])
-        play_regular_season(db, game)
+        play_regular_season(db, game, weekly_scores(db, game.id))
 
         games = [t.wins + t.losses + t.ties for t in teams]
         assert sum(games) == 14 * 4
@@ -271,9 +271,9 @@ def test_standings_tiebreaks() -> None:
 def test_second_call_conflicts() -> None:
     with TestingSessionLocal() as db:
         game, _ = _league(db, 4, [4.0, 3.0, 2.0, 1.0])
-        play_regular_season(db, game)
+        play_regular_season(db, game, weekly_scores(db, game.id))
         with pytest.raises(StateConflictError):
-            play_regular_season(db, game)
+            play_regular_season(db, game, weekly_scores(db, game.id))
 
 
 def test_wrong_status_conflicts() -> None:
@@ -281,7 +281,7 @@ def test_wrong_status_conflicts() -> None:
         game, _ = _league(db, 4, [4.0, 3.0, 2.0, 1.0])
         game.status = "drafting"
         with pytest.raises(StateConflictError):
-            play_regular_season(db, game)
+            play_regular_season(db, game, weekly_scores(db, game.id))
 
 
 def test_points_for_is_rounded_so_equal_totals_fall_to_draft_slot() -> None:
@@ -296,7 +296,7 @@ def test_points_for_is_rounded_so_equal_totals_fall_to_draft_slot() -> None:
                 ).one()
                 row.fantasy_points = p
         db.flush()
-        play_regular_season(db, game)
+        play_regular_season(db, game, weekly_scores(db, game.id))
 
         assert a.points_for == b.points_for == 0.6
         a.wins, a.losses, a.ties = b.wins, b.losses, b.ties = 7, 7, 0
@@ -345,7 +345,7 @@ def _play(n: int, overrides: dict[tuple[int, int], float] | None = None):
     trophy seed, status)."""
     with TestingSessionLocal() as db:
         game, teams = _seeded(db, n, overrides)
-        play_playoffs(db, game)
+        play_playoffs(db, game, weekly_scores(db, game.id))
         db.flush()
         seed = {t.id: r for r, t in enumerate(teams, 1)}
         rows = db.scalars(
@@ -478,11 +478,11 @@ def test_playoffs_wrong_status_conflicts() -> None:
         game, _ = _seeded(db, 4)
         game.status = "regular_season"
         with pytest.raises(StateConflictError):
-            play_playoffs(db, game)
+            play_playoffs(db, game, weekly_scores(db, game.id))
         game.status = "playoffs"
-        play_playoffs(db, game)
+        play_playoffs(db, game, weekly_scores(db, game.id))
         with pytest.raises(StateConflictError):
-            play_playoffs(db, game)
+            play_playoffs(db, game, weekly_scores(db, game.id))
 
 
 def _headers(client, name: str) -> dict[str, str]:
