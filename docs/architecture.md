@@ -24,7 +24,7 @@ flowchart LR
   duplicates) and raise `ServiceError` subclasses, never `HTTPException`, so they stay
   independent of HTTP.
 - **Error mapping**: `main.py` registers one handler that converts `NotFoundError` (404),
-  `ForbiddenError` (403), `ConflictError` (400), and `UnauthorizedError` (401) into
+  `ForbiddenError` (403), `ConflictError` (400), `StateConflictError` (409), and `UnauthorizedError` (401) into
   `{"detail": ...}` responses.
 
 ## Data model

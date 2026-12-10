@@ -20,6 +20,8 @@ All resource routes are under `/api/v1`. Auth is a JWT bearer token from `/api/v
 | POST | `/api/v1/rosters` | Yes (team owner) | Add player to your team's roster (403 if you don't own the team, 400 if already on it) |
 | GET | `/api/v1/rosters/{team_id}` | No | Get team roster (paginated) |
 | DELETE | `/api/v1/rosters/{id}` | Yes (team owner) | Drop a player (403 if you don't own the team) |
+| GET | `/api/v1/games/{id}/pool` | Yes (game owner) | Draftable players for the current pick's season (404 if not your game, 409 if not drafting); `?position=` (QB, RB, WR, TE or K), paginated, best season points first |
+| POST | `/api/v1/games/{id}/reroll` | Yes (game owner) | Reroll the season for the human's current pick (409 if not drafting, not your turn, or 2 rerolls already used) |
 
 List endpoints accept `?limit=` (1-100, default 50) and `?offset=` (default 0).
 

@@ -83,3 +83,16 @@ class RosterResponse(BaseModel):
     player_id: int
     is_starter: bool
     acquired_at: datetime | None = None
+
+
+class RerollResponse(BaseModel):
+    season: int
+    rerolls_used: int
+
+
+class PoolPlayer(BaseModel):
+    gsis_id: str
+    name: str
+    position: str
+    season: int
+    fantasy_points: float

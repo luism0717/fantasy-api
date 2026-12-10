@@ -1,0 +1,184 @@
+import random
+from collections import Counter
+from dataclasses import dataclass
+from typing import Any
+
+from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
+
+from app import models
+from app.pagination import Pagination
+from app.services.errors import NotFoundError, StateConflictError
+
+ROUNDS = 9
+MAX_REROLLS = 2
+MIN_GAMES = 8
+SLOT_POSITIONS: dict[str, frozenset[str]] = {
+    "QB": frozenset({"QB"}),
+    "RB1": frozenset({"RB"}),
+    "RB2": frozenset({"RB"}),
+    "WR1": frozenset({"WR"}),
+    "WR2": frozenset({"WR"}),
+    "TE": frozenset({"TE"}),
+    "FLEX1": frozenset({"RB", "WR", "TE"}),
+    "FLEX2": frozenset({"RB", "WR", "TE"}),
+    "K": frozenset({"K"}),
+}
+
+
+@dataclass
+class CurrentPick:
+    pick_no: int
+    round: int
+    team: models.GameTeam
+
+
+def snake_pick(pick_no: int, num_teams: int) -> tuple[int, int]:
+    """(round, draft_slot) for a 1-based overall pick number; draft_slot is 1..num_teams."""
+    rnd, idx = divmod(pick_no - 1, num_teams)
+    return rnd + 1, idx + 1 if rnd % 2 == 0 else num_teams - idx
+
+
+def open_slots(db: Session, team_id: int) -> set[str]:
+    filled = db.scalars(select(models.DraftPick.slot).where(models.DraftPick.team_id == team_id))
+    return SLOT_POSITIONS.keys() - set(filled)
+
+
+def get_game(db: Session, game_id: int, user: models.User, lock: bool = False) -> models.Game:
+    query = select(models.Game).where(models.Game.id == game_id, models.Game.user_id == user.id)
+    game = db.scalars(query.with_for_update() if lock else query).first()
+    if game is None:
+        raise NotFoundError("Game not found")
+    return game
+
+
+def current_pick(db: Session, game: models.Game) -> CurrentPick:
+    if game.status != "drafting":
+        raise StateConflictError("Game is not drafting")
+    count = db.scalar(select(func.count()).where(models.DraftPick.game_id == game.id)) or 0
+    if count >= ROUNDS * game.num_teams:
+        raise StateConflictError("Draft is complete")
+    rnd, slot = snake_pick(count + 1, game.num_teams)
+    team = db.scalars(
+        select(models.GameTeam).where(
+            models.GameTeam.game_id == game.id, models.GameTeam.draft_slot == slot
+        )
+    ).one()
+    return CurrentPick(count + 1, rnd, team)
+
+
+def _available(game_id: int, season: int) -> Any:
+    """Undrafted player-seasons with at least MIN_GAMES scoring games, with season points."""
+    drafted = select(models.DraftPick.gsis_id).where(models.DraftPick.game_id == game_id)
+    return (
+        select(
+            models.NflPlayer.gsis_id,
+            models.NflPlayer.name,
+            models.NflPlayer.position,
+            models.PlayerWeek.season,
+            func.sum(models.PlayerWeek.fantasy_points).label("fantasy_points"),
+        )
+        .join(models.PlayerWeek, models.PlayerWeek.gsis_id == models.NflPlayer.gsis_id)
+        .where(
+            models.PlayerWeek.season == season,
+            models.PlayerWeek.fantasy_points != 0,
+            models.NflPlayer.gsis_id.not_in(drafted),
+        )
+        .group_by(models.NflPlayer.gsis_id, models.PlayerWeek.season)
+        .having(func.count() >= MIN_GAMES)
+    )
+
+
+def _can_fill(db: Session, game_id: int, season: int, team_ids: list[int]) -> bool:
+    """Each position needs at least as many undrafted players as teams that can still use it."""
+    need: Counter[str] = Counter()
+    for team_id in team_ids:
+        need.update({p for s in open_slots(db, team_id) for p in SLOT_POSITIONS[s]})
+    pool = _available(game_id, season).subquery()
+    rows = db.execute(select(pool.c.position, func.count()).group_by(pool.c.position))
+    have: dict[str, int] = {pos: n for pos, n in rows.tuples()}
+    return all(have.get(pos, 0) >= n for pos, n in need.items())
+
+
+def _spin(
+    db: Session, game: models.Game, rnd: int, reroll_no: int, team_ids: list[int], exclude: set[int]
+) -> int:
+    """First season, in a shuffle seeded by (seed, round, reroll_no), that can fill the teams."""
+    seasons = sorted(set(db.scalars(select(models.PlayerWeek.season).distinct())) - exclude)
+    random.Random(f"{game.seed}:{rnd}:{reroll_no}").shuffle(seasons)
+    for season in seasons:
+        if _can_fill(db, game.id, season, team_ids):
+            return season
+    raise StateConflictError("No season can fill the open slots")
+
+
+def _round_spins(db: Session, game_id: int, rnd: int) -> dict[int, int]:
+    rows = db.execute(
+        select(models.DraftSpin.reroll_no, models.DraftSpin.season).where(
+            models.DraftSpin.game_id == game_id, models.DraftSpin.round == rnd
+        )
+    )
+    return dict(rows.tuples().all())
+
+
+def current_season(db: Session, game: models.Game, pick: CurrentPick) -> int:
+    """The season for the current pick: the round's shared spin, or the human's latest reroll."""
+    spins = _round_spins(db, game.id, pick.round)
+    if 0 not in spins:
+        slots = [
+            snake_pick(p, game.num_teams)[1]
+            for p in range(pick.pick_no, pick.round * game.num_teams + 1)
+        ]
+        team_ids = list(
+            db.scalars(
+                select(models.GameTeam.id).where(
+                    models.GameTeam.game_id == game.id, models.GameTeam.draft_slot.in_(slots)
+                )
+            )
+        )
+        season = _spin(db, game, pick.round, 0, team_ids, set())
+        db.execute(
+            insert(models.DraftSpin)
+            .values(game_id=game.id, round=pick.round, season=season, reroll_no=0)
+            .on_conflict_do_nothing(index_elements=["game_id", "round", "reroll_no"])
+        )
+        db.commit()
+        spins = _round_spins(db, game.id, pick.round)
+    return spins[max(spins)] if pick.team.is_human else spins[0]
+
+
+def reroll(db: Session, game_id: int, user: models.User) -> tuple[int, int]:
+    """Swap the season for the human's current pick. Returns (season, rerolls_used)."""
+    game = get_game(db, game_id, user)
+    current_season(db, game, current_pick(db, game))  # may commit, so do it before locking
+    game = get_game(db, game_id, user, lock=True)
+    pick = current_pick(db, game)
+    if not pick.team.is_human:
+        raise StateConflictError("Not your turn")
+    if game.rerolls_used >= MAX_REROLLS:
+        raise StateConflictError("No rerolls left")
+    spun = set(_round_spins(db, game.id, pick.round).values())
+    reroll_no = game.rerolls_used + 1
+    season = _spin(db, game, pick.round, reroll_no, [pick.team.id], spun)
+    db.add(models.DraftSpin(game_id=game.id, round=pick.round, season=season, reroll_no=reroll_no))
+    game.rerolls_used = reroll_no
+    db.commit()
+    return season, reroll_no
+
+
+def pool(
+    db: Session, game_id: int, user: models.User, position: str | None, page: Pagination
+) -> list[dict[str, Any]]:
+    game = get_game(db, game_id, user)
+    season = current_season(db, game, current_pick(db, game))
+    query = _available(game.id, season).subquery()
+    stmt = select(query)
+    if position:
+        stmt = stmt.where(query.c.position == position)
+    stmt = (
+        stmt.order_by(query.c.fantasy_points.desc(), query.c.gsis_id)
+        .offset(page.offset)
+        .limit(page.limit)
+    )
+    return [dict(row) for row in db.execute(stmt).mappings()]

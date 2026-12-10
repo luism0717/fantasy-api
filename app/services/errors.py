@@ -22,3 +22,9 @@ class ConflictError(ServiceError):
 
 class UnauthorizedError(ServiceError):
     status_code = 401
+
+
+class StateConflictError(ConflictError):
+    """The action is invalid in the resource's current state (wrong status or turn)."""
+
+    status_code = 409

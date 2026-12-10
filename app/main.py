@@ -10,7 +10,7 @@ from app.config import settings
 from app.database import get_db
 from app.logging_config import setup_logging
 from app.middleware import RequestContextMiddleware
-from app.routers import auth, leagues, players, rosters
+from app.routers import auth, games, leagues, players, rosters
 from app.services.errors import ServiceError
 
 setup_logging(settings.log_level, settings.log_json)
@@ -44,6 +44,7 @@ api_v1.include_router(players.router)
 api_v1.include_router(auth.router)
 api_v1.include_router(leagues.router)
 api_v1.include_router(rosters.router)
+api_v1.include_router(games.router)
 app.include_router(api_v1)
 
 
