@@ -20,6 +20,8 @@ All resource routes are under `/api/v1`. Auth is a JWT bearer token from `/api/v
 | POST | `/api/v1/rosters` | Yes (team owner) | Add player to your team's roster (403 if you don't own the team, 400 if already on it) |
 | GET | `/api/v1/rosters/{team_id}` | No | Get team roster (paginated) |
 | DELETE | `/api/v1/rosters/{id}` | Yes (team owner) | Drop a player (403 if you don't own the team) |
+| POST | `/api/v1/games` | Yes | Create a solo game (`num_teams` 4-12, else 422). Teams use `draft_slot` 1..N with the human in a random slot; AI teams pick (best available that fills an open slot) until the human's turn. Returns `game_id`, `status`, and the AI `picks` made |
+| POST | `/api/v1/games/{id}/picks` | Yes (game owner) | Draft a player-season (`gsis_id`) from the current pick's season into the first open slot that fits (400 if unavailable or no open slot, 409 if not drafting or not your turn). Then AI teams pick up to the next human turn; after the last pick `status` becomes `regular_season`. Returns the picks made |
 | GET | `/api/v1/games/{id}/pool` | Yes (game owner) | Draftable players for the current pick's season (404 if not your game, 409 if not drafting); `?position=` (QB, RB, WR, TE or K), paginated, best season points first. Creates and stores the round's season spin on first access |
 | POST | `/api/v1/games/{id}/reroll` | Yes (game owner) | Reroll the season for the human's current pick (409 if not drafting, not your turn, or 2 rerolls already used) |
 
