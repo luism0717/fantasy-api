@@ -120,4 +120,6 @@ class PickResponse(BaseModel):
 class DraftResponse(BaseModel):
     game_id: int
     status: str
+    human_team_id: int
+    draft_slot: int
     picks: list[PickResponse]

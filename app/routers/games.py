@@ -18,8 +18,7 @@ def create_game(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
-    game, picks = draft_service.create_game(db, current_user, body.num_teams)
-    return {"game_id": game.id, "status": game.status, "picks": picks}
+    return draft_service.create_game(db, current_user, body.num_teams)
 
 
 @router.post("/{game_id}/picks", response_model=schemas.DraftResponse)
@@ -29,8 +28,7 @@ def make_pick(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
-    game, picks = draft_service.submit_pick(db, game_id, current_user, body.gsis_id)
-    return {"game_id": game.id, "status": game.status, "picks": picks}
+    return draft_service.submit_pick(db, game_id, current_user, body.gsis_id)
 
 
 @router.post("/{game_id}/reroll", response_model=schemas.RerollResponse)

@@ -1,5 +1,7 @@
+import random
+
 import pytest
-from sqlalchemy import select
+from sqlalchemy import delete, func, select
 
 from app import models
 from app.services import draft
@@ -314,6 +316,7 @@ def test_create_game_uses_slots_1_to_n_and_ai_picks_until_human_turn(client):
         slots = {t.draft_slot for t in db.scalars(select(models.GameTeam))}
     assert slots == {1, 2, 3, 4}
     (human_slot,) = human_slots
+    assert body["draft_slot"] == human_slot
     assert [p["pick_no"] for p in body["picks"]] == list(range(1, human_slot))
     assert body["status"] == "drafting"
     if body["picks"]:  # best available: top score is RB11 (ties by id)
@@ -329,7 +332,8 @@ def test_human_pick_validation(client):
     assert client.post(url, json={"gsis_id": "nobody"}, headers=headers).status_code == 400
     pick = {"gsis_id": _best_for(client, headers, game_id)}
     assert client.post(url, json=pick, headers=headers).status_code == 200
-    assert client.post(url, json=pick, headers=headers).status_code in (400, 409)
+    # the AI picks through to the human's next turn, so the same player is simply gone
+    assert client.post(url, json=pick, headers=headers).status_code == 400
 
 
 def test_full_solo_draft_fills_every_slot_once(client, monkeypatch):
@@ -389,3 +393,19 @@ def test_pick_when_not_your_turn_conflicts(client):
         _pick(db, game, 1, "QB0", 1, "QB")  # slot 1 (human) drafted; now slot 2 is on the clock
     r = client.post(f"/api/v1/games/{game_id}/picks", json={"gsis_id": "QB1"}, headers=headers)
     assert r.status_code == 409
+
+
+def test_failed_ai_pick_rolls_back_everything(client, monkeypatch):
+    headers = _headers(client)
+    seed = next(s for s in range(100) if random.Random(s).randint(1, 4) == 2)  # AI picks first
+    monkeypatch.setattr(draft.random, "getrandbits", lambda _: seed)
+    monkeypatch.setattr(draft, "_can_fill", lambda *args: True)
+    with TestingSessionLocal() as db:
+        _seed(db, [2001])
+        db.execute(delete(models.PlayerWeek).where(models.PlayerWeek.week == 8))  # empty pool
+        db.commit()
+    response = _create(client, headers)
+    assert response.status_code == 409
+    with TestingSessionLocal() as db:
+        for table in (models.Game, models.GameTeam, models.DraftSpin, models.DraftPick):
+            assert db.scalar(select(func.count()).select_from(table)) == 0

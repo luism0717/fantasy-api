@@ -145,19 +145,18 @@ def current_season(db: Session, game: models.Game, pick: CurrentPick) -> int:
             .values(game_id=game.id, round=pick.round, season=season, reroll_no=0)
             .on_conflict_do_nothing(index_elements=["game_id", "round", "reroll_no"])
         )
-        db.commit()
+        db.flush()
         spins = _round_spins(db, game.id, pick.round)
     return spins[max(spins)] if pick.team.is_human else spins[0]
 
 
 def reroll(db: Session, game_id: int, user: models.User) -> tuple[int, int]:
     """Swap the season for the human's current pick. Returns (season, rerolls_used)."""
-    game = get_game(db, game_id, user)
-    current_season(db, game, current_pick(db, game))  # may commit, so do it before locking
     game = get_game(db, game_id, user, lock=True)
     pick = current_pick(db, game)
     if not pick.team.is_human:
         raise StateConflictError("Not your turn")
+    current_season(db, game, pick)  # make sure the round's shared spin exists
     if game.rerolls_used >= MAX_REROLLS:
         raise StateConflictError("No rerolls left")
     spun = set(_round_spins(db, game.id, pick.round).values())
@@ -174,6 +173,7 @@ def pool(
 ) -> list[dict[str, Any]]:
     game = get_game(db, game_id, user)
     season = current_season(db, game, current_pick(db, game))
+    db.commit()  # persist the round's spin if it was just created
     query = _available(game.id, season).subquery()
     stmt = select(query)
     if position:
@@ -239,9 +239,20 @@ def _advance_ai(db: Session, game: models.Game) -> list[models.DraftPick]:
     return made
 
 
-def create_game(
-    db: Session, user: models.User, num_teams: int
-) -> tuple[models.Game, list[models.DraftPick]]:
+def _result(db: Session, game: models.Game, made: list[models.DraftPick]) -> dict[str, Any]:
+    human = db.scalars(
+        select(models.GameTeam).where(models.GameTeam.game_id == game.id, models.GameTeam.is_human)
+    ).one()
+    return {
+        "game_id": game.id,
+        "status": game.status,
+        "human_team_id": human.id,
+        "draft_slot": human.draft_slot,
+        "picks": made,
+    }
+
+
+def create_game(db: Session, user: models.User, num_teams: int) -> dict[str, Any]:
     """Create a solo game with a random human slot (1..N); AI teams pick until the human's turn."""
     seed = random.getrandbits(62)
     human_slot = random.Random(seed).randint(1, num_teams)
@@ -255,15 +266,11 @@ def create_game(
     db.flush()
     made = _advance_ai(db, game)
     db.commit()
-    return game, made
+    return _result(db, game, made)
 
 
-def submit_pick(
-    db: Session, game_id: int, user: models.User, gsis_id: str
-) -> tuple[models.Game, list[models.DraftPick]]:
+def submit_pick(db: Session, game_id: int, user: models.User, gsis_id: str) -> dict[str, Any]:
     """Record the human's pick, then resolve AI picks up to the next human turn."""
-    game = get_game(db, game_id, user)
-    current_season(db, game, current_pick(db, game))  # may commit, so do it before locking
     game = get_game(db, game_id, user, lock=True)
     pick = current_pick(db, game)
     if not pick.team.is_human:
@@ -279,4 +286,4 @@ def submit_pick(
     made = [_record(db, game, pick, season, gsis_id, slot)]
     made += _advance_ai(db, game)
     db.commit()
-    return game, made
+    return _result(db, game, made)
