@@ -8,7 +8,7 @@ The quickest path is Docker (`docker compose up --build`). For development with 
 linting, follow [docs/local-setup.md](docs/local-setup.md).
 
 ```bash
-pip install -r requirements-dev.txt
+uv sync
 pre-commit install
 ```
 
