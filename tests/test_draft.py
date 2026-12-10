@@ -1,5 +1,7 @@
+import random
+
 import pytest
-from sqlalchemy import select
+from sqlalchemy import delete, func, select
 
 from app import models
 from app.services import draft
@@ -284,3 +286,126 @@ def test_locked_get_game_refreshes_a_stale_row():
         assert stale.rerolls_used == 0
         draft.reroll(b, game_id, user_b)
         assert draft.get_game(a, game_id, user_a, lock=True).rerolls_used == 1
+
+
+def _create(client, headers, num_teams: int = 4):
+    return client.post("/api/v1/games", json={"num_teams": num_teams}, headers=headers)
+
+
+def _best_for(client, headers, game_id: int, position: str | None = None) -> str:
+    url = f"/api/v1/games/{game_id}/pool" + (f"?position={position}" if position else "")
+    return client.get(url, headers=headers).json()[0]["gsis_id"]
+
+
+@pytest.mark.parametrize("num_teams", [3, 13])
+def test_create_game_rejects_team_count_out_of_range(client, num_teams):
+    headers = _headers(client)
+    assert _create(client, headers, num_teams).status_code == 422
+
+
+def test_create_game_uses_slots_1_to_n_and_ai_picks_until_human_turn(client):
+    headers = _headers(client)
+    with TestingSessionLocal() as db:
+        _seed(db, [2001, 2003, 2004])
+    body = _create(client, headers, 4).json()
+    with TestingSessionLocal() as db:
+        teams = db.scalars(
+            select(models.GameTeam).where(models.GameTeam.game_id == body["game_id"])
+        )
+        human_slots = {t.draft_slot for t in teams if t.is_human}
+        slots = {t.draft_slot for t in db.scalars(select(models.GameTeam))}
+    assert slots == {1, 2, 3, 4}
+    (human_slot,) = human_slots
+    assert body["draft_slot"] == human_slot
+    assert [p["pick_no"] for p in body["picks"]] == list(range(1, human_slot))
+    assert body["status"] == "drafting"
+    if body["picks"]:  # best available: top score is RB11 (ties by id)
+        assert (body["picks"][0]["gsis_id"], body["picks"][0]["slot"]) == ("RB11", "RB1")
+
+
+def test_human_pick_validation(client):
+    headers = _headers(client)
+    with TestingSessionLocal() as db:
+        _seed(db, [2001, 2003, 2004])
+    game_id = _create(client, headers).json()["game_id"]
+    url = f"/api/v1/games/{game_id}/picks"
+    assert client.post(url, json={"gsis_id": "nobody"}, headers=headers).status_code == 400
+    pick = {"gsis_id": _best_for(client, headers, game_id)}
+    assert client.post(url, json=pick, headers=headers).status_code == 200
+    # the AI picks through to the human's next turn, so the same player is simply gone
+    assert client.post(url, json=pick, headers=headers).status_code == 400
+
+
+def test_full_solo_draft_fills_every_slot_once(client, monkeypatch):
+    monkeypatch.setitem(COUNTS, "QB", 8)
+    monkeypatch.setitem(COUNTS, "RB", 24)
+    monkeypatch.setitem(COUNTS, "WR", 24)
+    monkeypatch.setitem(COUNTS, "TE", 16)
+    monkeypatch.setitem(COUNTS, "K", 8)
+    headers = _headers(client)
+    with TestingSessionLocal() as db:
+        _seed(db, [2001, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010])
+    game_id = _create(client, headers).json()["game_id"]
+    for position in ["QB", "RB", "RB", "WR", "WR", "TE", "RB", "WR", "K"]:
+        response = client.post(
+            f"/api/v1/games/{game_id}/picks",
+            json={"gsis_id": _best_for(client, headers, game_id, position)},
+            headers=headers,
+        )
+        assert response.status_code == 200, response.text
+        body = response.json()
+    assert body["status"] == "regular_season"
+    with TestingSessionLocal() as db:
+        picks = db.scalars(
+            select(models.DraftPick).where(models.DraftPick.game_id == game_id)
+        ).all()
+    assert sorted(p.pick_no for p in picks) == list(range(1, 37))
+    assert len({p.gsis_id for p in picks}) == 36
+    for team_id in {p.team_id for p in picks}:
+        assert {p.slot for p in picks if p.team_id == team_id} == set(draft.SLOT_POSITIONS)
+    assert (
+        client.post(
+            f"/api/v1/games/{game_id}/picks", json={"gsis_id": "QB0"}, headers=headers
+        ).status_code
+        == 409
+    )
+
+
+def test_position_without_open_slot_is_rejected(client):
+    headers = _headers(client)
+    with TestingSessionLocal() as db:
+        _seed(db, [2001])
+        game_id = _game(db).id  # human is slot 1
+    url = f"/api/v1/games/{game_id}/picks"
+    assert client.post(url, json={"gsis_id": "QB0"}, headers=headers).status_code == 200
+    qbs = client.get(f"/api/v1/games/{game_id}/pool?position=QB", headers=headers).json()
+    response = client.post(url, json={"gsis_id": qbs[0]["gsis_id"]}, headers=headers)
+    assert response.status_code == 400
+    assert "QB" in response.json()["detail"]
+
+
+def test_pick_when_not_your_turn_conflicts(client):
+    headers = _headers(client)
+    with TestingSessionLocal() as db:
+        _seed(db, [2001])
+        game = _game(db)
+        game_id = game.id
+        _pick(db, game, 1, "QB0", 1, "QB")  # slot 1 (human) drafted; now slot 2 is on the clock
+    r = client.post(f"/api/v1/games/{game_id}/picks", json={"gsis_id": "QB1"}, headers=headers)
+    assert r.status_code == 409
+
+
+def test_failed_ai_pick_rolls_back_everything(client, monkeypatch):
+    headers = _headers(client)
+    seed = next(s for s in range(100) if random.Random(s).randint(1, 4) == 2)  # AI picks first
+    monkeypatch.setattr(draft.random, "getrandbits", lambda _: seed)
+    monkeypatch.setattr(draft, "_can_fill", lambda *args: True)
+    with TestingSessionLocal() as db:
+        _seed(db, [2001])
+        db.execute(delete(models.PlayerWeek).where(models.PlayerWeek.week == 8))  # empty pool
+        db.commit()
+    response = _create(client, headers)
+    assert response.status_code == 409
+    with TestingSessionLocal() as db:
+        for table in (models.Game, models.GameTeam, models.DraftSpin, models.DraftPick):
+            assert db.scalar(select(func.count()).select_from(table)) == 0

@@ -12,6 +12,25 @@ from app.services import draft as draft_service
 router = APIRouter(prefix="/games", tags=["Games"])
 
 
+@router.post("", response_model=schemas.DraftResponse, status_code=201)
+def create_game(
+    body: schemas.GameCreate,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    return draft_service.create_game(db, current_user, body.num_teams)
+
+
+@router.post("/{game_id}/picks", response_model=schemas.DraftResponse)
+def make_pick(
+    game_id: int,
+    body: schemas.PickCreate,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    return draft_service.submit_pick(db, game_id, current_user, body.gsis_id)
+
+
 @router.post("/{game_id}/reroll", response_model=schemas.RerollResponse)
 def reroll(
     game_id: int,

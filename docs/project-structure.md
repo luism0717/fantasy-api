@@ -16,14 +16,14 @@ app/
 │   ├── players.py   # Player endpoints (create/delete are admin-only)
 │   ├── leagues.py   # League create/list/get/join endpoints
 │   ├── rosters.py   # Roster endpoints (writes require team ownership)
-│   └── games.py     # Game draft endpoints: season pool and reroll
+│   └── games.py     # Game draft endpoints: create game, picks, season pool, reroll
 └── services/        # Business logic and DB queries
     ├── errors.py    # ServiceError subclasses (NotFound, Forbidden, Conflict, StateConflict, Unauthorized) -> HTTP
     ├── auth.py
     ├── players.py
     ├── leagues.py
     ├── rosters.py
-    ├── draft.py     # Draft helpers: snake order, open slots, seeded round season spin, reroll, pool
+    ├── draft.py     # Draft helpers: snake order, open slots, seeded round season spin, reroll, pool, AI picks, create game, submit pick
     └── nflverse.py  # nflverse ingest: CSV adapter, PPR scoring, upsert into nfl_players/player_weeks
 scripts/             # download_nflverse.py (fetch CSVs), ingest_nflverse.py (load them), nflverse_spike.py (issue #9 analysis)
 migrations/          # Alembic environment and versions/ (0001 initial schema, 0002 users.is_admin, 0003 constraints, 0004 NOT NULL defaults + max_teams check, 0005 game/draft/matchup tables, 0006 nfl_players + player_weeks)
@@ -36,7 +36,7 @@ tests/
 ├── test_rosters.py  # Roster endpoint tests
 ├── test_models.py   # DB constraint and default tests
 ├── test_nflverse.py # nflverse ingest: parsing, scoring, idempotent upsert
-└── test_draft.py    # Snake order, season spin, rerolls, pool
+└── test_draft.py    # Snake order, season spin, rerolls, pool, solo draft and AI picks
 Dockerfile, docker-compose.yml   # Container image (runs migrations, then uvicorn) and local stack
 Procfile                         # Railway: `release` runs migrations, `web` starts the server
 .github/workflows/ci.yml         # Lint, migration check, tests + coverage

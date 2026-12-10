@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app import models
 from app.pagination import Pagination
-from app.services.errors import NotFoundError, StateConflictError
+from app.services.errors import ConflictError, NotFoundError, StateConflictError
 
 ROUNDS = 9
 MAX_REROLLS = 2
@@ -145,19 +145,18 @@ def current_season(db: Session, game: models.Game, pick: CurrentPick) -> int:
             .values(game_id=game.id, round=pick.round, season=season, reroll_no=0)
             .on_conflict_do_nothing(index_elements=["game_id", "round", "reroll_no"])
         )
-        db.commit()
+        db.flush()
         spins = _round_spins(db, game.id, pick.round)
     return spins[max(spins)] if pick.team.is_human else spins[0]
 
 
 def reroll(db: Session, game_id: int, user: models.User) -> tuple[int, int]:
     """Swap the season for the human's current pick. Returns (season, rerolls_used)."""
-    game = get_game(db, game_id, user)
-    current_season(db, game, current_pick(db, game))  # may commit, so do it before locking
     game = get_game(db, game_id, user, lock=True)
     pick = current_pick(db, game)
     if not pick.team.is_human:
         raise StateConflictError("Not your turn")
+    current_season(db, game, pick)  # make sure the round's shared spin exists
     if game.rerolls_used >= MAX_REROLLS:
         raise StateConflictError("No rerolls left")
     spun = set(_round_spins(db, game.id, pick.round).values())
@@ -174,6 +173,7 @@ def pool(
 ) -> list[dict[str, Any]]:
     game = get_game(db, game_id, user)
     season = current_season(db, game, current_pick(db, game))
+    db.commit()  # persist the round's spin if it was just created
     query = _available(game.id, season).subquery()
     stmt = select(query)
     if position:
@@ -187,3 +187,103 @@ def pool(
         {**row, "fantasy_points": round(row["fantasy_points"], 2)}
         for row in db.execute(stmt).mappings()
     ]
+
+
+def _slot_for(db: Session, team_id: int, position: str) -> str | None:
+    """First open slot that accepts the position; fixed slots come before FLEX."""
+    open_ = open_slots(db, team_id)
+    return next((s for s, ps in SLOT_POSITIONS.items() if s in open_ and position in ps), None)
+
+
+def _record(
+    db: Session, game: models.Game, pick: CurrentPick, season: int, gsis_id: str, slot: str
+) -> models.DraftPick:
+    row = models.DraftPick(
+        game_id=game.id,
+        team_id=pick.team.id,
+        round=pick.round,
+        pick_no=pick.pick_no,
+        season=season,
+        gsis_id=gsis_id,
+        slot=slot,
+    )
+    db.add(row)
+    if pick.pick_no == ROUNDS * game.num_teams:
+        game.status = "regular_season"
+    db.flush()
+    return row
+
+
+def _advance_ai(db: Session, game: models.Game) -> list[models.DraftPick]:
+    """Resolve AI picks (best available that fills an open slot) until a human turn or the end."""
+    made: list[models.DraftPick] = []
+    while game.status == "drafting":
+        pick = current_pick(db, game)
+        if pick.team.is_human:
+            break
+        season = current_season(db, game, pick)
+        open_ = open_slots(db, pick.team.id)
+        positions = set().union(*(SLOT_POSITIONS[s] for s in open_))
+        avail = _available(game.id, season).subquery()
+        best = db.execute(
+            select(avail.c.gsis_id, avail.c.position)
+            .where(avail.c.position.in_(positions))
+            .order_by(avail.c.fantasy_points.desc(), avail.c.gsis_id)
+            .limit(1)
+        ).first()
+        if best is None:
+            raise StateConflictError("No player can fill the open slots")
+        slot = _slot_for(db, pick.team.id, best.position)
+        assert slot is not None
+        made.append(_record(db, game, pick, season, best.gsis_id, slot))
+    return made
+
+
+def _result(db: Session, game: models.Game, made: list[models.DraftPick]) -> dict[str, Any]:
+    human = db.scalars(
+        select(models.GameTeam).where(models.GameTeam.game_id == game.id, models.GameTeam.is_human)
+    ).one()
+    return {
+        "game_id": game.id,
+        "status": game.status,
+        "human_team_id": human.id,
+        "draft_slot": human.draft_slot,
+        "picks": made,
+    }
+
+
+def create_game(db: Session, user: models.User, num_teams: int) -> dict[str, Any]:
+    """Create a solo game with a random human slot (1..N); AI teams pick until the human's turn."""
+    seed = random.getrandbits(62)
+    human_slot = random.Random(seed).randint(1, num_teams)
+    game = models.Game(user_id=user.id, num_teams=num_teams, seed=seed)
+    db.add(game)
+    db.flush()
+    for slot in range(1, num_teams + 1):
+        is_human = slot == human_slot
+        name = "You" if is_human else f"AI Team {slot}"
+        db.add(models.GameTeam(game_id=game.id, name=name, is_human=is_human, draft_slot=slot))
+    db.flush()
+    made = _advance_ai(db, game)
+    db.commit()
+    return _result(db, game, made)
+
+
+def submit_pick(db: Session, game_id: int, user: models.User, gsis_id: str) -> dict[str, Any]:
+    """Record the human's pick, then resolve AI picks up to the next human turn."""
+    game = get_game(db, game_id, user, lock=True)
+    pick = current_pick(db, game)
+    if not pick.team.is_human:
+        raise StateConflictError("Not your turn")
+    season = current_season(db, game, pick)
+    avail = _available(game.id, season).subquery()
+    position = db.scalar(select(avail.c.position).where(avail.c.gsis_id == gsis_id))
+    if position is None:
+        raise ConflictError("Player is not available this pick")
+    slot = _slot_for(db, pick.team.id, position)
+    if slot is None:
+        raise ConflictError(f"No open slot for {position}")
+    made = [_record(db, game, pick, season, gsis_id, slot)]
+    made += _advance_ai(db, game)
+    db.commit()
+    return _result(db, game, made)

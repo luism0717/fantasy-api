@@ -96,3 +96,30 @@ class PoolPlayer(BaseModel):
     position: str
     season: int
     fantasy_points: float
+
+
+class GameCreate(BaseModel):
+    num_teams: int = Field(ge=4, le=12)
+
+
+class PickCreate(BaseModel):
+    gsis_id: str
+
+
+class PickResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    pick_no: int
+    round: int
+    team_id: int
+    season: int
+    gsis_id: str
+    slot: str
+
+
+class DraftResponse(BaseModel):
+    game_id: int
+    status: str
+    human_team_id: int
+    draft_slot: int
+    picks: list[PickResponse]
