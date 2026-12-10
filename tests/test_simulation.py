@@ -229,7 +229,7 @@ def test_results_and_tie_counts_half_win() -> None:
         assert a.ties == b.ties > 0
         assert a.wins + a.ties == b.wins + b.ties == 14
         assert a.losses == b.losses == 0
-        assert (c.wins, c.ties) == (c.wins, 0) and c.wins > 0 and c.losses > 0
+        assert c.ties == 0 and c.wins > 0 and c.losses > 0
         assert (d.wins, d.ties, d.losses) == (0, 0, 14)
         assert a.points_for == 140.0 and d.points_for == 14.0
         assert standings_order([d, c, b, a]) == [a.id, b.id, c.id, d.id]
@@ -279,3 +279,22 @@ def test_wrong_status_conflicts() -> None:
         game.status = "drafting"
         with pytest.raises(StateConflictError):
             play_regular_season(db, game)
+
+
+def test_points_for_is_rounded_so_equal_totals_fall_to_draft_slot() -> None:
+    with TestingSessionLocal() as db:
+        game, (a, b, c, d) = _league(db, 4, [0.0] * 4)
+        for gsis, pts in {"P0": (0.1, 0.2, 0.3), "P1": (0.3, 0.2, 0.1)}.items():
+            for w, p in enumerate(pts, 1):
+                row = db.scalars(
+                    select(models.PlayerWeek).where(
+                        models.PlayerWeek.gsis_id == gsis, models.PlayerWeek.week == w
+                    )
+                ).one()
+                row.fantasy_points = p
+        db.flush()
+        play_regular_season(db, game)
+
+        assert a.points_for == b.points_for == 0.6
+        a.wins, a.losses, a.ties = b.wins, b.losses, b.ties = 7, 7, 0
+        assert standings_order([b, a]) == [a.id, b.id]

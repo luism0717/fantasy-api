@@ -99,4 +99,6 @@ def play_regular_season(db: Session, game: models.Game) -> None:
                 win, lose = (home, away) if hp > ap else (away, home)
                 teams[win].wins += 1
                 teams[lose].losses += 1
+    for t in teams.values():
+        t.points_for = round(t.points_for, 2)
     game.status = "playoffs"
