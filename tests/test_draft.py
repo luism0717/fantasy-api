@@ -202,3 +202,85 @@ def test_pool_rejects_unknown_position(client, position):
         f"/api/v1/games/{game_id}/pool", params={"position": position}, headers=headers
     )
     assert response.status_code == 422
+
+
+def _fill_round_one(db, game: models.Game) -> None:
+    for n, slot in enumerate([1, 2, 3, 4], start=1):
+        _pick(db, game, slot, f"QB{n - 1}", n, "QB")
+
+
+def test_round_spin_is_stored_once(client):
+    headers = _headers(client)
+    with TestingSessionLocal() as db:
+        _seed(db, [2001, 2003, 2004])
+        game_id = _game(db).id
+    assert _pool_season(client, headers, game_id) == _pool_season(client, headers, game_id)
+    with TestingSessionLocal() as db:
+        rows = db.scalars(select(models.DraftSpin).where(models.DraftSpin.game_id == game_id)).all()
+        assert [(r.round, r.reroll_no) for r in rows] == [(1, 0)]
+
+
+def test_second_round_starts_with_last_slot_and_spins_once(client):
+    headers = _headers(client)
+    with TestingSessionLocal() as db:
+        _seed(db, [2001, 2003])
+        game = _game(db)
+        game_id = game.id
+        _fill_round_one(db, game)
+        pick = draft.current_pick(db, game)
+        assert (pick.round, pick.team.draft_slot) == (2, 4)
+    assert _pool_season(client, headers, game_id) in {2001, 2003}
+    with TestingSessionLocal() as db:
+        spin = db.scalars(select(models.DraftSpin).where(models.DraftSpin.round == 2)).one()
+        assert spin.reroll_no == 0
+
+
+def test_complete_draft_returns_conflict(client):
+    headers = _headers(client)
+    with TestingSessionLocal() as db:
+        _seed(db, [2001])
+        game = _game(db)
+        game_id = game.id
+        players = list(
+            db.scalars(select(models.NflPlayer.gsis_id).order_by(models.NflPlayer.gsis_id))
+        )
+        slots = list(draft.SLOT_POSITIONS)
+        for n in range(1, 37):
+            rnd, slot = draft.snake_pick(n, 4)
+            _pick(db, game, slot, players[n - 1], n, slots[rnd - 1])
+    assert client.get(f"/api/v1/games/{game_id}/pool", headers=headers).status_code == 409
+    assert client.post(f"/api/v1/games/{game_id}/reroll", headers=headers).status_code == 409
+
+
+def test_second_reroll_in_a_round_does_not_repeat_a_season(client):
+    headers = _headers(client)
+    with TestingSessionLocal() as db:
+        _seed(db, [2001, 2003, 2004])
+        game_id = _game(db).id
+    first = _pool_season(client, headers, game_id)
+    url = f"/api/v1/games/{game_id}/reroll"
+    one = client.post(url, headers=headers).json()["season"]
+    two = client.post(url, headers=headers).json()["season"]
+    assert len({first, one, two}) == 3
+
+
+def test_reroll_fails_when_no_other_season_can_fill(client):
+    headers = _headers(client)
+    with TestingSessionLocal() as db:
+        _seed(db, [2001])
+        game_id = _game(db).id
+    assert client.post(f"/api/v1/games/{game_id}/reroll", headers=headers).status_code == 409
+
+
+def test_locked_get_game_refreshes_a_stale_row():
+    with TestingSessionLocal() as a, TestingSessionLocal() as b:
+        _seed(a, [2001, 2003, 2004])
+        a.add(models.User(username="luis", email="luis@test.com", hashed_password="x"))
+        a.commit()
+        game_id = _game(a).id
+        user_a = a.scalars(select(models.User)).one()
+        user_b = b.scalars(select(models.User)).one()
+        stale = draft.get_game(a, game_id, user_a)
+        assert stale.rerolls_used == 0
+        draft.reroll(b, game_id, user_b)
+        assert draft.get_game(a, game_id, user_a, lock=True).rerolls_used == 1

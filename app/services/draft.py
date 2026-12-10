@@ -47,7 +47,9 @@ def open_slots(db: Session, team_id: int) -> set[str]:
 
 def get_game(db: Session, game_id: int, user: models.User, lock: bool = False) -> models.Game:
     query = select(models.Game).where(models.Game.id == game_id, models.Game.user_id == user.id)
-    game = db.scalars(query.with_for_update() if lock else query).first()
+    if lock:  # populate_existing: refresh a row already in the session after waiting on the lock
+        query = query.with_for_update().execution_options(populate_existing=True)
+    game = db.scalars(query).first()
     if game is None:
         raise NotFoundError("Game not found")
     return game
@@ -90,11 +92,8 @@ def _available(game_id: int, season: int) -> Any:
     )
 
 
-def _can_fill(db: Session, game_id: int, season: int, team_ids: list[int]) -> bool:
+def _can_fill(db: Session, game_id: int, season: int, need: Counter[str]) -> bool:
     """Each position needs at least as many undrafted players as teams that can still use it."""
-    need: Counter[str] = Counter()
-    for team_id in team_ids:
-        need.update({p for s in open_slots(db, team_id) for p in SLOT_POSITIONS[s]})
     pool = _available(game_id, season).subquery()
     rows = db.execute(select(pool.c.position, func.count()).group_by(pool.c.position))
     have: dict[str, int] = {pos: n for pos, n in rows.tuples()}
@@ -107,8 +106,11 @@ def _spin(
     """First season, in a shuffle seeded by (seed, round, reroll_no), that can fill the teams."""
     seasons = sorted(set(db.scalars(select(models.PlayerWeek.season).distinct())) - exclude)
     random.Random(f"{game.seed}:{rnd}:{reroll_no}").shuffle(seasons)
+    need: Counter[str] = Counter()
+    for team_id in team_ids:
+        need.update({p for s in open_slots(db, team_id) for p in SLOT_POSITIONS[s]})
     for season in seasons:
-        if _can_fill(db, game.id, season, team_ids):
+        if _can_fill(db, game.id, season, need):
             return season
     raise StateConflictError("No season can fill the open slots")
 
@@ -181,4 +183,7 @@ def pool(
         .offset(page.offset)
         .limit(page.limit)
     )
-    return [dict(row) for row in db.execute(stmt).mappings()]
+    return [
+        {**row, "fantasy_points": round(row["fantasy_points"], 2)}
+        for row in db.execute(stmt).mappings()
+    ]
