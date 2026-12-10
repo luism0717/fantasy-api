@@ -3,16 +3,14 @@ from app.services.simulation import WEEKS, weekly_scores
 from tests.conftest import TestingSessionLocal
 
 
-def _game(db, n_teams: int = 2) -> tuple[models.Game, list[models.GameTeam]]:
+def _game(db) -> tuple[models.Game, list[models.GameTeam]]:
     user = models.User(username="u", email="u@test.com", hashed_password="x")
     db.add(user)
     db.flush()
     game = models.Game(user_id=user.id, num_teams=4, seed=1)
     db.add(game)
     db.flush()
-    teams = [
-        models.GameTeam(game_id=game.id, name=f"T{i}", draft_slot=i) for i in range(1, n_teams + 1)
-    ]
+    teams = [models.GameTeam(game_id=game.id, name=f"T{i}", draft_slot=i) for i in (1, 2)]
     db.add_all(teams)
     db.flush()
     return game, teams
@@ -48,120 +46,113 @@ def _pick(db, game, team, gsis: str, season: int, n: int, slot: str) -> None:
 
 
 def test_sums_picks_per_team_and_week() -> None:
-    db = TestingSessionLocal()
-    game, (t1, t2) = _game(db)
-    _weeks(db, "A", 2020, {1: 10.5, 2: 3.0})
-    _weeks(db, "B", 2020, {1: 4.25, 2: 1.0})
-    _weeks(db, "C", 2020, {1: 7.0})
-    _pick(db, game, t1, "A", 2020, 1, "WR1")
-    _pick(db, game, t1, "B", 2020, 2, "WR2")
-    _pick(db, game, t2, "C", 2020, 3, "WR1")
-    db.commit()
+    with TestingSessionLocal() as db:
+        game, (t1, t2) = _game(db)
+        _weeks(db, "A", 2020, {1: 10.5, 2: 3.0})
+        _weeks(db, "B", 2020, {1: 4.25, 2: 1.0})
+        _weeks(db, "C", 2020, {1: 7.0})
+        _pick(db, game, t1, "A", 2020, 1, "WR1")
+        _pick(db, game, t1, "B", 2020, 2, "WR2")
+        _pick(db, game, t2, "C", 2020, 3, "WR1")
+        db.commit()
 
-    scores = weekly_scores(db, game.id)
+        scores = weekly_scores(db, game.id)
 
-    assert scores[t1.id][1] == 14.75
-    assert scores[t1.id][2] == 4.0
-    assert scores[t2.id][1] == 7.0
-    assert scores[t2.id][2] == 0.0
-    db.close()
+        assert scores[t1.id][1] == 14.75
+        assert scores[t1.id][2] == 4.0
+        assert scores[t2.id][1] == 7.0
+        assert scores[t2.id][2] == 0.0
 
 
 def test_bye_week_scores_zero() -> None:
-    db = TestingSessionLocal()
-    game, (t1, _) = _game(db)
-    _weeks(db, "A", 2020, {w: 5.0 for w in WEEKS if w != 7})
-    _weeks(db, "B", 2020, {w: 2.0 for w in WEEKS})
-    _pick(db, game, t1, "A", 2020, 1, "WR1")
-    _pick(db, game, t1, "B", 2020, 2, "WR2")
-    db.commit()
+    with TestingSessionLocal() as db:
+        game, (t1, _) = _game(db)
+        _weeks(db, "A", 2020, {w: 5.0 for w in WEEKS if w != 7})
+        _weeks(db, "B", 2020, {w: 2.0 for w in WEEKS})
+        _pick(db, game, t1, "A", 2020, 1, "WR1")
+        _pick(db, game, t1, "B", 2020, 2, "WR2")
+        db.commit()
 
-    scores = weekly_scores(db, game.id)
+        scores = weekly_scores(db, game.id)
 
-    assert scores[t1.id][7] == 2.0
-    assert scores[t1.id][6] == 7.0
-    db.close()
+        assert scores[t1.id][7] == 2.0
+        assert scores[t1.id][6] == 7.0
 
 
 def test_each_pick_uses_its_own_season() -> None:
-    db = TestingSessionLocal()
-    game, (t1, _) = _game(db)
-    _weeks(db, "A", 2019, {1: 100.0})
-    _weeks(db, "A", 2020, {1: 10.0})
-    _weeks(db, "B", 2015, {1: 1.0})
-    _weeks(db, "B", 2020, {1: 50.0})
-    _pick(db, game, t1, "A", 2020, 1, "WR1")
-    _pick(db, game, t1, "B", 2015, 2, "WR2")
-    db.commit()
+    with TestingSessionLocal() as db:
+        game, (t1, _) = _game(db)
+        _weeks(db, "A", 2019, {1: 100.0})
+        _weeks(db, "A", 2020, {1: 10.0})
+        _weeks(db, "B", 2015, {1: 1.0})
+        _weeks(db, "B", 2020, {1: 50.0})
+        _pick(db, game, t1, "A", 2020, 1, "WR1")
+        _pick(db, game, t1, "B", 2015, 2, "WR2")
+        db.commit()
 
-    assert weekly_scores(db, game.id)[t1.id][1] == 11.0
-    db.close()
+        assert weekly_scores(db, game.id)[t1.id][1] == 11.0
 
 
 def test_other_game_with_same_player_is_isolated() -> None:
-    db = TestingSessionLocal()
-    game, (t1, t2) = _game(db)
-    other = models.Game(user_id=game.user_id, num_teams=4, seed=2)
-    db.add(other)
-    db.flush()
-    other_team = models.GameTeam(game_id=other.id, name="X", draft_slot=1)
-    db.add(other_team)
-    db.flush()
-    _weeks(db, "A", 2020, {1: 10.0})
-    _weeks(db, "B", 2020, {1: 3.0})
-    _pick(db, game, t1, "A", 2020, 1, "WR1")
-    _pick(db, other, other_team, "A", 2020, 1, "WR1")
-    _pick(db, other, other_team, "B", 2020, 2, "WR2")
-    db.commit()
+    with TestingSessionLocal() as db:
+        game, (t1, t2) = _game(db)
+        other = models.Game(user_id=game.user_id, num_teams=4, seed=2)
+        db.add(other)
+        db.flush()
+        other_team = models.GameTeam(game_id=other.id, name="X", draft_slot=1)
+        db.add(other_team)
+        db.flush()
+        _weeks(db, "A", 2020, {1: 10.0})
+        _weeks(db, "B", 2020, {1: 3.0})
+        _pick(db, game, t1, "A", 2020, 1, "WR1")
+        _pick(db, other, other_team, "A", 2020, 1, "WR1")
+        _pick(db, other, other_team, "B", 2020, 2, "WR2")
+        db.commit()
 
-    scores = weekly_scores(db, game.id)
+        scores = weekly_scores(db, game.id)
 
-    assert set(scores) == {t1.id, t2.id}
-    assert scores[t1.id][1] == 10.0
-    db.close()
+        assert set(scores) == {t1.id, t2.id}
+        assert scores[t1.id][1] == 10.0
 
 
 def test_team_without_picks_has_all_weeks_at_zero() -> None:
-    db = TestingSessionLocal()
-    game, (t1, t2) = _game(db)
-    _weeks(db, "A", 2020, {1: 10.0})
-    _pick(db, game, t1, "A", 2020, 1, "WR1")
-    db.commit()
+    with TestingSessionLocal() as db:
+        game, (t1, t2) = _game(db)
+        _weeks(db, "A", 2020, {1: 10.0})
+        _pick(db, game, t1, "A", 2020, 1, "WR1")
+        db.commit()
 
-    assert weekly_scores(db, game.id)[t2.id] == {w: 0.0 for w in WEEKS}
-    db.close()
+        assert weekly_scores(db, game.id)[t2.id] == {w: 0.0 for w in WEEKS}
 
 
 def test_only_weeks_1_to_17_are_scored() -> None:
-    db = TestingSessionLocal()
-    game, (t1, _) = _game(db)
-    _weeks(db, "A", 2021, {18: 30.0})
-    _weeks(db, "B", 2021, {17: 4.0, 18: 20.0})
-    _pick(db, game, t1, "A", 2021, 1, "WR1")
-    _pick(db, game, t1, "B", 2021, 2, "WR2")
-    db.commit()
+    with TestingSessionLocal() as db:
+        game, (t1, _) = _game(db)
+        _weeks(db, "A", 2021, {18: 30.0})
+        _weeks(db, "B", 2021, {17: 4.0, 18: 20.0})
+        _pick(db, game, t1, "A", 2021, 1, "WR1")
+        _pick(db, game, t1, "B", 2021, 2, "WR2")
+        db.commit()
 
-    team = weekly_scores(db, game.id)[t1.id]
+        team = weekly_scores(db, game.id)[t1.id]
 
-    assert list(team) == list(WEEKS)
-    assert len(team) == 17
-    assert team[17] == 4.0
-    assert sum(team.values()) == 4.0
-    db.close()
+        assert list(team) == list(WEEKS)
+        assert len(team) == 17
+        assert team[17] == 4.0
+        assert sum(team.values()) == 4.0
 
 
 def test_equal_totals_compare_exactly_despite_float_order() -> None:
-    db = TestingSessionLocal()
-    game, (t1, t2) = _game(db)
-    for gsis, pts in {"A": 0.1, "B": 0.2, "C": 0.3, "D": 0.3, "E": 0.2, "F": 0.1}.items():
-        _weeks(db, gsis, 2020, {1: pts})
-    for n, gsis in enumerate("ABC"):
-        _pick(db, game, t1, gsis, 2020, n + 1, ("WR1", "WR2", "FLEX1")[n])
-    for n, gsis in enumerate("DEF"):
-        _pick(db, game, t2, gsis, 2020, n + 4, ("WR1", "WR2", "FLEX1")[n])
-    db.commit()
+    with TestingSessionLocal() as db:
+        game, (t1, t2) = _game(db)
+        for gsis, pts in {"A": 0.1, "B": 0.2, "C": 0.3, "D": 0.3, "E": 0.2, "F": 0.1}.items():
+            _weeks(db, gsis, 2020, {1: pts})
+        for n, gsis in enumerate("ABC"):
+            _pick(db, game, t1, gsis, 2020, n + 1, ("WR1", "WR2", "FLEX1")[n])
+        for n, gsis in enumerate("DEF"):
+            _pick(db, game, t2, gsis, 2020, n + 4, ("WR1", "WR2", "FLEX1")[n])
+        db.commit()
 
-    scores = weekly_scores(db, game.id)
+        scores = weekly_scores(db, game.id)
 
-    assert scores[t1.id][1] == scores[t2.id][1] == 0.6
-    db.close()
+        assert scores[t1.id][1] == scores[t2.id][1] == 0.6

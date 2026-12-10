@@ -24,7 +24,7 @@ app/
     ├── leagues.py
     ├── rosters.py
     ├── draft.py     # Draft helpers: snake order, open slots, seeded round season spin, reroll, pool, AI picks, create game, submit pick
-    ├── simulation.py # Deterministic weekly team scores (weeks 1-17) from each pick's own player-season
+    ├── simulation.py  # Deterministic weekly team scores (weeks 1-17) from each pick's own player-season
     └── nflverse.py  # nflverse ingest: CSV adapter, PPR scoring, upsert into nfl_players/player_weeks
 scripts/             # download_nflverse.py (fetch CSVs), ingest_nflverse.py (load them), nflverse_spike.py (issue #9 analysis)
 migrations/          # Alembic environment and versions/ (0001 initial schema, 0002 users.is_admin, 0003 constraints, 0004 NOT NULL defaults + max_teams check, 0005 game/draft/matchup tables, 0006 nfl_players + player_weeks)
