@@ -1,5 +1,17 @@
+from collections import defaultdict
+
+import pytest
+from sqlalchemy import select
+
 from app import models
-from app.services.simulation import WEEKS, weekly_scores
+from app.services.errors import StateConflictError
+from app.services.simulation import (
+    WEEKS,
+    _schedule,
+    play_regular_season,
+    standings_order,
+    weekly_scores,
+)
 from tests.conftest import TestingSessionLocal
 
 
@@ -156,3 +168,114 @@ def test_equal_totals_compare_exactly_despite_float_order() -> None:
         scores = weekly_scores(db, game.id)
 
         assert scores[t1.id][1] == scores[t2.id][1] == 0.6
+
+
+def _league(db, n: int, points: list[float], seed: int = 1):
+    """Game in regular_season; team i has one player scoring points[i] every week."""
+    user = models.User(username="u", email="u@test.com", hashed_password="x")
+    db.add(user)
+    db.flush()
+    game = models.Game(user_id=user.id, num_teams=max(n, 4), seed=seed, status="regular_season")
+    db.add(game)
+    db.flush()
+    teams = [models.GameTeam(game_id=game.id, name=f"T{i}", draft_slot=i + 1) for i in range(n)]
+    db.add_all(teams)
+    db.flush()
+    for i, (team, pts) in enumerate(zip(teams, points, strict=False)):
+        _weeks(db, f"P{i}", 2020, {w: pts for w in WEEKS})
+        db.add(
+            models.DraftPick(
+                game_id=game.id,
+                team_id=team.id,
+                round=1,
+                pick_no=i + 1,
+                season=2020,
+                gsis_id=f"P{i}",
+                slot="WR1",
+            )
+        )
+    db.flush()
+    return game, teams
+
+
+@pytest.mark.parametrize("n", range(4, 13))
+def test_schedule_properties(n: int) -> None:
+    with TestingSessionLocal() as db:
+        game, teams = _league(db, n, [float(i) for i in range(n)])
+        play_regular_season(db, game)
+        db.flush()
+        rows = db.scalars(select(models.Matchup).where(models.Matchup.game_id == game.id)).all()
+
+        per_week = defaultdict(list)
+        for m in rows:
+            assert m.round_type == "regular"
+            per_week[m.week].extend([m.home_team_id, m.away_team_id])
+        assert sorted(per_week) == list(range(1, 15))
+        for ids in per_week.values():
+            assert len(ids) == len(set(ids))
+            assert len(ids) == (n if n % 2 == 0 else n - 1)
+        assert len(rows) == 14 * (n // 2)
+
+        ids = [t.id for t in teams]
+        assert _schedule(ids, game.seed) == _schedule(ids, game.seed)
+
+
+def test_results_and_tie_counts_half_win() -> None:
+    with TestingSessionLocal() as db:
+        game, (a, b, c, d) = _league(db, 4, [10.0, 10.0, 5.0, 1.0])
+        play_regular_season(db, game)
+
+        assert game.status == "playoffs"
+        assert a.ties == b.ties > 0
+        assert a.wins + a.ties == b.wins + b.ties == 14
+        assert a.losses == b.losses == 0
+        assert (c.wins, c.ties) == (c.wins, 0) and c.wins > 0 and c.losses > 0
+        assert (d.wins, d.ties, d.losses) == (0, 0, 14)
+        assert a.points_for == 140.0 and d.points_for == 14.0
+        assert standings_order([d, c, b, a]) == [a.id, b.id, c.id, d.id]
+
+
+def test_odd_league_bye_adds_no_points() -> None:
+    with TestingSessionLocal() as db:
+        game, teams = _league(db, 5, [9.0, 8.0, 7.0, 6.0, 5.0])
+        play_regular_season(db, game)
+
+        games = [t.wins + t.losses + t.ties for t in teams]
+        assert sum(games) == 14 * 4
+        assert all(g <= 14 for g in games) and min(games) < 14
+        for t, g, pts in zip(teams, games, [9.0, 8.0, 7.0, 6.0, 5.0], strict=False):
+            assert t.points_for == pts * g
+        assert standings_order(teams) == [t.id for t in teams]
+
+
+def _stub(id: int, wins: int, losses: int, pf: float, slot: int) -> models.GameTeam:
+    return models.GameTeam(id=id, draft_slot=slot, wins=wins, losses=losses, ties=0, points_for=pf)
+
+
+def test_standings_win_pct_with_unequal_games() -> None:
+    few = _stub(1, 5, 1, 100.0, 1)  # .833 in 6 games
+    many = _stub(2, 8, 4, 900.0, 2)  # .667 in 12 games
+    assert standings_order([many, few]) == [1, 2]
+
+
+def test_standings_tiebreaks() -> None:
+    hi_pf = _stub(1, 7, 7, 200.0, 3)
+    lo_pf = _stub(2, 7, 7, 100.0, 1)
+    tie_a = _stub(3, 7, 7, 200.0, 2)
+    assert standings_order([lo_pf, hi_pf, tie_a]) == [3, 1, 2]
+
+
+def test_second_call_conflicts() -> None:
+    with TestingSessionLocal() as db:
+        game, _ = _league(db, 4, [4.0, 3.0, 2.0, 1.0])
+        play_regular_season(db, game)
+        with pytest.raises(StateConflictError):
+            play_regular_season(db, game)
+
+
+def test_wrong_status_conflicts() -> None:
+    with TestingSessionLocal() as db:
+        game, _ = _league(db, 4, [4.0, 3.0, 2.0, 1.0])
+        game.status = "drafting"
+        with pytest.raises(StateConflictError):
+            play_regular_season(db, game)
