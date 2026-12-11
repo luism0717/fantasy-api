@@ -50,7 +50,7 @@ app.include_router(api_v1)
 
 @app.get("/", tags=["Health"])
 def root():
-    return {"message": "Fantasy API is alive!"}
+    return {"message": "Fantasy All-Time Draft is alive!"}
 
 
 @app.get("/health", tags=["Health"])
