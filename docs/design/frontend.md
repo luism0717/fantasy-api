@@ -75,7 +75,7 @@ Prefixing everything with `['game', gameId]` lets one call invalidate or remove 
 **Choice:** Generate TypeScript types from FastAPI's `/openapi.json` with `openapi-typescript`, and call the API with `openapi-fetch`. TanStack Query hooks wrap the client per feature.
 
 - **Where:** the generated file is `frontend/src/api/schema.d.ts`, committed, never edited by hand. The client instance (base URL, auth header, error handling) is `frontend/src/api/client.ts`.
-- **Regenerate:** `npm run gen:api` writes the OpenAPI document from the backend app without starting a server (`python -c "import json, pathlib; from app.main import app; pathlib.Path('openapi.json').write_text(json.dumps(app.openapi()))"`, run in `backend/`), then runs `openapi-typescript` on it. It writes a file instead of printing because importing `app.main` runs logging setup, whose handler writes to stdout and would corrupt the JSON. The import also loads settings, which fail fast on missing values, so `SECRET_KEY` and `DATABASE_URL` must be set (the local `.env` or the CI job's env). The scaffold ticket adds `openapi.json` to `.gitignore`.
+- **Regenerate:** `npm run gen:api` writes the OpenAPI document from the backend app without starting a server (`uv run python -c "import json, pathlib; from app.main import app; pathlib.Path('openapi.json').write_text(json.dumps(app.openapi()))"`, run in `backend/`; it needs the backend's Python environment, hence `uv run`), then runs `openapi-typescript` on it. It writes a file instead of printing because importing `app.main` runs logging setup, whose handler writes to stdout and would corrupt the JSON. The import also loads settings, which fail fast on missing values, so `SECRET_KEY` and `DATABASE_URL` must be set (the local `.env` or the CI job's env). The scaffold ticket adds `openapi.json` to `.gitignore`.
 - **CI check:** a job regenerates the types and runs `git diff --exit-code frontend/src/api/schema.d.ts`. It fails when a backend schema change is not reflected in the committed types. It runs when `backend/**` or `frontend/**` changes (section 10).
 
 **Why:** The backend already publishes the contract, so hand-written types would drift. `openapi-fetch` is a thin typed `fetch` wrapper (about 6 kB) that infers request and response types from paths, with no code generation of client functions.
@@ -196,7 +196,7 @@ Mutations show their error in an inline `ErrorMessage` beside the button that tr
 |------|--------|
 | Node | 24 (LTS at the time of writing; confirm at scaffold time and update this row if it has moved), pinned in `frontend/.nvmrc` and `engines` in `package.json` |
 | Package manager | npm, with `package-lock.json` committed. `npm ci` in CI. Comes with Node, so nothing else to install |
-| Lint | ESLint (flat config, `typescript-eslint`, `react-hooks` rules) |
+| Lint | ESLint (flat config, `typescript-eslint`, `react-hooks` rules, `eslint-plugin-unicorn` with `filename-case` set to PascalCase for components and camelCase for other files, enforcing the naming rule in section 7) |
 | Format | Prettier, enforced in CI with `--check` |
 | Typecheck | `tsc --noEmit` with `strict` |
 | Build | `vite build` |
