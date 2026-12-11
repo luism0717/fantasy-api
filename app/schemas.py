@@ -176,3 +176,43 @@ class DraftResponse(BaseModel):
     human_team_id: int
     draft_slot: int
     picks: list[PickResponse]
+
+
+class GameTeamState(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    is_human: bool
+    draft_slot: int
+    wins: int
+    losses: int
+    ties: int
+
+
+class CurrentPick(BaseModel):
+    round: int
+    pick_no: int
+    team_id: int
+
+
+class GameState(BaseModel):
+    game_id: int
+    status: str
+    human_team_id: int
+    teams: list[GameTeamState]
+    current_pick: CurrentPick | None
+
+
+class RosterPlayer(BaseModel):
+    gsis_id: str
+    name: str
+    slot: str
+    season: int
+    weeks: dict[int, float]
+
+
+class TeamRoster(BaseModel):
+    team_id: int
+    name: str
+    players: list[RosterPlayer]

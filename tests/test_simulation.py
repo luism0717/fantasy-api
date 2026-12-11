@@ -587,3 +587,62 @@ def test_results_route_rejects_incomplete_and_other_users(client) -> None:
     playing = _route_game("playoffs")
     assert client.get(f"/api/v1/games/{playing}/results", headers=owner).status_code == 409
     assert client.get(f"/api/v1/games/{playing}/results", headers=other).status_code == 404
+
+
+def test_game_state_route_while_drafting_and_after(client) -> None:
+    headers = _headers(client, "luis")
+    with TestingSessionLocal() as db:
+        game, teams = _seeded(db, 4, status="drafting")
+        teams[1].is_human = True
+        db.query(models.DraftPick).delete()
+        db.commit()
+        game_id, human_id, first_id = game.id, teams[1].id, teams[0].id
+    body = client.get(f"/api/v1/games/{game_id}", headers=headers).json()
+    assert (body["status"], body["human_team_id"]) == ("drafting", human_id)
+    assert [t["draft_slot"] for t in body["teams"]] == [1, 2, 3, 4]
+    assert body["teams"][1]["is_human"] is True
+    assert body["current_pick"] == {"round": 1, "pick_no": 1, "team_id": first_id}
+    with TestingSessionLocal() as db:
+        db.get(models.Game, game_id).status = "regular_season"
+        db.commit()
+    assert client.get(f"/api/v1/games/{game_id}", headers=headers).json()["current_pick"] is None
+
+
+def test_game_state_and_team_routes_are_owner_only(client) -> None:
+    _headers(client, "luis")
+    other = _headers(client, "other")
+    with TestingSessionLocal() as db:
+        game, teams = _seeded(db, 4)
+        teams[0].is_human = True
+        db.commit()
+        game_id, team_id = game.id, teams[0].id
+    assert client.get(f"/api/v1/games/{game_id}", headers=other).status_code == 404
+    assert client.get(f"/api/v1/games/{game_id}/teams/{team_id}", headers=other).status_code == 404
+
+
+def test_team_route_lists_roster_with_weekly_points(client) -> None:
+    headers = _headers(client, "luis")
+    with TestingSessionLocal() as db:
+        game, teams = _seeded(db, 4)
+        teams[0].is_human = True
+        db.commit()
+        game_id, team_id, other_id = game.id, teams[0].id, teams[1].id
+    response = client.get(f"/api/v1/games/{game_id}/teams/{team_id}", headers=headers)
+    assert response.status_code == 200
+    body = response.json()
+    assert (body["team_id"], body["name"]) == (team_id, "S1")
+    [player] = body["players"]
+    assert (player["slot"], player["season"]) == ("WR1", 2020)
+    assert len(player["weeks"]) == 17
+    assert (player["weeks"]["14"], player["weeks"]["15"], player["weeks"]["17"]) == (
+        0.0,
+        40.0,
+        40.0,
+    )
+    assert client.get(f"/api/v1/games/{game_id}/teams/9999", headers=headers).status_code == 404
+    with TestingSessionLocal() as db:
+        foreign, _ = _seeded(db, 4)
+        db.commit()
+        foreign_id = foreign.id
+    url = f"/api/v1/games/{foreign_id}/teams/{other_id}"
+    assert client.get(url, headers=headers).status_code == 404
