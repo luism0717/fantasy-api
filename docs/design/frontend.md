@@ -65,7 +65,7 @@ Prefixing everything with `['game', gameId]` lets one call invalidate or remove 
 - No optimistic updates. A pick can be rejected (slot full, player taken) and triggers AI picks; waiting for the server response is correct and cheap (the API is local and fast).
 - Disable the pick, reroll and simulate buttons while their mutation is pending. Together with server-side status checks (409) this prevents double submits.
 - `staleTime` is 0 for `['game', ...]` while status is `drafting` and `Infinity` for results once status is `complete`; the results of a finished game never change.
-- Game status drives the screen. After loading `['game', id]`, the route guard sends the user to the screen that matches `drafting` (draft) or `complete` (results). Other statuses are transient inside `POST /simulate`.
+- Game status drives the screen. After loading `['game', id]`, the route guard sends the user to the screen that matches `drafting` or `regular_season` (draft) or `complete` (results). `regular_season` is not transient: the ninth pick sets it, and the game stays there until the user clicks Simulate, so the draft screen shows its "draft complete" mode with the Simulate action. Only `playoffs` is transient inside `POST /simulate`.
 - Server errors surface the `{"detail": ...}` string (section 7).
 
 **Alternatives considered:** *Redux/Zustand store of game state:* two sources of truth, manual invalidation. *Optimistic picks:* the client would need slot-fitting and AI logic to predict the result, which breaks the "no game logic in the browser" rule. *Polling or websockets:* solo play is request/response; revisit with multiplayer (#14).
@@ -75,7 +75,7 @@ Prefixing everything with `['game', gameId]` lets one call invalidate or remove 
 **Choice:** Generate TypeScript types from FastAPI's `/openapi.json` with `openapi-typescript`, and call the API with `openapi-fetch`. TanStack Query hooks wrap the client per feature.
 
 - **Where:** the generated file is `frontend/src/api/schema.d.ts`, committed, never edited by hand. The client instance (base URL, auth header, error handling) is `frontend/src/api/client.ts`.
-- **Regenerate:** `npm run gen:api` writes the OpenAPI document from the backend app without starting a server (`python -c "import json; from app.main import app; print(json.dumps(app.openapi()))"`, run in `backend/`), then runs `openapi-typescript` on it.
+- **Regenerate:** `npm run gen:api` writes the OpenAPI document from the backend app without starting a server (`python -c "import json, pathlib; from app.main import app; pathlib.Path('openapi.json').write_text(json.dumps(app.openapi()))"`, run in `backend/`), then runs `openapi-typescript` on it. It writes a file instead of printing because importing `app.main` runs logging setup, whose handler writes to stdout and would corrupt the JSON. The import also loads settings, which fail fast on missing values, so `SECRET_KEY` and `DATABASE_URL` must be set (the local `.env` or the CI job's env). The scaffold ticket adds `openapi.json` to `.gitignore`.
 - **CI check:** a job regenerates the types and runs `git diff --exit-code frontend/src/api/schema.d.ts`. It fails when a backend schema change is not reflected in the committed types. It runs when `backend/**` or `frontend/**` changes (section 10).
 
 **Why:** The backend already publishes the contract, so hand-written types would drift. `openapi-fetch` is a thin typed `fetch` wrapper (about 6 kB) that infers request and response types from paths, with no code generation of client functions.
@@ -119,13 +119,13 @@ The game id is in the URL, so a refresh or a bookmark keeps the game. The server
 | `/login` | Login | `?next=` return path |
 | `/register` | Register | Then logs in |
 | `/games/new` | New game | Choose `num_teams` (4-12), `POST /games`, go to the draft |
-| `/games/:gameId` | Redirect | Loads game state; sends `drafting` to `/draft`, `complete` to `/results` |
-| `/games/:gameId/draft` | Draft | Round and season, current pick, position filter, pool table, reroll (shows `rerolls_used` of 2), my roster by slot, pick log. When all 9 picks are in, a "Simulate season" action |
+| `/games/:gameId` | Redirect | Loads game state; sends `drafting` and `regular_season` to `/draft`, `complete` to `/results` |
+| `/games/:gameId/draft` | Draft | Round and season, current pick, position filter, pool table, reroll (shows `rerolls_used` of 2), my roster by slot, pick log. When all 9 picks are in (status `regular_season`), the pool and reroll are hidden and a "Simulate season" action is shown |
 | `/games/:gameId/results` | Results | Champion and trophy, standings, playoff and consolation brackets, week-by-week for my team |
 | `/games/:gameId/teams/:teamId` | Team roster | Any team's players per slot with weekly points. Linked from standings and from the draft screen |
 | `*` | Not found | Also used for 403/404 game responses |
 
-Entering `/games/:gameId/draft` for a finished game redirects to results, and entering `/results` for a game still drafting redirects to the draft. `/` redirects to `/games/new`.
+Entering `/games/:gameId/draft` for a `complete` game redirects to results, and entering `/results` for any other status redirects to the draft. `/` redirects to `/games/new`.
 
 **Where the nine slot names live:** `frontend/src/lib/slots.ts`, one ordered constant: `QB, RB1, RB2, WR1, WR2, TE, FLEX1, FLEX2, K`, with each slot's display label and eligible positions. The API returns slot names as strings (`slot` on picks and roster players) and the backend owns the rules about which positions fit; the frontend list exists only to order and label the roster display, and a unit test fails if the server returns a slot not in the list.
 
@@ -154,7 +154,7 @@ frontend/
 └── index.html, vite.config.ts, tsconfig.json, eslint config, package.json
 ```
 
-**Naming:** components `PascalCase.tsx`, one exported component per file, file name equals component name. Hooks `useThing.ts`. Non-component modules `kebab-case.ts` or `camelCase.ts` (pick one on the first file; the lint rule enforces it). Tests sit next to the code as `Thing.test.tsx`. Feature folders are `kebab-case`. No barrel `index.ts` files.
+**Naming:** components `PascalCase.tsx`, one exported component per file, file name equals component name. Hooks `useThing.ts`. Non-component modules `camelCase.ts`, matching hooks (ESLint `unicorn/filename-case` enforces it). Tests sit next to the code as `Thing.test.tsx`. Feature folders are `kebab-case`. No barrel `index.ts` files.
 
 **Loading, error and empty states (one pattern):** every data-driven screen renders through one `QueryState` component that takes the query result and a render function:
 - pending: a `Spinner` (no skeleton screens)
@@ -194,7 +194,7 @@ Mutations show their error in an inline `ErrorMessage` beside the button that tr
 
 | Item | Choice |
 |------|--------|
-| Node | 24 (current LTS), pinned in `frontend/.nvmrc` and `engines` in `package.json` |
+| Node | 24 (LTS at the time of writing; confirm at scaffold time and update this row if it has moved), pinned in `frontend/.nvmrc` and `engines` in `package.json` |
 | Package manager | npm, with `package-lock.json` committed. `npm ci` in CI. Comes with Node, so nothing else to install |
 | Lint | ESLint (flat config, `typescript-eslint`, `react-hooks` rules) |
 | Format | Prettier, enforced in CI with `--check` |
@@ -235,8 +235,8 @@ Anything the frontend needs from the API that does not exist is an issue, never 
 ## 13. Follow-up tickets
 
 Created from this doc, in order:
-1. #50: restructure into `backend/` and `frontend/` (section 1).
-2. Scaffold: Vite + React + TypeScript, Tailwind, `shadcn init` (no components), ESLint/Prettier, Vitest, `npm run gen:api`, `docker compose` web service, CI job (sections 2, 4, 10). No screens.
-3. Gap issues #47, #48, #51, #52 and #53 (filed).
-4. Update the slice tickets (auth, new game, draft, results, team roster) to the routes, folders and query keys here.
+1. #50: restructure into `backend/` and `frontend/` (section 1). Open.
+2. #43: scaffold. Vite + React + TypeScript, Tailwind, `shadcn init` (no components), ESLint/Prettier, Vitest, `npm run gen:api`, `docker compose` web service, CI job (sections 2, 4, 10). No screens.
+3. Gap issues #47, #48, #51, #52 and #53. Filed.
+4. Update the slice tickets (#43 to #46) to the routes, folders and query keys here. The team roster screen (section 6) is added to #46.
 5. #49: Claude Code skills, agents and settings for the frontend.
