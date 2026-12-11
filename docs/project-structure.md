@@ -16,7 +16,7 @@ app/
 │   ├── players.py   # Player endpoints (create/delete are admin-only)
 │   ├── leagues.py   # League create/list/get/join endpoints
 │   ├── rosters.py   # Roster endpoints (writes require team ownership)
-│   └── games.py     # Game endpoints: create game, picks, season pool, reroll, simulate, results
+│   └── games.py     # Game endpoints: create game, state, team roster, picks, season pool, reroll, simulate, results
 └── services/        # Business logic and DB queries
     ├── errors.py    # ServiceError subclasses (NotFound, Forbidden, Conflict, StateConflict, Unauthorized) -> HTTP
     ├── auth.py

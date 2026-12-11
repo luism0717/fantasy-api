@@ -22,6 +22,25 @@ def create_game(
     return draft_service.create_game(db, current_user, body.num_teams)
 
 
+@router.get("/{game_id}", response_model=schemas.GameState)
+def get_game(
+    game_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    return simulation_service.game_state(db, game_id, current_user)
+
+
+@router.get("/{game_id}/teams/{team_id}", response_model=schemas.TeamRoster)
+def get_team(
+    game_id: int,
+    team_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    return simulation_service.team_roster(db, game_id, team_id, current_user)
+
+
 @router.post("/{game_id}/picks", response_model=schemas.DraftResponse)
 def make_pick(
     game_id: int,

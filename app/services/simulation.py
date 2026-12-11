@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app import models
 from app.services import draft
-from app.services.errors import StateConflictError
+from app.services.errors import NotFoundError, StateConflictError
 
 WEEKS = range(1, 18)
 REGULAR_WEEKS = 14
@@ -229,6 +229,7 @@ def team_week_players(db: Session, team_id: int) -> dict[int, list[dict[str, Any
                 "gsis_id": p.gsis_id,
                 "name": p.name,
                 "slot": p.slot,
+                "season": p.season,
                 "points": by_week.get((p.gsis_id, p.season, week), 0.0),
             }
             for p in picks
@@ -278,4 +279,56 @@ def results(db: Session, game_id: int, user: models.User) -> dict[str, Any]:
         "standings": [teams[t] for t in standings_order(teams.values())],
         "matchups": matchups,
         "weeks": weeks,
+    }
+
+
+def game_state(db: Session, game_id: int, user: models.User) -> dict[str, Any]:
+    """Status, teams with records, the human team, and the current pick while drafting."""
+    game = draft.get_game(db, game_id, user)
+    teams = list(
+        db.scalars(
+            select(models.GameTeam)
+            .where(models.GameTeam.game_id == game.id)
+            .order_by(models.GameTeam.draft_slot)
+        )
+    )
+    pick = draft.current_pick(db, game) if game.status == "drafting" else None
+    return {
+        "game_id": game.id,
+        "status": game.status,
+        "rerolls_used": game.rerolls_used,
+        "human_team_id": next(t.id for t in teams if t.is_human),
+        "teams": teams,
+        "current_pick": (
+            {"round": pick.round, "pick_no": pick.pick_no, "team_id": pick.team.id}
+            if pick
+            else None
+        ),
+    }
+
+
+def team_roster(db: Session, game_id: int, team_id: int, user: models.User) -> dict[str, Any]:
+    """A team's drafted players with their points for each week 1-17."""
+    game = draft.get_game(db, game_id, user)
+    team = db.scalars(
+        select(models.GameTeam).where(
+            models.GameTeam.id == team_id, models.GameTeam.game_id == game.id
+        )
+    ).first()
+    if team is None:
+        raise NotFoundError("Team not found")
+    by_week = team_week_players(db, team.id)
+    return {
+        "team_id": team.id,
+        "name": team.name,
+        "players": [
+            {
+                "gsis_id": p["gsis_id"],
+                "name": p["name"],
+                "slot": p["slot"],
+                "season": p["season"],
+                "weeks": {w: by_week[w][i]["points"] for w in WEEKS},
+            }
+            for i, p in enumerate(by_week[WEEKS[0]])
+        ],
     }
