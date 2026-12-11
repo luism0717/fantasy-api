@@ -1,6 +1,7 @@
 import random
 from collections import defaultdict
 from collections.abc import Iterable
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -193,3 +194,66 @@ def simulate(db: Session, game_id: int, user: models.User) -> tuple[models.Game,
     champion, trophy = final_results(db, game.id)
     db.commit()
     return game, champion, trophy
+
+
+def results(db: Session, game_id: int, user: models.User) -> dict[str, Any]:
+    """Final standings, every matchup, and the human team's per-week player scores."""
+    game = draft.get_game(db, game_id, user)
+    if game.status != "complete":
+        raise StateConflictError("Game is not complete")
+    teams = {
+        t.id: t
+        for t in db.scalars(select(models.GameTeam).where(models.GameTeam.game_id == game.id))
+    }
+    matchups = list(
+        db.scalars(
+            select(models.Matchup)
+            .where(models.Matchup.game_id == game.id)
+            .order_by(models.Matchup.week, models.Matchup.id)
+        )
+    )
+    human = next(t.id for t in teams.values() if t.is_human)
+    rows = db.execute(
+        select(
+            models.PlayerWeek.week,
+            models.DraftPick.gsis_id,
+            models.NflPlayer.name,
+            models.DraftPick.slot,
+            models.PlayerWeek.fantasy_points,
+        )
+        .join(
+            models.PlayerWeek,
+            (models.PlayerWeek.gsis_id == models.DraftPick.gsis_id)
+            & (models.PlayerWeek.season == models.DraftPick.season),
+        )
+        .join(models.NflPlayer, models.NflPlayer.gsis_id == models.DraftPick.gsis_id)
+        .where(models.DraftPick.team_id == human, models.PlayerWeek.week.in_(WEEKS))
+        .order_by(models.PlayerWeek.week, models.DraftPick.pick_no)
+    )
+    players: dict[int, list[dict[str, Any]]] = defaultdict(list)
+    for week, gsis_id, name, slot, points in rows:
+        players[week].append({"gsis_id": gsis_id, "name": name, "slot": slot, "points": points})
+    weeks = []
+    for m in matchups:
+        if human not in (m.home_team_id, m.away_team_id):
+            continue
+        mine = m.home_team_id == human
+        pts, opp_pts = (m.home_points, m.away_points) if mine else (m.away_points, m.home_points)
+        weeks.append(
+            {
+                "week": m.week,
+                "round_type": m.round_type,
+                "opponent_team_id": m.away_team_id if mine else m.home_team_id,
+                "points": pts,
+                "opponent_points": opp_pts,
+                "players": players[m.week],
+            }
+        )
+    champion, trophy = final_results(db, game.id)
+    return {
+        "champion_team_id": champion,
+        "trophy_team_id": trophy,
+        "standings": [teams[t] for t in standings_order(teams.values())],
+        "matchups": matchups,
+        "weeks": weeks,
+    }

@@ -96,6 +96,53 @@ class SimulateResponse(BaseModel):
     trophy_team_id: int
 
 
+class StandingsTeam(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    is_human: bool
+    wins: int
+    losses: int
+    ties: int
+    points_for: float
+
+
+class MatchupResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    week: int
+    round_type: str
+    home_team_id: int
+    away_team_id: int
+    home_points: float | None
+    away_points: float | None
+
+
+class WeekPlayer(BaseModel):
+    gsis_id: str
+    name: str
+    slot: str
+    points: float
+
+
+class WeekBreakdown(BaseModel):
+    week: int
+    round_type: str
+    opponent_team_id: int
+    points: float | None
+    opponent_points: float | None
+    players: list[WeekPlayer]
+
+
+class ResultsResponse(BaseModel):
+    champion_team_id: int
+    trophy_team_id: int
+    standings: list[StandingsTeam]
+    matchups: list[MatchupResponse]
+    weeks: list[WeekBreakdown]
+
+
 class PoolPlayer(BaseModel):
     gsis_id: str
     name: str

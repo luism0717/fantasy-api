@@ -25,6 +25,7 @@ All resource routes are under `/api/v1`. Auth is a JWT bearer token from `/api/v
 | GET | `/api/v1/games/{id}/pool` | Yes (game owner) | Draftable players for the current pick's season (404 if not your game, 409 if not drafting); `?position=` (QB, RB, WR, TE or K), paginated, best season points first. Creates and stores the round's season spin on first access |
 | POST | `/api/v1/games/{id}/reroll` | Yes (game owner) | Reroll the season for the human's current pick (409 if not drafting, not your turn, or 2 rerolls already used) |
 | POST | `/api/v1/games/{id}/simulate` | Yes (game owner) | Play the regular season, then the playoff and consolation brackets, in one transaction (404 if not your game, 409 if the game is not in `regular_season`, so also on a second call). Returns `status` (`complete`), `champion_team_id` (week-17 playoff winner) and `trophy_team_id` (loser of the week-17 consolation game) |
+| GET | `/api/v1/games/{id}/results` | Yes (game owner) | Final results of a completed game (404 if not your game, 409 if not `complete`). Returns `champion_team_id`, `trophy_team_id`, `standings` in seed order, every `matchups` row (regular, playoff, consolation), and `weeks`: the human team's matchup each week with both scores and its players' points |
 
 List endpoints accept `?limit=` (1-100, default 50) and `?offset=` (default 0).
 

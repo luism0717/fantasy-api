@@ -61,3 +61,12 @@ def simulate(
 ):
     game, champion, trophy = simulation_service.simulate(db, game_id, current_user)
     return {"status": game.status, "champion_team_id": champion, "trophy_team_id": trophy}
+
+
+@router.get("/{game_id}/results", response_model=schemas.ResultsResponse)
+def results(
+    game_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    return simulation_service.results(db, game_id, current_user)

@@ -520,3 +520,55 @@ def test_simulate_route_rejects_other_users_and_drafting_games(client) -> None:
     drafting = _route_game("drafting")
     assert client.post(f"/api/v1/games/{ready}/simulate", headers=other).status_code == 404
     assert client.post(f"/api/v1/games/{drafting}/simulate", headers=owner).status_code == 409
+
+
+def test_results_route_breaks_down_human_weeks(client) -> None:
+    headers = _headers(client, "luis")
+    with TestingSessionLocal() as db:
+        game, teams = _seeded(db, 4, status="complete")
+        teams[0].is_human = True
+        db.add_all(
+            [
+                models.Matchup(
+                    game_id=game.id,
+                    week=w,
+                    round_type=rt,
+                    home_team_id=teams[0].id,
+                    away_team_id=teams[1].id,
+                    home_points=20.0,
+                    away_points=10.0,
+                )
+                for w, rt in ((16, "playoff"), (17, "playoff"))
+            ]
+            + [
+                models.Matchup(
+                    game_id=game.id,
+                    week=17,
+                    round_type="consolation",
+                    home_team_id=teams[2].id,
+                    away_team_id=teams[3].id,
+                    home_points=5.0,
+                    away_points=1.0,
+                )
+            ]
+        )
+        db.commit()
+        game_id, human_id = game.id, teams[0].id
+    response = client.get(f"/api/v1/games/{game_id}/results", headers=headers)
+    assert response.status_code == 200
+    body = response.json()
+    assert body["champion_team_id"] == human_id
+    assert [t["name"] for t in body["standings"]] == ["S1", "S2", "S3", "S4"]
+    assert len(body["matchups"]) == 3
+    assert [w["week"] for w in body["weeks"]] == [16, 17]
+    assert body["weeks"][0]["points"] == 20.0
+    assert body["weeks"][0]["players"][0]["points"] == 40.0
+    assert body["weeks"][0]["players"][0]["slot"] == "WR1"
+
+
+def test_results_route_rejects_incomplete_and_other_users(client) -> None:
+    owner = _headers(client, "luis")
+    other = _headers(client, "other")
+    playing = _route_game("playoffs")
+    assert client.get(f"/api/v1/games/{playing}/results", headers=owner).status_code == 409
+    assert client.get(f"/api/v1/games/{playing}/results", headers=other).status_code == 404
