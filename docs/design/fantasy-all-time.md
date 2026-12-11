@@ -17,7 +17,7 @@ Your team and AI teams then play a simulated 14-week season and a playoff. Data 
 | Teams | 4-12 (you + AI) |
 | Scoring | PPR; kickers as in the spike. Computed from raw columns |
 
-Seasons 1999-2024, positions QB/RB/WR/TE/K. The pool is filtered to >= 8 REG games (spike).
+Seasons 1999-2024, positions QB/RB/WR/TE/K. The pool is filtered to >= 8 REG games (spike). The 2002 and 2019 files are missing upstream, so the spin only uses seasons that were ingested.
 
 ## 2. Domain model
 
@@ -35,8 +35,8 @@ A drafted player-season is fixed: the team scores that player's real stats from 
 
 ## 3. Data pipeline
 
-1. `scripts/download_nflverse.py` fetches `player_stats_{yr}.csv` and `player_stats_kicking_{yr}.csv` (already exists).
-2. An ingest script joins the two files on `player_id`, keeps `season_type == REG`, and computes `fantasy_points` from raw columns (PPR, INT -1, kickers per the spike).
+1. `scripts/download_nflverse.py` fetches `stats_player_week_{yr}.csv` (kickers included, so no join is needed).
+2. An ingest script keeps `season_type == REG`, and computes `fantasy_points` from raw columns (PPR, INT -1, kickers per the spike).
 3. Rows load into `nfl_players` and `player_weeks`. Ingest is idempotent (upsert on the unique key) and tolerates missing team-games (1999, 2000, 2022).
 4. Ingest keeps all regular-season weeks. The simulation reads real weeks 1-17 (regular season 1-14, playoffs 15-17). Real week 18 (2021+) is ignored. A player with no row for a week scores 0 (bye or injured).
 
@@ -90,11 +90,10 @@ A bye in the bottom bracket is a good thing: it skips a chance to lose. Playoff 
 | GET | `/games/{id}/pool` | Draftable players for the current pick's season, filterable by position |
 | POST | `/games/{id}/picks` | Draft a player-season; advances through AI picks to the next human turn |
 | POST | `/games/{id}/simulate` | Play regular season, then playoffs; moves status to `complete` |
-| GET | `/games/{id}/standings` | Standings |
-| GET | `/games/{id}/matchups` | Schedule and results, filterable by week |
+| GET | `/games/{id}/results` | Season, playoffs and per-week breakdown |
 | GET | `/games/{id}/teams/{team_id}` | Roster with per-week points |
 
-Routers stay thin. Draft, simulation and playoff logic go in `app/services/` (`games.py`, `draft.py`, `simulation.py`), raising `ServiceError` subclasses (for example `Conflict` for a wrong-status action or a duplicate player).
+Routers stay thin. Draft, simulation and playoff logic go in `app/services/` (`draft.py`, `simulation.py`), raising `ServiceError` subclasses (`StateConflictError`, 409, for a wrong status, wrong turn or no rerolls left; `ConflictError`, 400, for a duplicate or unavailable player).
 
 ## 8. Decisions
 

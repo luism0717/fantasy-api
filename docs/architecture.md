@@ -121,7 +121,7 @@ sequenceDiagram
     participant C as Client
     participant A as /auth/login
     participant P as Protected route
-    C->>A: email + password (form)
+    C->>A: username + password (form)
     A-->>C: JWT access token
     C->>P: Authorization: Bearer <token>
     P->>P: get_current_user decodes JWT, loads user

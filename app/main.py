@@ -17,8 +17,8 @@ setup_logging(settings.log_level, settings.log_json)
 logger = logging.getLogger(__name__)
 
 app = FastAPI(
-    title="Fantasy Sports API",
-    description="A fantasy sports app build with FastAPI. Made by Luis Mendez.",
+    title="Fantasy All-Time Draft",
+    description="A fantasy football all-time draft game built with FastAPI. Made by Luis Mendez.",
     version="0.1.0",
 )
 
@@ -50,7 +50,7 @@ app.include_router(api_v1)
 
 @app.get("/", tags=["Health"])
 def root():
-    return {"message": "Fantasy API is alive!"}
+    return {"message": "Fantasy All-Time Draft is alive!"}
 
 
 @app.get("/health", tags=["Health"])
