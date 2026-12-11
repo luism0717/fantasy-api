@@ -1,6 +1,7 @@
 import random
 from collections import defaultdict
 from collections.abc import Iterable
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -193,3 +194,88 @@ def simulate(db: Session, game_id: int, user: models.User) -> tuple[models.Game,
     champion, trophy = final_results(db, game.id)
     db.commit()
     return game, champion, trophy
+
+
+def team_week_players(db: Session, team_id: int) -> dict[int, list[dict[str, Any]]]:
+    """Every pick of a team with its points for each week 1-17; a missing row (bye) is 0.0."""
+    picks = db.execute(
+        select(
+            models.DraftPick.gsis_id,
+            models.DraftPick.season,
+            models.DraftPick.slot,
+            models.NflPlayer.name,
+        )
+        .join(models.NflPlayer, models.NflPlayer.gsis_id == models.DraftPick.gsis_id)
+        .where(models.DraftPick.team_id == team_id)
+        .order_by(models.DraftPick.pick_no)
+    ).all()
+    by_week = {
+        (gsis_id, season, week): points
+        for gsis_id, season, week, points in db.execute(
+            select(
+                models.PlayerWeek.gsis_id,
+                models.PlayerWeek.season,
+                models.PlayerWeek.week,
+                models.PlayerWeek.fantasy_points,
+            ).where(
+                models.PlayerWeek.gsis_id.in_({p.gsis_id for p in picks}),
+                models.PlayerWeek.week.in_(WEEKS),
+            )
+        )
+    }
+    return {
+        week: [
+            {
+                "gsis_id": p.gsis_id,
+                "name": p.name,
+                "slot": p.slot,
+                "points": by_week.get((p.gsis_id, p.season, week), 0.0),
+            }
+            for p in picks
+        ]
+        for week in WEEKS
+    }
+
+
+def results(db: Session, game_id: int, user: models.User) -> dict[str, Any]:
+    """Final standings, every matchup, and the human team's per-week player scores."""
+    game = draft.get_game(db, game_id, user)
+    if game.status != "complete":
+        raise StateConflictError("Game is not complete")
+    teams = {
+        t.id: t
+        for t in db.scalars(select(models.GameTeam).where(models.GameTeam.game_id == game.id))
+    }
+    matchups = list(
+        db.scalars(
+            select(models.Matchup)
+            .where(models.Matchup.game_id == game.id)
+            .order_by(models.Matchup.week, models.Matchup.id)
+        )
+    )
+    human = next(t.id for t in teams.values() if t.is_human)
+    players = team_week_players(db, human)
+    weeks = []
+    for m in matchups:
+        if human not in (m.home_team_id, m.away_team_id):
+            continue
+        mine = m.home_team_id == human
+        pts, opp_pts = (m.home_points, m.away_points) if mine else (m.away_points, m.home_points)
+        weeks.append(
+            {
+                "week": m.week,
+                "round_type": m.round_type,
+                "opponent_team_id": m.away_team_id if mine else m.home_team_id,
+                "points": pts,
+                "opponent_points": opp_pts,
+                "players": players[m.week],
+            }
+        )
+    champion, trophy = final_results(db, game.id)
+    return {
+        "champion_team_id": champion,
+        "trophy_team_id": trophy,
+        "standings": [teams[t] for t in standings_order(teams.values())],
+        "matchups": matchups,
+        "weeks": weeks,
+    }
