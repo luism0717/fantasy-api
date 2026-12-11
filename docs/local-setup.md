@@ -49,7 +49,7 @@ python scripts/download_nflverse.py data/nflverse 1999 2024
 python scripts/ingest_nflverse.py data/nflverse
 ```
 Ingest reads `stats_player_week_{yr}.csv`, keeps regular-season QB/RB/WR/TE/K lines and upserts
-them, so it is safe to rerun.
+them, so it is safe to rerun. The 2002 and 2019 files are missing upstream (404); ingest warns about those seasons.
 
 **6. Run the server**
 ```bash

@@ -36,11 +36,14 @@ tests/
 ├── test_leagues.py  # League endpoint tests
 ├── test_rosters.py  # Roster endpoint tests
 ├── test_models.py   # DB constraint and default tests
+├── test_logging.py  # Logging setup tests
 ├── test_nflverse.py # nflverse ingest: parsing, scoring, idempotent upsert
 ├── test_draft.py    # Snake order, season spin, rerolls, pool, solo draft and AI picks
 └── test_simulation.py # Weekly scoring, regular-season schedule, results, standings tiebreaks, brackets (byes, reseeding, ties), simulate and results routes
 Dockerfile, docker-compose.yml   # Container image (runs migrations, then uvicorn) and local stack
-Procfile                         # Railway: `release` runs migrations, `web` starts the server
+Procfile                         # `release` runs migrations, `web` starts the server (not deployed)
+alembic.ini, .env.example, .pre-commit-config.yaml, LICENSE   # Migration config, env template, hooks, license
+docs/, .claude/                  # Documentation; Claude Code skills and agents
 .github/workflows/ci.yml         # Lint, migration check, tests + coverage
 pyproject.toml, uv.lock          # Dependencies (runtime + dev group), lock file, ruff/pytest/mypy config
 ```
@@ -48,5 +51,5 @@ pyproject.toml, uv.lock          # Dependencies (runtime + dev group), lock file
 Request flow: router -> service -> database. Services raise `ServiceError` subclasses, and
 `main.py` turns them into JSON `{"detail": ...}` responses with the matching status code.
 
-List endpoints (`/api/v1/players`, `/api/v1/leagues`, `/api/v1/rosters/{team_id}`) accept `?limit=` (1–100,
+List endpoints (`/api/v1/players`, `/api/v1/leagues`, `/api/v1/rosters/{team_id}`, `/api/v1/games/{id}/pool`) accept `?limit=` (1–100,
 default 50) and `?offset=` (default 0).

@@ -4,7 +4,7 @@
 [![codecov](https://codecov.io/gh/luism0717/fantasy-api/branch/main/graph/badge.svg)](https://codecov.io/gh/luism0717/fantasy-api)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A production-style REST API for a fantasy sports app built from scratch with **FastAPI** and **PostgreSQL**. Built as a learning project to learn new techstacks.
+A fantasy football "all-time" game on nflverse data, built with **FastAPI** and **PostgreSQL**: spin a random NFL season, snake-draft a team against AI opponents, then simulate the regular season and playoffs.
 
 ---
 
@@ -29,7 +29,7 @@ http://localhost:8000/docs to click through every endpoint.
 | Password Hashing | bcrypt (passlib) | Industry standard - never store plain text passwords |
 | Testing | pytest + httpx | Isolated test suite with a separate test database |
 | Tooling | uv, ruff, pre-commit | Locked dependencies (`pyproject.toml` + `uv.lock`); linting and formatting, enforced locally and in CI |
-| CI | GitHub Actions + Codecov | Lint, migrations check, tests with coverage on every push/PR |
+| CI | GitHub Actions + Codecov | Lint, migrations check, tests with coverage on pushes to main and every pull request |
 | Containers | Docker + Compose | One-command local setup (API + Postgres) |
 | Deployment | Docker (Procfile included) | The container applies migrations on start, so it can run on any container host; not currently deployed |
 
@@ -38,7 +38,7 @@ http://localhost:8000/docs to click through every endpoint.
 ## API at a Glance
 
 Resources live under `/api/v1`: **auth**, **players**, **leagues** (create / join by invite code),
-and **rosters**. Auth is a JWT bearer token. The full route table with auth requirements is in
+**rosters**, and **games** (solo all-time game: create, draft, simulate, results). Auth is a JWT bearer token. The full route table with auth requirements is in
 [docs/api.md](docs/api.md), and every endpoint is explorable at http://localhost:8000/docs.
 
 ---
@@ -74,7 +74,7 @@ in your environment for anything beyond local use.
 Prefer running without Docker, running tests, or making an admin user? See
 [docs/local-setup.md](docs/local-setup.md). Code layout is in
 [docs/project-structure.md](docs/project-structure.md); design is in
-[docs/architecture.md](docs/architecture.md), and the planned all-time game is in
+[docs/architecture.md](docs/architecture.md), and the all-time game's design is in
 [docs/design/fantasy-all-time.md](docs/design/fantasy-all-time.md).
 
 ---
@@ -84,9 +84,8 @@ Prefer running without Docker, running tests, or making an admin user? See
 Planned work is tracked in [GitHub Issues](https://github.com/luism0717/fantasy-api/issues),
 grouped by [milestone](https://github.com/luism0717/fantasy-api/milestones). In short:
 
-- **Foundations:** `pyproject.toml` + lock file, design doc, nflverse data spike
-- **Data & draft:** nflverse ingest, fantasy scoring, random-season spin, snake draft
-- **Simulation & frontend:** season and playoff simulation, solo mode with AI teams, results, React frontend
+- **Done:** `pyproject.toml` + lock file, design doc, nflverse spike and ingest, fantasy scoring, random-season spin, snake draft, season and playoff simulation, solo mode with AI teams, results
+- **Planned:** React frontend
 
 ---
 
