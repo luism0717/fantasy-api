@@ -33,7 +33,6 @@ pre-commit install
 - Keep routers thin; put logic and DB queries in `app/services/` and raise `ServiceError`
   subclasses (see `app/services/errors.py`) rather than `HTTPException`.
 - New routes go under the `/api/v1` router in `app/main.py`.
-- PR titles (they become the squash-merge commit): `Area: imperative summary (#issue)` (e.g. `Simulation engine: playoffs and consolation (#18)`).
 
 ## License
 

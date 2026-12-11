@@ -17,8 +17,8 @@ setup_logging(settings.log_level, settings.log_json)
 logger = logging.getLogger(__name__)
 
 app = FastAPI(
-    title="Fantasy Sports API",
-    description="A fantasy sports app build with FastAPI. Made by Luis Mendez.",
+    title="Fantasy All-Time Draft",
+    description="A fantasy football all-time draft game built with FastAPI. Made by Luis Mendez.",
     version="0.1.0",
 )
 
