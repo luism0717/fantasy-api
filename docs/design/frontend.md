@@ -218,13 +218,13 @@ Anything the frontend needs from the API that does not exist is an issue, never 
 - **Frontend PRs** that depend on a gap link its issue. A workaround in code carries a one-line comment naming the issue, and is removed when the gap closes.
 - The change itself follows the backend rules in `CLAUDE.md` (router, service, test, migration if the schema changes).
 
-**Gaps already known** (to be filed as issues when the spike is merged):
-1. **List my games.** There is no `GET /games`, so the app cannot offer "resume a game" once the URL is lost. Workaround: remember the last game id in `localStorage` and bookmark the URL.
-2. **Current round's season in game state.** `GET /games/{id}` returns `current_pick` (round, pick number, team) but not the season being drafted, which is known only from `POST /reroll` or from the first row of `GET /pool`. After a refresh the draft screen reads the season from the pool; an empty pool (position filter with no players) would show no season. Proposed: add `season` to `current_pick`.
-3. **Typed `status` values.** Response `status` fields are `str`, so the OpenAPI types do not list the four states. Workaround: declare the union in `frontend/src/lib/` (section 4). Proposed: use a `Literal` or enum in `schemas.py`.
-4. **Cookie-based auth (also an enhancement).** The token is stored in `localStorage` (section 5), which any XSS can read. Proposed backend change: `POST /auth/login` sets an `httpOnly`, `Secure`, `SameSite` cookie, a logout endpoint clears it, state-changing requests get CSRF protection, and CORS sets `allow_credentials` with explicit origins. Frontend change after that: stop storing and attaching the token, send `credentials: 'include'`, and add the CSRF header (all in `api/client.ts` and the auth feature). Not needed while the project is undeployed; do it before any deployment. Labels: `api-gap` and `enhancement`.
+**Gaps already known** (filed; #48, pick history for the draft board, is a fifth):
+1. **List my games (#47).** There is no `GET /games`, so the app cannot offer "resume a game" once the URL is lost. Workaround: remember the last game id in `localStorage` and bookmark the URL.
+2. **Current round's season in game state (#51).** `GET /games/{id}` returns `current_pick` (round, pick number, team) but not the season being drafted, which is known only from `POST /reroll` or from the first row of `GET /pool`. After a refresh the draft screen reads the season from the pool; an empty pool (position filter with no players) would show no season. Proposed: add `season` to `current_pick`.
+3. **Typed `status` values (#53).** Response `status` fields are `str`, so the OpenAPI types do not list the four states. Workaround: declare the union in `frontend/src/lib/` (section 4). Proposed: use a `Literal` or enum in `schemas.py`.
+4. **Cookie-based auth (#52, also an enhancement).** The token is stored in `localStorage` (section 5), which any XSS can read. Proposed backend change: `POST /auth/login` sets an `httpOnly`, `Secure`, `SameSite` cookie, a logout endpoint clears it, state-changing requests get CSRF protection, and CORS sets `allow_credentials` with explicit origins. Frontend change after that: stop storing and attaching the token, send `credentials: 'include'`, and add the CSRF header (all in `api/client.ts` and the auth feature). Not needed while the project is undeployed; do it before any deployment. Labels: `api-gap` and `enhancement`.
 
-**Filing gaps:** each gap above becomes one issue using the body format in this section. Until a skill exists for it, file them by hand with `gh issue create --label api-gap --milestone "v0.6 - API gaps (frontend-driven)"`. A `/file-api-gap` skill (screen, workaround, proposed change in, issue out) is proposed but not written.
+**Filing gaps:** use the `/file-api-gap` skill, which creates the issue in the format above with the `api-gap` label and the milestone.
 
 ## 12. Out of scope (recorded)
 
@@ -237,6 +237,6 @@ Anything the frontend needs from the API that does not exist is an issue, never 
 Created from this doc, in order:
 1. #50: restructure into `backend/` and `frontend/` (section 1).
 2. Scaffold: Vite + React + TypeScript, Tailwind, `shadcn init` (no components), ESLint/Prettier, Vitest, `npm run gen:api`, `docker compose` web service, CI job (sections 2, 4, 10). No screens.
-3. The four `api-gap` issues in section 11 (the cookie auth one also labeled `enhancement`), and the "v0.6 - API gaps (frontend-driven)" milestone if it does not exist.
+3. Gap issues #47, #48, #51, #52 and #53 (filed).
 4. Update the slice tickets (auth, new game, draft, results, team roster) to the routes, folders and query keys here.
 5. #49: Claude Code skills, agents and settings for the frontend.
