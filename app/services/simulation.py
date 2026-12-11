@@ -196,6 +196,47 @@ def simulate(db: Session, game_id: int, user: models.User) -> tuple[models.Game,
     return game, champion, trophy
 
 
+def team_week_players(db: Session, team_id: int) -> dict[int, list[dict[str, Any]]]:
+    """Every pick of a team with its points for each week 1-17; a missing row (bye) is 0.0."""
+    picks = db.execute(
+        select(
+            models.DraftPick.gsis_id,
+            models.DraftPick.season,
+            models.DraftPick.slot,
+            models.NflPlayer.name,
+        )
+        .join(models.NflPlayer, models.NflPlayer.gsis_id == models.DraftPick.gsis_id)
+        .where(models.DraftPick.team_id == team_id)
+        .order_by(models.DraftPick.pick_no)
+    ).all()
+    by_week = {
+        (gsis_id, season, week): points
+        for gsis_id, season, week, points in db.execute(
+            select(
+                models.PlayerWeek.gsis_id,
+                models.PlayerWeek.season,
+                models.PlayerWeek.week,
+                models.PlayerWeek.fantasy_points,
+            ).where(
+                models.PlayerWeek.gsis_id.in_({p.gsis_id for p in picks}),
+                models.PlayerWeek.week.in_(WEEKS),
+            )
+        )
+    }
+    return {
+        week: [
+            {
+                "gsis_id": p.gsis_id,
+                "name": p.name,
+                "slot": p.slot,
+                "points": by_week.get((p.gsis_id, p.season, week), 0.0),
+            }
+            for p in picks
+        ]
+        for week in WEEKS
+    }
+
+
 def results(db: Session, game_id: int, user: models.User) -> dict[str, Any]:
     """Final standings, every matchup, and the human team's per-week player scores."""
     game = draft.get_game(db, game_id, user)
@@ -213,26 +254,7 @@ def results(db: Session, game_id: int, user: models.User) -> dict[str, Any]:
         )
     )
     human = next(t.id for t in teams.values() if t.is_human)
-    rows = db.execute(
-        select(
-            models.PlayerWeek.week,
-            models.DraftPick.gsis_id,
-            models.NflPlayer.name,
-            models.DraftPick.slot,
-            models.PlayerWeek.fantasy_points,
-        )
-        .join(
-            models.PlayerWeek,
-            (models.PlayerWeek.gsis_id == models.DraftPick.gsis_id)
-            & (models.PlayerWeek.season == models.DraftPick.season),
-        )
-        .join(models.NflPlayer, models.NflPlayer.gsis_id == models.DraftPick.gsis_id)
-        .where(models.DraftPick.team_id == human, models.PlayerWeek.week.in_(WEEKS))
-        .order_by(models.PlayerWeek.week, models.DraftPick.pick_no)
-    )
-    players: dict[int, list[dict[str, Any]]] = defaultdict(list)
-    for week, gsis_id, name, slot, points in rows:
-        players[week].append({"gsis_id": gsis_id, "name": name, "slot": slot, "points": points})
+    players = team_week_players(db, human)
     weeks = []
     for m in matchups:
         if human not in (m.home_team_id, m.away_team_id):

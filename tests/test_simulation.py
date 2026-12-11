@@ -526,44 +526,59 @@ def test_results_route_breaks_down_human_weeks(client) -> None:
     headers = _headers(client, "luis")
     with TestingSessionLocal() as db:
         game, teams = _seeded(db, 4, status="complete")
-        teams[0].is_human = True
+        human, other, third, fourth = teams
+        human.is_human = True
+        _weeks(db, "EXTRA", 2020, {17: 7.0})  # no row in week 16: a bye
+        db.add(
+            models.DraftPick(
+                game_id=game.id,
+                team_id=human.id,
+                round=2,
+                pick_no=99,
+                season=2020,
+                gsis_id="EXTRA",
+                slot="WR2",
+            )
+        )
+
+        def matchup(week, round_type, home, away, hp, ap):
+            return models.Matchup(
+                game_id=game.id,
+                week=week,
+                round_type=round_type,
+                home_team_id=home.id,
+                away_team_id=away.id,
+                home_points=hp,
+                away_points=ap,
+            )
+
         db.add_all(
             [
-                models.Matchup(
-                    game_id=game.id,
-                    week=w,
-                    round_type=rt,
-                    home_team_id=teams[0].id,
-                    away_team_id=teams[1].id,
-                    home_points=20.0,
-                    away_points=10.0,
-                )
-                for w, rt in ((16, "playoff"), (17, "playoff"))
-            ]
-            + [
-                models.Matchup(
-                    game_id=game.id,
-                    week=17,
-                    round_type="consolation",
-                    home_team_id=teams[2].id,
-                    away_team_id=teams[3].id,
-                    home_points=5.0,
-                    away_points=1.0,
-                )
+                matchup(16, "playoff", human, other, 20.0, 10.0),
+                matchup(17, "playoff", other, human, 30.0, 25.0),
+                matchup(17, "consolation", third, fourth, 5.0, 1.0),
             ]
         )
         db.commit()
-        game_id, human_id = game.id, teams[0].id
+        ids = (game.id, human.id, other.id, fourth.id)
+    game_id, human_id, other_id, fourth_id = ids
     response = client.get(f"/api/v1/games/{game_id}/results", headers=headers)
     assert response.status_code == 200
     body = response.json()
-    assert body["champion_team_id"] == human_id
+    assert body["champion_team_id"] == other_id
+    assert body["trophy_team_id"] == fourth_id
     assert [t["name"] for t in body["standings"]] == ["S1", "S2", "S3", "S4"]
     assert len(body["matchups"]) == 3
-    assert [w["week"] for w in body["weeks"]] == [16, 17]
-    assert body["weeks"][0]["points"] == 20.0
-    assert body["weeks"][0]["players"][0]["points"] == 40.0
-    assert body["weeks"][0]["players"][0]["slot"] == "WR1"
+    home_week, away_week = body["weeks"]
+    assert (home_week["week"], home_week["round_type"]) == (16, "playoff")
+    assert (home_week["points"], home_week["opponent_points"]) == (20.0, 10.0)
+    assert home_week["opponent_team_id"] == other_id
+    assert (away_week["week"], away_week["round_type"]) == (17, "playoff")
+    assert (away_week["points"], away_week["opponent_points"]) == (25.0, 30.0)
+    assert away_week["opponent_team_id"] == other_id
+    assert [p["points"] for p in home_week["players"]] == [40.0, 0.0]
+    assert [p["points"] for p in away_week["players"]] == [40.0, 7.0]
+    assert [p["slot"] for p in home_week["players"]] == ["WR1", "WR2"]
 
 
 def test_results_route_rejects_incomplete_and_other_users(client) -> None:
