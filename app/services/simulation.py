@@ -296,10 +296,14 @@ def game_state(db: Session, game_id: int, user: models.User) -> dict[str, Any]:
     return {
         "game_id": game.id,
         "status": game.status,
+        "rerolls_used": game.rerolls_used,
         "human_team_id": next(t.id for t in teams if t.is_human),
         "teams": teams,
-        "current_pick": pick
-        and {"round": pick.round, "pick_no": pick.pick_no, "team_id": pick.team.id},
+        "current_pick": (
+            {"round": pick.round, "pick_no": pick.pick_no, "team_id": pick.team.id}
+            if pick
+            else None
+        ),
     }
 
 

@@ -199,6 +199,7 @@ class CurrentPick(BaseModel):
 class GameState(BaseModel):
     game_id: int
     status: str
+    rerolls_used: int
     human_team_id: int
     teams: list[GameTeamState]
     current_pick: CurrentPick | None

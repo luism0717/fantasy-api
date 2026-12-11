@@ -594,11 +594,13 @@ def test_game_state_route_while_drafting_and_after(client) -> None:
     with TestingSessionLocal() as db:
         game, teams = _seeded(db, 4, status="drafting")
         teams[1].is_human = True
+        game.rerolls_used = 1
         db.query(models.DraftPick).delete()
         db.commit()
         game_id, human_id, first_id = game.id, teams[1].id, teams[0].id
     body = client.get(f"/api/v1/games/{game_id}", headers=headers).json()
     assert (body["status"], body["human_team_id"]) == ("drafting", human_id)
+    assert body["rerolls_used"] == 1
     assert [t["draft_slot"] for t in body["teams"]] == [1, 2, 3, 4]
     assert body["teams"][1]["is_human"] is True
     assert body["current_pick"] == {"round": 1, "pick_no": 1, "team_id": first_id}
