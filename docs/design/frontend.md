@@ -104,9 +104,11 @@ Prefixing everything with `['game', gameId]` lets one call invalidate or remove 
 | `localStorage` | Any XSS can read and exfiltrate the token | Yes | Simple; matches "a refresh keeps the game" |
 | `httpOnly` + `Secure` + `SameSite` cookie | Token unreadable by scripts | Yes | The usual production recommendation. Needs backend changes: set/clear cookie endpoints, CSRF protection for state-changing calls, and cookie-aware CORS (`allow_credentials`) |
 
+**Decided:** `localStorage` for now. Moving to the `httpOnly` cookie is tracked as api-gap 4 and a post-v1 enhancement (section 11), so it is ticketed rather than forgotten.
+
 **Why `localStorage` now:** the project is intentionally undeployed, the app has no user-generated HTML (React escapes by default, and we render only names and numbers), and a one-day token with no sensitive data limits the damage. The industry-preferred approach is the `httpOnly` cookie. If the project is ever deployed, switching is a backend api-gap plus a one-file change in `client.ts` (stop attaching the header, send `credentials: 'include'`, add the CSRF header); the rest of the app only sees "a request failed with 401".
 
-**Alternatives considered:** in-memory token (breaks refresh), cookie auth now (needs backend work with no deployment to justify it), a third-party auth provider (not in scope; the user table is local).
+**Alternatives considered:** in-memory token (breaks refresh), cookie auth now (needs backend work with no deployment to justify it; tracked as api-gap 4), a third-party auth provider (not in scope; the user table is local).
 
 ## 6. Screens and routes
 
@@ -166,7 +168,7 @@ Mutations show their error in an inline `ErrorMessage` beside the button that tr
 
 ## 8. Styling and components
 
-**Choice:** Tailwind CSS, plus shadcn/ui for the few interactive primitives that are hard to get right by hand: dialog (confirm simulate), tabs (results sections), table and select. shadcn copies component source into `frontend/src/components/ui/`; only the components the screens use are added.
+**Choice:** Tailwind CSS with shadcn/ui. shadcn copies component source into `frontend/src/components/ui/`, so components are added **on demand**: the scaffold ticket runs `npx shadcn init` (config, `cn` helper, theme variables) and adds no components. A slice ticket adds the ones its screen needs with `npx shadcn add <name>` (expected: dialog to confirm simulate, tabs for results sections, table, select, button, input). Do not add a component before a screen uses it.
 
 **Why:** Tailwind with shadcn/ui is the most common stack for new React projects today. Components are owned code, not a runtime dependency, they build on Radix primitives for keyboard and screen-reader behavior, and nothing is hidden behind a theme API. Other industry choices were weighed:
 - *MUI, Ant Design, Chakra, Mantine:* complete component libraries with their own theming and design language. Common in enterprise dashboards. Faster to a "finished" look, but they bring a large dependency, a styling system to learn on top of Tailwind or instead of it, and an opinionated look that is harder to make distinctive.
@@ -220,6 +222,9 @@ Anything the frontend needs from the API that does not exist is an issue, never 
 1. **List my games.** There is no `GET /games`, so the app cannot offer "resume a game" once the URL is lost. Workaround: remember the last game id in `localStorage` and bookmark the URL.
 2. **Current round's season in game state.** `GET /games/{id}` returns `current_pick` (round, pick number, team) but not the season being drafted, which is known only from `POST /reroll` or from the first row of `GET /pool`. After a refresh the draft screen reads the season from the pool; an empty pool (position filter with no players) would show no season. Proposed: add `season` to `current_pick`.
 3. **Typed `status` values.** Response `status` fields are `str`, so the OpenAPI types do not list the four states. Workaround: declare the union in `frontend/src/lib/` (section 4). Proposed: use a `Literal` or enum in `schemas.py`.
+4. **Cookie-based auth (also an enhancement).** The token is stored in `localStorage` (section 5), which any XSS can read. Proposed backend change: `POST /auth/login` sets an `httpOnly`, `Secure`, `SameSite` cookie, a logout endpoint clears it, state-changing requests get CSRF protection, and CORS sets `allow_credentials` with explicit origins. Frontend change after that: stop storing and attaching the token, send `credentials: 'include'`, and add the CSRF header (all in `api/client.ts` and the auth feature). Not needed while the project is undeployed; do it before any deployment. Labels: `api-gap` and `enhancement`.
+
+**Filing gaps:** each gap above becomes one issue using the body format in this section. Until a skill exists for it, file them by hand with `gh issue create --label api-gap --milestone "v0.6 - API gaps (frontend-driven)"`. A `/file-api-gap` skill (screen, workaround, proposed change in, issue out) is proposed but not written.
 
 ## 12. Out of scope (recorded)
 
@@ -231,7 +236,7 @@ Anything the frontend needs from the API that does not exist is an issue, never 
 
 Created from this doc, in order:
 1. #50: restructure into `backend/` and `frontend/` (section 1).
-2. Scaffold: Vite + React + TypeScript, ESLint/Prettier, Vitest, `npm run gen:api`, `docker compose` web service, CI job (sections 2, 4, 10). No screens.
-3. The three `api-gap` issues in section 11, and the "v0.6 - API gaps (frontend-driven)" milestone if it does not exist.
+2. Scaffold: Vite + React + TypeScript, Tailwind, `shadcn init` (no components), ESLint/Prettier, Vitest, `npm run gen:api`, `docker compose` web service, CI job (sections 2, 4, 10). No screens.
+3. The four `api-gap` issues in section 11 (the cookie auth one also labeled `enhancement`), and the "v0.6 - API gaps (frontend-driven)" milestone if it does not exist.
 4. Update the slice tickets (auth, new game, draft, results, team roster) to the routes, folders and query keys here.
 5. #49: Claude Code skills, agents and settings for the frontend.
