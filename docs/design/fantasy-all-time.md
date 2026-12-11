@@ -17,7 +17,7 @@ Your team and AI teams then play a simulated 14-week season and a playoff. Data 
 | Teams | 4-12 (you + AI) |
 | Scoring | PPR; kickers as in the spike. Computed from raw columns |
 
-Seasons 1999-2024, positions QB/RB/WR/TE/K. The pool is filtered to >= 8 REG games (spike).
+Seasons 1999-2024, positions QB/RB/WR/TE/K. The pool is filtered to >= 8 REG games (spike). The 2002 and 2019 files are missing upstream, so the spin only uses seasons that were ingested.
 
 ## 2. Domain model
 
@@ -93,7 +93,7 @@ A bye in the bottom bracket is a good thing: it skips a chance to lose. Playoff 
 | GET | `/games/{id}/results` | Season, playoffs and per-week breakdown |
 | GET | `/games/{id}/teams/{team_id}` | Roster with per-week points |
 
-Routers stay thin. Draft, simulation and playoff logic go in `app/services/` (`draft.py`, `simulation.py`), raising `ServiceError` subclasses (for example `StateConflictError` for a wrong-status action or a duplicate player).
+Routers stay thin. Draft, simulation and playoff logic go in `app/services/` (`draft.py`, `simulation.py`), raising `ServiceError` subclasses (`StateConflictError`, 409, for a wrong status, wrong turn or no rerolls left; `ConflictError`, 400, for a duplicate or unavailable player).
 
 ## 8. Decisions
 
