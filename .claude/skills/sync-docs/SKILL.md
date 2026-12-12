@@ -7,11 +7,11 @@ description: Audit and update the markdown docs (README, docs/*, CONTRIBUTING) s
    - routes/auth requirements -> `docs/api.md`
    - models, data flow, auth, deployment -> `docs/architecture.md` (+ README mermaid if the flow changes)
    - file/dir added, moved, removed; migrations list -> `docs/project-structure.md`
-   - setup, env vars, commands -> `docs/local-setup.md`, `.env.example`
+   - setup, env vars, commands -> `docs/local-setup.md`, `backend/.env.example`
    - workflow/style/checks -> `CONTRIBUTING.md`
    - features, stack, roadmap -> `README.md`
    - new concept learned -> `docs/learning-notes.md`
    - design/spikes -> `docs/design/`, `docs/spike-*.md`
-3. Verify claims against code, don't trust the doc: route tables vs `app/routers/` + `app/main.py`, file tree vs `ls app tests`, migration list vs `migrations/versions/`, env vars vs `app/config.py` and `.env.example`, commands vs `.github/workflows/ci.yml`.
+3. Verify claims against code, don't trust the doc: route tables vs `backend/app/routers/` + `backend/app/main.py`, file tree vs `ls backend/app backend/tests`, migration list vs `backend/migrations/versions/`, env vars vs `backend/app/config.py` and `backend/.env.example`, commands vs `.github/workflows/ci.yml`.
 4. Edit docs minimally: fix what is wrong or missing, keep existing tone/format, no rewrites. Update the README roadmap summary to match the milestones.
 5. Output: list of docs changed with one line each, plus docs checked and found current. Do not commit.

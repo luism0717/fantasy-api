@@ -28,7 +28,7 @@ http://localhost:8000/docs to click through every endpoint.
 | Auth | JWT (python-jose) | Stateless authentication - learned how tokens work under the hood |
 | Password Hashing | bcrypt (passlib) | Industry standard - never store plain text passwords |
 | Testing | pytest + httpx | Isolated test suite with a separate test database |
-| Tooling | uv, ruff, pre-commit | Locked dependencies (`pyproject.toml` + `uv.lock`); linting and formatting, enforced locally and in CI |
+| Tooling | uv, ruff, pre-commit | Locked dependencies (`backend/pyproject.toml` + `backend/uv.lock`); linting and formatting, enforced locally and in CI |
 | CI | GitHub Actions + Codecov | Lint, migrations check, tests with coverage on pushes to main and every pull request |
 | Containers | Docker + Compose | One-command local setup (API + Postgres) |
 | Deployment | Docker (Procfile included) | The container applies migrations on start, so it can run on any container host; not currently deployed |
@@ -85,7 +85,7 @@ Prefer running without Docker, running tests, or making an admin user? See
 Planned work is tracked in [GitHub Issues](https://github.com/luism0717/fantasy-api/issues),
 grouped by [milestone](https://github.com/luism0717/fantasy-api/milestones). In short:
 
-- **Done:** `pyproject.toml` + lock file, design doc, nflverse spike and ingest, fantasy scoring, random-season spin, snake draft, season and playoff simulation, solo mode with AI teams, results
+- **Done:** `backend/pyproject.toml` + lock file, design doc, nflverse spike and ingest, fantasy scoring, random-season spin, snake draft, season and playoff simulation, solo mode with AI teams, results
 - **Planned:** React frontend, multiplayer (#14, #15), performance and testing (#29)
 
 ---

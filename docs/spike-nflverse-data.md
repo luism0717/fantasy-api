@@ -1,7 +1,7 @@
 # Spike: nflverse weekly data (issue #9)
 
-**Verdict: the data is sufficient. No design change needed.** Script: [scripts/nflverse_spike.py](../scripts/nflverse_spike.py)
-(stdlib only). Run it against a folder of downloaded CSVs:
+**Verdict: the data is sufficient. No design change needed.** Script: [backend/scripts/nflverse_spike.py](../backend/scripts/nflverse_spike.py)
+(stdlib only). Run it from `backend/` against a folder of downloaded CSVs:
 `python scripts/nflverse_spike.py "Peyton Manning:2004"` (game log) or `python scripts/nflverse_spike.py --pool 2004 --top 25` (ranked player pool). Download data first with `scripts/download_nflverse.py`.
 
 ## Source

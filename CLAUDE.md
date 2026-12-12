@@ -13,13 +13,13 @@ Design: `docs/design/fantasy-all-time.md` (once it exists). Roadmap: GitHub issu
 
 ## Code standards
 - Minimal code: smallest change that solves the task. No speculative abstractions, unused params, dead code, or comments restating the code.
-- Layering: routers are thin (parse, call service, shape response); logic + queries live in `app/services/`; services raise `ServiceError` subclasses, never `HTTPException`. New routes go under the `/api/v1` router in `app/main.py`.
-- Schema change in `app/models.py` => Alembic migration (autogenerate, then review by hand).
-- Every behavior change needs a test in `tests/`.
-- Type hints on new code (mypy runs with `check_untyped_defs`). No secrets in code; config via `app/config.py`.
+- Layering: routers are thin (parse, call service, shape response); logic + queries live in `backend/app/services/`; services raise `ServiceError` subclasses, never `HTTPException`. New routes go under the `/api/v1` router in `backend/app/main.py`.
+- Schema change in `backend/app/models.py` => Alembic migration (autogenerate, then review by hand).
+- Every behavior change needs a test in `backend/tests/`.
+- Type hints on new code (mypy runs with `check_untyped_defs`). No secrets in code; config via `backend/app/config.py`.
 
 ## Checks & docs
-- Run `/check` before saying "done" (CI runs ruff, mypy, alembic, pytest).
+- Run `/check` before saying "done" (backend commands run from `backend/`; CI runs ruff, mypy, alembic, pytest).
 - After any change, run `/sync-docs` (it holds the change-to-doc map).
 
 ## Skills
@@ -27,4 +27,4 @@ Design: `docs/design/fantasy-all-time.md` (once it exists). Roadmap: GitHub issu
 
 ## Token hygiene
 - `git diff --stat` before a full diff; read file ranges, not whole files; `pytest -q` and show only failures.
-- Never read `data/**` or `.venv/**`.
+- Never read `backend/data/**` or `backend/.venv/**`.

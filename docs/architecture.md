@@ -16,11 +16,11 @@ flowchart LR
     E -. exception handler .-> J["JSON {detail} + status code"]
 ```
 
-- **Middleware** ([app/middleware.py](../app/middleware.py)) assigns an `X-Request-ID`, logs one
+- **Middleware** ([backend/app/middleware.py](../backend/app/middleware.py)) assigns an `X-Request-ID`, logs one
   line per request, and turns unhandled exceptions into a 500 that carries the request ID.
-- **Routers** ([app/routers/](../app/routers/)) parse input, resolve dependencies
+- **Routers** ([backend/app/routers/](../backend/app/routers/)) parse input, resolve dependencies
   (`get_db`, `get_current_user`, `require_admin`, pagination) and call one service function.
-- **Services** ([app/services/](../app/services/)) enforce rules (ownership, league capacity,
+- **Services** ([backend/app/services/](../backend/app/services/)) enforce rules (ownership, league capacity,
   duplicates) and raise `ServiceError` subclasses, never `HTTPException`, so they stay
   independent of HTTP.
 - **Error mapping**: `main.py` registers one handler that converts `NotFoundError` (404),
@@ -112,7 +112,7 @@ erDiagram
 A concurrent duplicate insert is caught as an `IntegrityError` and returned as a conflict.
 `leagues.max_teams` has a check constraint (2–32), and defaulted columns (`sport`, `max_teams`, `total_points`, `is_starter`, timestamps) are `NOT NULL` with server defaults.
 The all-time game tables (`games`, `game_teams`, `draft_picks`, `draft_spins`, `matchups`) follow [the design doc](design/fantasy-all-time.md). `draft_picks` is unique on `(game_id, gsis_id)` (a player is drafted once per game) and `(game_id, pick_no)`, and per team on `(team_id, slot)` and `(team_id, round)`, so a lineup slot or round cannot be filled twice. `draft_picks.round` (1–9) and `slot` (QB, RB1, RB2, WR1, WR2, TE, FLEX1, FLEX2, K), `matchups.week` (1–17) and `matchups.home_team_id <> away_team_id` are checked. `games.num_teams` (4–12), `games.rerolls_used` and `draft_spins.reroll_no` (0–2), `games.status` and `matchups.round_type` have check constraints. Nothing in the database ties a pick or matchup team to the same game; the service layer builds those rows. `nfl_players` (PK `gsis_id`) and `player_weeks` (PK `gsis_id, season, week`, regular-season lines with computed `fantasy_points`) hold the ingested nflverse data. `draft_picks.gsis_id` references `nfl_players.gsis_id`.
-Columns shown are abbreviated; see [app/models.py](../app/models.py) for the full schema.
+Columns shown are abbreviated; see [backend/app/models.py](../backend/app/models.py) for the full schema.
 
 ## Auth
 
