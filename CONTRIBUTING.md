@@ -38,9 +38,9 @@ other skills (in `.claude/skills/`) as steps; nothing is committed until you ask
 ```mermaid
 flowchart TD
     W["/work task"] --> T{Task type}
-    T --> B["Bug: reproduce first (failing test or /verify), trace root cause, fix once"]
+    T --> B["Bug: reproduce first (failing test or /verify), prove the cause with runtime evidence, fix once"]
     T --> F["Feature: read issue and nearby code, build with /endpoint /screen /migrate"]
-    T --> R["Refactor: /check baseline, small steps, grep all callers"]
+    T --> R["Refactor: pin behavior (/check plus a test if thin), small steps, migrate all callers"]
     F -. API missing .-> G["/api-gap, then stop"]
     B --> C["/check"]
     F --> C

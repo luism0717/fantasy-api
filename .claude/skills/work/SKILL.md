@@ -7,8 +7,8 @@ You lead: plan, build, verify. Pick one playbook, say which in one line, and tra
 
 **Bug**
 1. Reproduce it (a failing test, or `/verify` for API/UI) and keep the output.
-2. Trace the cause with greps; name the root cause before editing.
-3. Fix it once in the shared code, then `/check`.
+2. Find the cause with runtime evidence (test output, a log line, a query result), not greps alone. Name the root cause before editing. A change that "might help" without evidence does not ship; revert what the evidence refutes.
+3. Land the failing test, then fix it once in the shared code, then `/check`.
 4. Reply with the failing-then-passing output.
 
 **Feature** (route: `/endpoint`; screen: `/screen`; model change: `/migrate`)
@@ -18,8 +18,8 @@ You lead: plan, build, verify. Pick one playbook, say which in one line, and tra
 4. `/check`; `/verify` if it touches API, auth or a screen.
 
 **Refactor**
-1. Run `/check` first to get a green baseline.
-2. Change behavior-free steps; grep every caller; delete what becomes unused.
+1. Pin behavior: `/check` must be green, and if the area has thin tests, write one that captures current behavior before moving anything.
+2. Change in behavior-free steps; grep every caller, migrate them all and delete the old code in the same change (no shims).
 3. `/check` again.
 
 **Every playbook ends**
