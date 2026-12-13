@@ -37,6 +37,7 @@ backend/tests/
 ├── test_rosters.py  # Roster endpoint tests
 ├── test_models.py   # DB constraint and default tests
 ├── test_logging.py  # Logging setup tests
+├── test_layering.py # Layering: routes under /api/v1, no queries in routers
 ├── test_nflverse.py # nflverse ingest: parsing, scoring, idempotent upsert
 ├── test_draft.py    # Snake order, season spin, rerolls, pool, solo draft and AI picks
 └── test_simulation.py # Weekly scoring, regular-season schedule, results, standings tiebreaks, brackets (byes, reseeding, ties), simulate and results routes

@@ -7,7 +7,7 @@ Fantasy football "all-time" game on nflverse data: spin a random season, snake-d
 Design: `docs/design/fantasy-all-time.md` (once it exists). Roadmap: GitHub issues/milestones.
 
 ## Hard rules (from past sessions)
-- **Never `git commit`, `git push`, or open a PR unless explicitly asked.** "Make changes" / "update the readme" means edit files only.
+- **Never `git commit`, `git push`, or open a PR unless explicitly asked** (`.claude/settings.json` prompts on each). "Make changes" / "update the readme" means edit files only.
 - Don't deploy or suggest paid services; the project is intentionally undeployed.
 - No new files beyond the layering and what the task needs; ask before adding any others.
 
@@ -18,14 +18,14 @@ Design: `docs/design/fantasy-all-time.md` (once it exists). Roadmap: GitHub issu
 - Moved or merged code keeps its validation and error handling. Never cut: validation at trust boundaries, data-loss handling, security, accessibility.
 - Deliberate shortcut: comment `shortcut: <limit>, <when to upgrade>`.
 - End replies with what was skipped or not checked, plus any risk.
-- Layering: routers are thin (parse, call service, shape response); logic + queries live in `backend/app/services/`; services raise `ServiceError` subclasses, never `HTTPException`. New routes go under the `/api/v1` router in `backend/app/main.py`.
+- Layering: routers are thin (parse, call service, shape response); logic + queries live in `backend/app/services/`; services raise `ServiceError` subclasses, never `HTTPException`. New routes go under the `/api/v1` router in `backend/app/main.py`. Ruff (`TID251`, `S105`-`S107`) and `backend/tests/test_layering.py` enforce these and config-only-via-`config.py`; a failure's message names the fix.
 - Schema change in `backend/app/models.py` => Alembic migration (autogenerate, then review by hand).
 - Every behavior change needs a test in `backend/tests/`.
 - Type hints on new code (mypy runs with `check_untyped_defs`). No secrets in code; config via `backend/app/config.py`.
 
 ## Frontend (`frontend/`, design: `docs/design/frontend.md`)
 - Server is the source of truth: no game logic in the browser (no snake order, slot fitting, scoring, bracket math).
-- API types come from `npm run gen:api` into `src/api/schema.d.ts` (committed, never hand-edited). All API calls go through `src/api/client.ts`.
+- API types come from `npm run gen:api` into `src/api/schema.d.ts` (committed, never hand-edited). All API calls go through `src/api/client.ts` (ESLint bans `fetch`).
 - Layout: `src/features/<kebab-name>/` per screen; shared code only when 2+ features use it. `PascalCase.tsx` components, `useThing.ts` hooks, `camelCase.ts` modules (ESLint enforces), tests beside code, no barrel files.
 - The backend lacks something the UI needs: run `/api-gap`, don't work around it. No component libraries beyond the design doc (Tailwind + shadcn, added on demand with `npx shadcn add`).
 - MSW-mocked tests can't catch frontend/API contract bugs (e.g. form-encoded vs JSON bodies). Run `/verify` for auth/API changes, or say they are unverified.

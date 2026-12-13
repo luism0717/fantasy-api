@@ -13,6 +13,10 @@ export default tseslint.config(
     languageOptions: { globals: globals.browser },
     plugins: { unicorn },
     rules: {
+      "no-restricted-globals": [
+        "error",
+        { name: "fetch", message: "Call the API through `api` in src/api/client.ts." },
+      ],
       // Feature folders are kebab-case (design doc section 7); only file names are checked.
       "unicorn/filename-case": [
         "error",
