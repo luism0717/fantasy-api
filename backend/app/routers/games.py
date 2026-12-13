@@ -37,7 +37,7 @@ def create_game(
     return draft_service.create_game(db, current_user, body.num_teams)
 
 
-@router.get("/{game_id}", response_model=schemas.GameState, responses=responses_for(NotFoundError, StateConflictError))
+@router.get("/{game_id}", response_model=schemas.GameState, responses=responses_for(NotFoundError))
 def get_game(
     game_id: int,
     db: Session = Depends(get_db),
