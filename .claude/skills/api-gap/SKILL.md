@@ -1,6 +1,6 @@
 ---
-name: file-api-gap
-description: File an api-gap GitHub issue when the frontend needs an API change that does not exist. Use instead of working around the gap silently.
+name: api-gap
+description: File an issue when the frontend needs an API that does not exist.
 argument-hint: "<screen> <what is missing>"
 ---
 Gaps follow `docs/design/frontend.md` section 11.

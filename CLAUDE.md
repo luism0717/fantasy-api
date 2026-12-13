@@ -27,12 +27,12 @@ Design: `docs/design/fantasy-all-time.md` (once it exists). Roadmap: GitHub issu
 - Server is the source of truth: no game logic in the browser (no snake order, slot fitting, scoring, bracket math).
 - API types come from `npm run gen:api` into `src/api/schema.d.ts` (committed, never hand-edited). All API calls go through `src/api/client.ts`.
 - Layout: `src/features/<kebab-name>/` per screen; shared code only when 2+ features use it. `PascalCase.tsx` components, `useThing.ts` hooks, `camelCase.ts` modules (ESLint enforces), tests beside code, no barrel files.
-- The backend lacks something the UI needs: run `/file-api-gap`, don't work around it. No component libraries beyond the design doc (Tailwind + shadcn, added on demand with `npx shadcn add`).
+- The backend lacks something the UI needs: run `/api-gap`, don't work around it. No component libraries beyond the design doc (Tailwind + shadcn, added on demand with `npx shadcn add`).
 - MSW-mocked tests can't catch frontend/API contract bugs (e.g. form-encoded vs JSON bodies). Run `/verify` for auth/API changes, or say they are unverified.
 
 ## Checks & docs
 - Run `/check` before saying "done" (it runs the changed half: backend from `backend/`, frontend from `frontend/`; CI runs ruff, mypy, alembic, pytest, and the frontend.yml steps).
-- After any change, run `/sync-docs` (it holds the change-to-doc map).
+- After any change, run `/docs` (it holds the change-to-doc map).
 
 ## Skills
 - If a skill's steps prove wrong or incomplete during a task, propose a fix to that skill at the end. If the same multi-step workflow comes up a second time, propose a new skill. Propose only; write nothing until approved.

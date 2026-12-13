@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Drive the real stack (docker compose) over HTTP and the browser to prove an API/auth/frontend change works end to end. Use when a change touches the API contract, auth, or a screen; mocked tests can't prove these.
+description: Test the real running app, not just mocks. Use after API, auth or screen changes.
 argument-hint: "<flow to verify>"
 ---
 Evidence over claims: show real output, never "should work". Unit or MSW tests passing is not a pass.

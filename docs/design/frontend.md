@@ -225,7 +225,7 @@ Anything the frontend needs from the API that does not exist is an issue, never 
 3. **Typed `status` values (#53).** Done: `schemas.py` uses a `GameStatus` `Literal`, so the OpenAPI types list the four states.
 4. **Cookie-based auth (#52, also an enhancement).** The token is stored in `localStorage` (section 5), which any XSS can read. Proposed backend change: `POST /auth/login` sets an `httpOnly`, `Secure`, `SameSite` cookie, a logout endpoint clears it, state-changing requests get CSRF protection, and CORS sets `allow_credentials` with explicit origins. Frontend change after that: stop storing and attaching the token, send `credentials: 'include'`, and add the CSRF header (all in `api/client.ts` and the auth feature). Not needed while the project is undeployed; do it before any deployment. Labels: `api-gap` and `enhancement`.
 
-**Filing gaps:** use the `/file-api-gap` skill, which creates the issue in the format above with the `api-gap` label and the milestone.
+**Filing gaps:** use the `/api-gap` skill, which creates the issue in the format above with the `api-gap` label and the milestone.
 
 ## 12. Out of scope (recorded)
 

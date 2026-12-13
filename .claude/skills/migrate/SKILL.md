@@ -1,6 +1,6 @@
 ---
-name: db-migration
-description: Create and verify an Alembic migration after editing backend/app/models.py. Use whenever a model/column/constraint/index changes.
+name: migrate
+description: Make and test a database migration. Use after editing models.py.
 ---
 1. From `backend/`: `alembic upgrade head` to start from a clean current state.
 2. `alembic revision --autogenerate -m "<imperative description>"`; name follows existing `000N_` ordering in `backend/migrations/versions/`.
