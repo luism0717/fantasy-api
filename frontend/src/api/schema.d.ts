@@ -133,7 +133,8 @@ export interface paths {
         put?: never;
         /**
          * Join League
-         * @description Join with the invite code, creating a team (403 on a bad code, 400 if the league is full).
+         * @description Join with the invite code, creating a team (404 if the league is missing, 403 on a bad
+         *     code, 400 if the league is full).
          */
         post: operations["join_league_api_v1_leagues__league_id__join_post"];
         delete?: never;
@@ -153,7 +154,8 @@ export interface paths {
         put?: never;
         /**
          * Add To Roster
-         * @description Team owner only (403 otherwise; 400 if the player is already on the roster).
+         * @description Team owner only (403 otherwise; 404 if the team or player is missing; 400 if the player is
+         *     already on the roster).
          */
         post: operations["add_to_roster_api_v1_rosters__post"];
         delete?: never;
@@ -191,7 +193,7 @@ export interface paths {
         post?: never;
         /**
          * Remove From Roster
-         * @description Team owner only (403 otherwise).
+         * @description Team owner only (403 otherwise; 404 if the roster entry is missing).
          */
         delete: operations["remove_from_roster_api_v1_rosters__roster_id__delete"];
         options?: never;

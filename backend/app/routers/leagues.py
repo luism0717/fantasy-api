@@ -56,5 +56,6 @@ def join_league(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
-    """Join with the invite code, creating a team (403 on a bad code, 400 if the league is full)."""
+    """Join with the invite code, creating a team (404 if the league is missing, 403 on a bad
+    code, 400 if the league is full)."""
     return league_service.join_league(db, league_id, team, current_user)

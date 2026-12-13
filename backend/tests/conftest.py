@@ -124,12 +124,11 @@ def pytest_sessionfinish(session, exitstatus):
     upgrade to Schemathesis if the API gets external consumers.
     """
     declared = _declared_error_codes()
-    paths = {path for _, path, _ in declared} | set(app.openapi()["paths"])
+    paths = set(app.openapi()["paths"])
     seen = {
         o for o in OBSERVED if 400 <= o[2] < 500 and o[1] in paths and o[2] not in FRAMEWORK_CODES
     }
     problems = [f"undocumented: {m} {p} returned {c}" for m, p, c in sorted(seen - declared)]
-    config = session.config
     all_files = set(Path(__file__).parent.glob("test_*.py"))
     full_run = exitstatus == 0 and not _RUN["deselected"] and _RUN["files"] == all_files
     if full_run:
@@ -140,7 +139,7 @@ def pytest_sessionfinish(session, exitstatus):
         ]
     if problems:
         session.exitstatus = pytest.ExitCode.TESTS_FAILED
-        reporter = config.pluginmanager.get_plugin("terminalreporter")
+        reporter = session.config.pluginmanager.get_plugin("terminalreporter")
         reporter.write_sep("=", "route docs out of sync with tests")
         for line in problems:
             reporter.write_line(line)

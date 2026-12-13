@@ -25,7 +25,8 @@ flowchart LR
   independent of HTTP.
 - **Error mapping**: `main.py` registers one handler that converts `NotFoundError` (404),
   `ForbiddenError` (403), `ConflictError` (400), `StateConflictError` (409), and `UnauthorizedError` (401) into
-  `{"detail": ...}` responses.
+  `{"detail": ...}` responses. Routes declare the codes they can return with `responses_for(...)`, and
+  the test run fails if those declarations and the codes the tests see disagree.
 
 ## Data model
 
