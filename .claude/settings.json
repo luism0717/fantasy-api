@@ -5,6 +5,7 @@
       "Read(./backend/.venv/**)",
       "Read(./frontend/node_modules/**)",
       "Read(./frontend/dist/**)",
+      "Read(./frontend/src/api/schema.d.ts)",
       "Read(./**/.env)",
       "Read(./**/.env.local)"
     ]

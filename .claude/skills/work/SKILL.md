@@ -1,0 +1,29 @@
+---
+name: work
+description: Run a task end to end (plan, build, check, review). Use to start any non-trivial bug, feature, refactor or screen.
+argument-hint: "<task or issue #>"
+---
+You lead: plan, build, verify. Pick one playbook, say which in one line, and track its steps as todos. Do the work inline; spawn a subagent only for the review step or a search too big for a few greps.
+
+**Bug**
+1. Reproduce it (a failing test, or `/verify` for API/UI) and keep the output.
+2. Trace the cause with greps; name the root cause before editing.
+3. Fix it once in the shared code, then `/check`.
+4. Reply with the failing-then-passing output.
+
+**Feature** (route: `/endpoint`; screen: `/screen`; model change: `/migrate`)
+1. Read the issue and the nearest existing code. List everything the change must reach.
+2. Frontend needs an API that is missing: `/api-gap` and stop.
+3. Build in small steps, test each with the behavior test it needs.
+4. `/check`; `/verify` if it touches API, auth or a screen.
+
+**Refactor**
+1. Run `/check` first to get a green baseline.
+2. Change behavior-free steps; grep every caller; delete what becomes unused.
+3. `/check` again.
+
+**Every playbook ends**
+1. `/docs`.
+2. Run the `code-reviewer` agent on `git diff main`; fix Must fix items.
+3. Reply: what changed and why, how it was verified, what was skipped or unverified, open decisions.
+Do not commit, push or open a PR; ask first.

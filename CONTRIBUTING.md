@@ -30,6 +30,38 @@ pre-commit install
    `build` from `frontend/`; after backend schema changes also `npm run gen:api`.
 5. Open a pull request describing what changed and why.
 
+## Working with an agent
+
+Start any non-trivial task with `/work <task or issue #>`. It picks a playbook and calls the
+other skills (in `.claude/skills/`) as steps; nothing is committed until you ask.
+
+```mermaid
+flowchart TD
+    W["/work task"] --> T{Task type}
+    T --> B["Bug: reproduce first (failing test or /verify), trace root cause, fix once"]
+    T --> F["Feature: read issue and nearby code, build with /endpoint /screen /migrate"]
+    T --> R["Refactor: /check baseline, small steps, grep all callers"]
+    F -. API missing .-> G["/api-gap, then stop"]
+    B --> C["/check"]
+    F --> C
+    R --> C
+    C --> V{"Touches API, auth or a screen?"}
+    V -- yes --> VF["/verify: real app via curl and browser"]
+    V -- no --> D
+    VF --> D["/docs"]
+    D --> RV["code-reviewer agent on git diff main, fix Must fix items"]
+    RV --> S["Summary: changes, how verified, what was skipped"]
+    S --> E(["You decide: commit, push, PR"])
+```
+
+| Situation | Use |
+|---|---|
+| Bug, feature or refactor | `/work` |
+| Tiny edit | ask directly, then `/check` |
+| UI needs an API that does not exist | `/api-gap` |
+| Unsure the real app works | `/verify` |
+| CI failed | `/check` |
+
 ## Style
 
 - Formatting and linting are handled by `ruff` (config in `backend/pyproject.toml`).
