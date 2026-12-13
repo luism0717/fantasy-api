@@ -13,4 +13,5 @@ Review `git diff main` (and untracked files) for this FastAPI/SQLAlchemy project
 5. Data: model change without migration; unsafe NOT NULL/constraint changes.
 6. Tests: new behavior and error paths covered.
 7. Lint/types: would `ruff check` and `ruff format --check` pass? From `backend/`, run `mypy app`; any error is blocking.
+8. Frontend (`frontend/`, per CLAUDE.md): game logic in the browser; hand-written API types or edits to `src/api/schema.d.ts`; fetches bypassing `src/api/client.ts`; a workaround for a missing endpoint instead of an `api-gap` issue; component libraries beyond the design doc; missing loading/error states or tests. From `frontend/`, `npm run lint`, `typecheck` and `test` must pass.
 Do not edit files. End with "No blocking issues" if clean.
