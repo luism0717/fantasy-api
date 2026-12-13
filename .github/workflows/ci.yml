@@ -3,9 +3,9 @@ name: CI
 on:
   push:
     branches: [main]
-    paths: ["backend/**", ".github/workflows/**"]
+    paths: ["backend/**", ".github/workflows/**", "docker-compose.yml", ".pre-commit-config.yaml"]
   pull_request:
-    paths: ["backend/**", ".github/workflows/**"]
+    paths: ["backend/**", ".github/workflows/**", "docker-compose.yml", ".pre-commit-config.yaml"]
 
 defaults:
   run:
