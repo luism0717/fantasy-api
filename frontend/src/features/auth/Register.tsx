@@ -16,8 +16,8 @@ export default function Register() {
   const navigate = useNavigate();
   const register = useMutation({
     mutationFn: async (body: Registration) => {
-      const { error } = await api.POST("/api/v1/auth/register", { body });
-      if (error) throw error;
+      const { error, response } = await api.POST("/api/v1/auth/register", { body });
+      if (!response.ok) throw error;
     },
     onSuccess: (_, { username, password }) =>
       login.mutate({ username, password }, { onError: () => navigate(`/login?${params}`) }),

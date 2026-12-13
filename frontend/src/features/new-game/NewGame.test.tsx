@@ -86,7 +86,7 @@ describe("new game", () => {
     const router = renderNewGame();
     await start("4");
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Input should be greater than or equal to 4",
+      "num_teams: Input should be greater than or equal to 4",
     );
     expect(router.state.location.pathname).toBe("/games/new");
   });
@@ -100,5 +100,12 @@ describe("new game", () => {
     renderNewGame();
     await start("8");
     expect(await screen.findByRole("alert")).toHaveTextContent("No data for this season");
+  });
+
+  it("shows a generic error when the server fails with an empty body", async () => {
+    server.use(http.post("*/api/v1/games", () => new HttpResponse(null, { status: 502 })));
+    renderNewGame();
+    await start("8");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong");
   });
 });

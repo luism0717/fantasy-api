@@ -11,12 +11,12 @@ export function useLogin() {
 
   return useMutation({
     mutationFn: async (credentials: { username: string; password: string }) => {
-      const { data, error } = await api.POST("/api/v1/auth/login", {
+      const { data, error, response } = await api.POST("/api/v1/auth/login", {
         body: { ...credentials, scope: "" },
         bodySerializer: ({ username, password }) => new URLSearchParams({ username, password }),
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
       });
-      if (error) throw error;
+      if (!response.ok || data === undefined) throw error;
       return data;
     },
     onSuccess: (data) => {

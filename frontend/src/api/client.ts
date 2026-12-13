@@ -32,7 +32,14 @@ api.use(auth);
 export function errorMessage(error: unknown): string {
   const detail = (error as { detail?: unknown } | undefined)?.detail;
   if (typeof detail === "string") return detail;
-  // FastAPI validation errors (422) send a list of {msg} objects.
-  const msg = Array.isArray(detail) ? (detail[0] as { msg?: unknown } | undefined)?.msg : undefined;
-  return typeof msg === "string" ? msg : "Something went wrong. Please try again.";
+  if (Array.isArray(detail) && detail.length > 0) {
+    // FastAPI validation errors (422): a list of {loc, msg}; name the field.
+    return detail
+      .map((d: { loc?: unknown[]; msg?: string }) => {
+        const field = d.loc?.at(-1);
+        return typeof field === "string" ? `${field}: ${d.msg}` : d.msg;
+      })
+      .join("; ");
+  }
+  return "Something went wrong. Please try again.";
 }
