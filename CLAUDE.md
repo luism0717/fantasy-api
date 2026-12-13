@@ -39,4 +39,4 @@ Design: `docs/design/fantasy-all-time.md` (once it exists). Roadmap: GitHub issu
 
 ## Token hygiene
 - `git diff --stat` before a full diff; read file ranges, not whole files; `pytest -q` and show only failures.
-- Never read `backend/data/**`, `backend/.venv/**`, `frontend/node_modules/**`, `frontend/dist/**`, `.env`, or `frontend/src/api/schema.d.ts` (generated; grep it for a path or type instead).
+- Reads of `backend/data`, `.venv`, `node_modules`, `dist`, `.env` and `schema.d.ts` are denied in `.claude/settings.json`; grep `schema.d.ts` for a path or type instead.

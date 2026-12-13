@@ -1,6 +1,6 @@
 ---
 name: sync-docs
-description: Audit and update the markdown docs (README, docs/*, CONTRIBUTING) so they match the code. Use after any feature, refactor, route, model, migration, config or tooling change, and before shipping.
+description: Update README, docs/* and CONTRIBUTING to match the code. Use after any code, config or tooling change, and before shipping.
 ---
 1. Get the change set: `git diff main --stat` plus `git status --short`.
 2. Map changes to docs using the table below. Read only the affected docs.
