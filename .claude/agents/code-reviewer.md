@@ -1,6 +1,6 @@
 ---
 name: code-reviewer
-description: Read-only reviewer for this repo's diffs. Use proactively after non-trivial code changes, or from /ship. Checks correctness, minimality, layering, security, tests and lint.
+description: Read-only reviewer for this repo's diffs. Use proactively after non-trivial code changes. Checks correctness, minimality, layering, security, tests and lint.
 tools: Bash, Read, Grep, Glob
 model: sonnet
 ---

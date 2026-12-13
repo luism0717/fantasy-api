@@ -1,6 +1,6 @@
 ---
 name: sync-docs
-description: Update README, docs/* and CONTRIBUTING to match the code. Use after any code, config or tooling change, and before shipping.
+description: Update README, docs/* and CONTRIBUTING to match the code. Use after any code, config or tooling change, and before a PR.
 ---
 1. Get the change set: `git diff main --stat` plus `git status --short`.
 2. Map changes to docs using the table below. Read only the affected docs.
