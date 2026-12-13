@@ -323,6 +323,42 @@ def test_create_game_uses_slots_1_to_n_and_ai_picks_until_human_turn(client):
         assert (body["picks"][0]["gsis_id"], body["picks"][0]["slot"]) == ("RB11", "RB1")
 
 
+def test_pick_history_lists_all_picks_in_order_for_owner_only(client):
+    headers = _headers(client)
+    other = _headers(client, "otto")
+    with TestingSessionLocal() as db:
+        _seed(db, [2001, 2003, 2004])
+    created = _create(client, headers, 4).json()
+    url = f"/api/v1/games/{created['game_id']}/picks"
+    made = client.post(
+        url, json={"gsis_id": _best_for(client, headers, created["game_id"])}, headers=headers
+    )
+    response = client.get(url, headers=headers)
+    assert response.status_code == 200
+    picks = response.json()
+    assert [p["pick_no"] for p in picks] == list(range(1, len(picks) + 1))
+    assert len(picks) == len(created["picks"]) + len(made.json()["picks"])
+    assert picks[0].keys() == {
+        "pick_no",
+        "round",
+        "team_id",
+        "season",
+        "gsis_id",
+        "slot",
+        "name",
+        "position",
+    }
+    with TestingSessionLocal() as db:
+        name, position = db.execute(
+            select(models.NflPlayer.name, models.NflPlayer.position).where(
+                models.NflPlayer.gsis_id == picks[0]["gsis_id"]
+            )
+        ).one()
+    assert (picks[0]["name"], picks[0]["position"]) == (name, position)
+    assert client.get(url, headers=other).status_code == 404
+    assert client.get(url).status_code == 401
+
+
 def test_human_pick_validation(client):
     headers = _headers(client)
     with TestingSessionLocal() as db:

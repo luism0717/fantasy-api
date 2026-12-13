@@ -51,6 +51,15 @@ def make_pick(
     return draft_service.submit_pick(db, game_id, current_user, body.gsis_id)
 
 
+@router.get("/{game_id}/picks", response_model=list[schemas.PickDetail])
+def get_picks(
+    game_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    return draft_service.pick_history(db, game_id, current_user)
+
+
 @router.post("/{game_id}/reroll", response_model=schemas.RerollResponse)
 def reroll(
     game_id: int,

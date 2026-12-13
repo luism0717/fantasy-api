@@ -173,6 +173,11 @@ class PickResponse(BaseModel):
     slot: str
 
 
+class PickDetail(PickResponse):
+    name: str
+    position: str
+
+
 class DraftResponse(BaseModel):
     game_id: int
     status: GameStatus

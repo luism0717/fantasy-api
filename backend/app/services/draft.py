@@ -189,6 +189,27 @@ def pool(
     ]
 
 
+def pick_history(db: Session, game_id: int, user: models.User) -> list[dict[str, Any]]:
+    """Every pick made so far, in pick order, with the player's name and position."""
+    game = get_game(db, game_id, user)
+    rows = db.execute(
+        select(
+            models.DraftPick.pick_no,
+            models.DraftPick.round,
+            models.DraftPick.team_id,
+            models.DraftPick.season,
+            models.DraftPick.gsis_id,
+            models.DraftPick.slot,
+            models.NflPlayer.name,
+            models.NflPlayer.position,
+        )
+        .join(models.NflPlayer, models.NflPlayer.gsis_id == models.DraftPick.gsis_id)
+        .where(models.DraftPick.game_id == game.id)
+        .order_by(models.DraftPick.pick_no)
+    )
+    return [dict(r._mapping) for r in rows]
+
+
 def _slot_for(db: Session, team_id: int, position: str) -> str | None:
     """First open slot that accepts the position; fixed slots come before FLEX."""
     open_ = open_slots(db, team_id)

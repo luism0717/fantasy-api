@@ -47,6 +47,7 @@ Architecture for the web client of Fantasy All-Time Draft. The backend is featur
 |-----|----------|
 | `['game', gameId]` | `GET /games/{id}` |
 | `['game', gameId, 'pool', { position, limit, offset }]` | `GET /games/{id}/pool` |
+| `['game', gameId, 'picks']` | `GET /games/{id}/picks` |
 | `['game', gameId, 'team', teamId]` | `GET /games/{id}/teams/{team_id}` |
 | `['game', gameId, 'results']` | `GET /games/{id}/results` |
 
@@ -218,7 +219,7 @@ Anything the frontend needs from the API that does not exist is an issue, never 
 - **Frontend PRs** that depend on a gap link its issue. A workaround in code carries a one-line comment naming the issue, and is removed when the gap closes.
 - The change itself follows the backend rules in `CLAUDE.md` (router, service, test, migration if the schema changes).
 
-**Gaps already known** (filed; #48, pick history for the draft board, is a fifth):
+**Gaps already known** (filed; #48, pick history for the draft board, is a fifth and is resolved: `GET /games/{id}/picks` returns every pick in `pick_no` order with `pick_no`, `round`, `team_id`, `season`, `gsis_id`, `name`, `position` and `slot`, owner-only, any status, unpaginated):
 1. **List my games (#47).** There is no `GET /games`, so the app cannot offer "resume a game" once the URL is lost. Workaround: remember the last game id in `localStorage` and bookmark the URL.
 2. **Current round's season in game state (#51).** `GET /games/{id}` returns `current_pick` (round, pick number, team) but not the season being drafted, which is known only from `POST /reroll` or from the first row of `GET /pool`. After a refresh the draft screen reads the season from the pool; an empty pool (position filter with no players) would show no season. Proposed: add `season` to `current_pick`.
 3. **Typed `status` values (#53).** Done: `schemas.py` uses a `GameStatus` `Literal`, so the OpenAPI types list the four states.

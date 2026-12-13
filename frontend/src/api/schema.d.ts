@@ -235,7 +235,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Get Picks */
+        get: operations["get_picks_api_v1_games__game_id__picks_get"];
         put?: never;
         /** Make Pick */
         post: operations["make_pick_api_v1_games__game_id__picks_post"];
@@ -503,6 +504,25 @@ export interface components {
         PickCreate: {
             /** Gsis Id */
             gsis_id: string;
+        };
+        /** PickDetail */
+        PickDetail: {
+            /** Pick No */
+            pick_no: number;
+            /** Round */
+            round: number;
+            /** Team Id */
+            team_id: number;
+            /** Season */
+            season: number;
+            /** Gsis Id */
+            gsis_id: string;
+            /** Slot */
+            slot: string;
+            /** Name */
+            name: string;
+            /** Position */
+            position: string;
         };
         /** PickResponse */
         PickResponse: {
@@ -1245,6 +1265,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TeamRoster"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_picks_api_v1_games__game_id__picks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PickDetail"][];
                 };
             };
             /** @description Validation Error */
