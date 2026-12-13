@@ -31,6 +31,7 @@ Design: `docs/design/fantasy-all-time.md` (once it exists). Roadmap: GitHub issu
 - MSW-mocked tests can't catch frontend/API contract bugs (e.g. form-encoded vs JSON bodies). Run `/verify` for auth/API changes, or say they are unverified.
 
 ## Checks & docs
+- Start non-trivial tasks with `/work` (bug, feature or refactor playbook; it sequences the skills below and the `code-reviewer` agent).
 - Run `/check` before saying "done" (it runs the changed half: backend from `backend/`, frontend from `frontend/`; CI runs ruff, mypy, alembic, pytest, and the frontend.yml steps).
 - After any change, run `/docs` (it holds the change-to-doc map).
 
