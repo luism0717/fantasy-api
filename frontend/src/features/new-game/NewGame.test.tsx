@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -57,9 +57,8 @@ describe("new game", () => {
     );
     const router = renderNewGame();
     await start("6");
-    await screen.findByText("Not found");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/games/7"));
     expect(body).toEqual({ num_teams: 6 });
-    expect(router.state.location.pathname).toBe("/games/7");
   });
 
   it("shows the validation error for a bad count", async () => {

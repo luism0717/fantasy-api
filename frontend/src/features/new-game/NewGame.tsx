@@ -14,15 +14,14 @@ export default function NewGame() {
   return (
     <main className="mx-auto mt-24 max-w-sm space-y-4 p-4">
       <h1 className="text-2xl font-semibold">New game</h1>
-      <form onSubmit={onSubmit} noValidate className="space-y-3">
+      <form onSubmit={onSubmit} className="space-y-3">
         <label className="block text-sm">
-          Number of teams (4-12)
+          Number of teams
           <input
             name="num_teams"
             type="number"
             defaultValue={8}
-            min={4}
-            max={12}
+            required
             className="mt-1 w-full rounded border px-2 py-1"
           />
         </label>
