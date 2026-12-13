@@ -9,7 +9,8 @@ from sqlalchemy.orm import Session
 
 from app import models
 from app.pagination import Pagination
-from app.services.errors import ConflictError, NotFoundError, StateConflictError
+from app.services import games
+from app.services.errors import ConflictError, StateConflictError
 
 ROUNDS = 9
 MAX_REROLLS = 2
@@ -43,16 +44,6 @@ def snake_pick(pick_no: int, num_teams: int) -> tuple[int, int]:
 def open_slots(db: Session, team_id: int) -> set[str]:
     filled = db.scalars(select(models.DraftPick.slot).where(models.DraftPick.team_id == team_id))
     return SLOT_POSITIONS.keys() - set(filled)
-
-
-def get_game(db: Session, game_id: int, user: models.User, lock: bool = False) -> models.Game:
-    query = select(models.Game).where(models.Game.id == game_id, models.Game.user_id == user.id)
-    if lock:  # populate_existing: refresh a row already in the session after waiting on the lock
-        query = query.with_for_update().execution_options(populate_existing=True)
-    game = db.scalars(query).first()
-    if game is None:
-        raise NotFoundError("Game not found")
-    return game
 
 
 def current_pick(db: Session, game: models.Game) -> CurrentPick:
@@ -152,7 +143,7 @@ def current_season(db: Session, game: models.Game, pick: CurrentPick) -> int:
 
 def reroll(db: Session, game_id: int, user: models.User) -> tuple[int, int]:
     """Swap the season for the human's current pick. Returns (season, rerolls_used)."""
-    game = get_game(db, game_id, user, lock=True)
+    game = games.get_game(db, game_id, user, lock=True)
     pick = current_pick(db, game)
     if not pick.team.is_human:
         raise StateConflictError("Not your turn")
@@ -171,7 +162,7 @@ def reroll(db: Session, game_id: int, user: models.User) -> tuple[int, int]:
 def pool(
     db: Session, game_id: int, user: models.User, position: str | None, page: Pagination
 ) -> list[dict[str, Any]]:
-    game = get_game(db, game_id, user)
+    game = games.get_game(db, game_id, user)
     season = current_season(db, game, current_pick(db, game))
     db.commit()  # persist the round's spin if it was just created
     query = _available(game.id, season).subquery()
@@ -191,7 +182,7 @@ def pool(
 
 def pick_history(db: Session, game_id: int, user: models.User) -> list[dict[str, Any]]:
     """Every pick made so far, in pick order, with the player's name and position."""
-    game = get_game(db, game_id, user)
+    game = games.get_game(db, game_id, user)
     rows = db.execute(
         select(
             models.DraftPick.pick_no,
@@ -292,7 +283,7 @@ def create_game(db: Session, user: models.User, num_teams: int) -> dict[str, Any
 
 def submit_pick(db: Session, game_id: int, user: models.User, gsis_id: str) -> dict[str, Any]:
     """Record the human's pick, then resolve AI picks up to the next human turn."""
-    game = get_game(db, game_id, user, lock=True)
+    game = games.get_game(db, game_id, user, lock=True)
     pick = current_pick(db, game)
     if not pick.team.is_human:
         raise StateConflictError("Not your turn")
