@@ -158,6 +158,15 @@ class GameCreate(BaseModel):
     num_teams: int = Field(ge=4, le=12)
 
 
+class GameSummary(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    status: GameStatus
+    num_teams: int
+    created_at: datetime
+
+
 class PickCreate(BaseModel):
     gsis_id: str
 
