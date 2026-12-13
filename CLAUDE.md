@@ -13,6 +13,11 @@ Design: `docs/design/fantasy-all-time.md` (once it exists). Roadmap: GitHub issu
 
 ## Code standards
 - Minimal code: smallest change that solves the task. No speculative abstractions, unused params, dead code, or comments restating the code.
+- Scope first: list every place a change must reach (callers, tests, fixtures, config, exports) before writing. Bug fix: grep every caller, fix the root cause once in the shared code.
+- Reuse in order: existing code, then stdlib/platform, then an installed dependency. Never add a dependency for a few lines.
+- Moved or merged code keeps its validation and error handling. Never cut: validation at trust boundaries, data-loss handling, security, accessibility.
+- Deliberate shortcut: comment `shortcut: <limit>, <when to upgrade>`.
+- End replies with what was skipped or not checked, plus any risk.
 - Layering: routers are thin (parse, call service, shape response); logic + queries live in `backend/app/services/`; services raise `ServiceError` subclasses, never `HTTPException`. New routes go under the `/api/v1` router in `backend/app/main.py`.
 - Schema change in `backend/app/models.py` => Alembic migration (autogenerate, then review by hand).
 - Every behavior change needs a test in `backend/tests/`.
