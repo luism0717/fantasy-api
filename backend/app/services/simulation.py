@@ -40,7 +40,7 @@ def weekly_scores(db: Session, game_id: int) -> dict[int, dict[int, float]]:
 def _schedule(team_ids: list[int], seed: int) -> list[list[tuple[int, int]]]:
     """Circle-method round-robin: one list of pairs per round; odd N gets a bye per round."""
     order: list[int | None] = list(team_ids)
-    random.Random(f"{seed}:schedule").shuffle(order)
+    random.Random(f"{seed}:schedule").shuffle(order)  # noqa: S311  seeded so a game replays the same
     if len(order) % 2:
         order.append(None)
     n = len(order)

@@ -31,7 +31,7 @@ def fetch(url):
     """
     for attempt in range(1, MAX_ATTEMPTS + 1):
         try:
-            with urllib.request.urlopen(url, timeout=60) as response:
+            with urllib.request.urlopen(url, timeout=60) as response:  # noqa: S310  url is built from the https BASE_URL
                 return response.read()
         except urllib.error.HTTPError as error:
             # 429 means "slow down"; 5xx are server-side. Anything else is permanent.

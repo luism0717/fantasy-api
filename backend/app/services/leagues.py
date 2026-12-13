@@ -1,4 +1,4 @@
-import random
+import secrets
 import string
 
 from sqlalchemy.orm import Session
@@ -15,7 +15,9 @@ def create_league(
         name=data.name,
         sport=data.sport,
         max_teams=data.max_teams,
-        invite_code="".join(random.choices(string.ascii_uppercase + string.digits, k=6)),
+        invite_code="".join(
+            secrets.choice(string.ascii_uppercase + string.digits) for _ in range(6)
+        ),
         commissioner_id=commissioner.id,
     )
     db.add(league)

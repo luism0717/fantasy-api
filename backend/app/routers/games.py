@@ -19,6 +19,9 @@ def create_game(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
+    """Create a solo game. `num_teams` is 4-12. Teams take `draft_slot` 1..N with the human in a
+    random slot; AI teams pick until the human's turn. Saved in one transaction, so a failure
+    leaves no game behind."""
     return draft_service.create_game(db, current_user, body.num_teams)
 
 
@@ -28,6 +31,8 @@ def get_game(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
+    """Game state (404 if not your game). While drafting, `current_pick.season` is the season being
+    drafted (the human's rerolled one on their pick); otherwise `current_pick` is null."""
     return simulation_service.game_state(db, game_id, current_user)
 
 
@@ -38,6 +43,8 @@ def get_team(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
+    """A team's roster (404 if not your game or the team is not in it): each player's slot, season
+    and fantasy points for weeks 1-17 (0.0 on a bye)."""
     return simulation_service.team_roster(db, game_id, team_id, current_user)
 
 
@@ -48,6 +55,9 @@ def make_pick(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
+    """Draft a player-season from the current pick's season into the first open slot that fits
+    (400 if unavailable or no open slot, 409 if not drafting or not your turn). AI teams then pick
+    up to the next human turn; after the last pick `status` becomes `regular_season`."""
     return draft_service.submit_pick(db, game_id, current_user, body.gsis_id)
 
 
@@ -57,6 +67,8 @@ def get_picks(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
+    """Pick history for the draft board, in pick order, at any game status (404 if not your game).
+    Not paginated: at most 108 picks."""
     return draft_service.pick_history(db, game_id, current_user)
 
 
@@ -66,6 +78,8 @@ def reroll(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
+    """Reroll the season for the human's current pick (409 if not drafting, not your turn, or 2
+    rerolls already used)."""
     season, rerolls_used = draft_service.reroll(db, game_id, current_user)
     return {"season": season, "rerolls_used": rerolls_used}
 
@@ -78,6 +92,8 @@ def get_pool(
     current_user: models.User = Depends(get_current_user),
     page: Pagination = Depends(pagination_params),
 ):
+    """Draftable players for the current pick's season, best season points first (404 if not your
+    game, 409 if not drafting). Creates and stores the round's season spin on first access."""
     return draft_service.pool(db, game_id, current_user, position, page)
 
 
@@ -87,6 +103,8 @@ def simulate(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
+    """Play the regular season, then the playoff and consolation brackets, in one transaction (409
+    unless the game is in `regular_season`, so also on a second call)."""
     game, champion, trophy = simulation_service.simulate(db, game_id, current_user)
     return {"status": game.status, "champion_team_id": champion, "trophy_team_id": trophy}
 
@@ -97,4 +115,6 @@ def results(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
+    """Final results of a completed game (404 if not your game, 409 if not `complete`): standings in
+    seed order, every matchup, and the human team's week-by-week scores."""
     return simulation_service.results(db, game_id, current_user)

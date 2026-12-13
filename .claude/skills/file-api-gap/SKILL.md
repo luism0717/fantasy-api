@@ -1,5 +1,5 @@
 ---
-name: api-gap
+name: file-api-gap
 description: File an issue when the frontend needs an API that does not exist.
 argument-hint: "<screen> <what is missing>"
 ---

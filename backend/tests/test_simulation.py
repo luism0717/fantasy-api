@@ -232,9 +232,12 @@ def test_results_and_tie_counts_half_win() -> None:
         assert a.ties == b.ties > 0
         assert a.wins + a.ties == b.wins + b.ties == 14
         assert a.losses == b.losses == 0
-        assert c.ties == 0 and c.wins > 0 and c.losses > 0
+        assert c.ties == 0
+        assert c.wins > 0
+        assert c.losses > 0
         assert (d.wins, d.ties, d.losses) == (0, 0, 14)
-        assert a.points_for == 140.0 and d.points_for == 14.0
+        assert a.points_for == 140.0
+        assert d.points_for == 14.0
         assert standings_order([d, c, b, a]) == [a.id, b.id, c.id, d.id]
 
 
@@ -245,7 +248,8 @@ def test_odd_league_bye_adds_no_points() -> None:
 
         games = [t.wins + t.losses + t.ties for t in teams]
         assert sum(games) == 14 * 4
-        assert all(g <= 14 for g in games) and min(games) < 14
+        assert all(g <= 14 for g in games)
+        assert min(games) < 14
         for t, g, pts in zip(teams, games, [9.0, 8.0, 7.0, 6.0, 5.0], strict=False):
             assert t.points_for == pts * g
         assert standings_order(teams) == [t.id for t in teams]
@@ -448,8 +452,10 @@ def test_upsets_reseed_next_round() -> None:
     # playoff: 6 beats 3. consolation: 12 beats 9 and 11 beats 10, so 9 and 10 (the losers) advance.
     games, champion, _, _ = _play(12, {(6, 15): 999.0, (12, 15): 999.0, (11, 15): 999.0})
     wk16 = [g for g in games if g[0] == 16]
-    assert (16, "playoff", 1, 6) in wk16 and (16, "playoff", 2, 4) in wk16
-    assert (16, "consolation", 7, 10) in wk16 and (16, "consolation", 8, 9) in wk16
+    assert (16, "playoff", 1, 6) in wk16
+    assert (16, "playoff", 2, 4) in wk16
+    assert (16, "consolation", 7, 10) in wk16
+    assert (16, "consolation", 8, 9) in wk16
     assert champion == 1
 
 

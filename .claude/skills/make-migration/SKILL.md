@@ -1,5 +1,5 @@
 ---
-name: migrate
+name: make-migration
 description: Make and test a database migration. Use after editing models.py.
 ---
 1. From `backend/`: `alembic upgrade head` to start from a clean current state.

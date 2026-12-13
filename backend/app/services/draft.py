@@ -96,7 +96,7 @@ def _can_fill(db: Session, game_id: int, season: int, need: Counter[str]) -> boo
     """Each position needs at least as many undrafted players as teams that can still use it."""
     pool = _available(game_id, season).subquery()
     rows = db.execute(select(pool.c.position, func.count()).group_by(pool.c.position))
-    have: dict[str, int] = {pos: n for pos, n in rows.tuples()}
+    have: dict[str, int] = {pos: n for pos, n in rows.tuples()}  # noqa: C416  dict(rows) treats the Result as a mapping
     return all(have.get(pos, 0) >= n for pos, n in need.items())
 
 
@@ -105,7 +105,7 @@ def _spin(
 ) -> int:
     """First season, in a shuffle seeded by (seed, round, reroll_no), that can fill the teams."""
     seasons = sorted(set(db.scalars(select(models.PlayerWeek.season).distinct())) - exclude)
-    random.Random(f"{game.seed}:{rnd}:{reroll_no}").shuffle(seasons)
+    random.Random(f"{game.seed}:{rnd}:{reroll_no}").shuffle(seasons)  # noqa: S311  seeded so a game replays the same
     need: Counter[str] = Counter()
     for team_id in team_ids:
         need.update({p for s in open_slots(db, team_id) for p in SLOT_POSITIONS[s]})
@@ -255,7 +255,7 @@ def _advance_ai(db: Session, game: models.Game) -> list[models.DraftPick]:
         if best is None:
             raise StateConflictError("No player can fill the open slots")
         slot = _slot_for(db, pick.team.id, best.position)
-        assert slot is not None
+        assert slot is not None  # noqa: S101  best.position came from the open slots' positions
         made.append(_record(db, game, pick, season, best.gsis_id, slot))
     return made
 
@@ -276,7 +276,7 @@ def _result(db: Session, game: models.Game, made: list[models.DraftPick]) -> dic
 def create_game(db: Session, user: models.User, num_teams: int) -> dict[str, Any]:
     """Create a solo game with a random human slot (1..N); AI teams pick until the human's turn."""
     seed = random.getrandbits(62)
-    human_slot = random.Random(seed).randint(1, num_teams)
+    human_slot = random.Random(seed).randint(1, num_teams)  # noqa: S311  game RNG, not security
     game = models.Game(user_id=user.id, num_teams=num_teams, seed=seed)
     db.add(game)
     db.flush()

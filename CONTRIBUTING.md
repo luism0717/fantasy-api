@@ -32,35 +32,31 @@ pre-commit install
 
 ## Working with an agent
 
-Start any non-trivial task with `/work <task or issue #>`. It picks a playbook and calls the
+Start any non-trivial task with `/dev-mode <task or issue #>`. It picks a playbook and calls the
 other skills (in `.claude/skills/`) as steps; nothing is committed until you ask.
 
 ```mermaid
 flowchart TD
-    W["/work task"] --> T{Task type}
-    T --> B["Bug: reproduce first (failing test or /verify), trace root cause, fix once"]
-    T --> F["Feature: read issue and nearby code, build with /endpoint /screen /migrate"]
-    T --> R["Refactor: /check baseline, small steps, grep all callers"]
-    F -. API missing .-> G["/api-gap, then stop"]
-    B --> C["/check"]
+    W["/dev-mode task"] --> T{Task type}
+    T --> B["Bug: reproduce first (failing test or /verify-running-app), prove the cause with runtime evidence, fix once"]
+    T --> F["Feature: read issue and nearby code, build with /add-endpoint /add-screen /make-migration"]
+    T --> R["Refactor: pin behavior (/run-ci-checks plus a test if thin), small steps, migrate all callers"]
+    F -. API missing .-> G["/file-api-gap, then stop"]
+    B --> C["/run-ci-checks"]
     F --> C
     R --> C
     C --> V{"Touches API, auth or a screen?"}
-    V -- yes --> VF["/verify: real app via curl and browser"]
-    V -- no --> D
-    VF --> D["/docs"]
+    V -- yes --> VF["/verify-running-app: real app via curl and browser"]
+    V -- no --> DS
+    VF --> DS["/deslop: strip filler from the diff"]
+    DS --> D["/update-docs"]
     D --> RV["code-reviewer agent on git diff main, fix Must fix items"]
-    RV --> S["Summary: changes, how verified, what was skipped"]
+    RV --> C2["/run-ci-checks again, last"]
+    C2 --> S["Summary: changes, how verified, what was skipped"]
     S --> E(["You decide: commit, push, PR"])
 ```
 
-| Situation | Use |
-|---|---|
-| Bug, feature or refactor | `/work` |
-| Tiny edit | ask directly, then `/check` |
-| UI needs an API that does not exist | `/api-gap` |
-| Unsure the real app works | `/verify` |
-| CI failed | `/check` |
+Unsure which skill fits? `/dev-help <question>` answers and drafts the prompt without starting work.
 
 ## Style
 

@@ -29,14 +29,14 @@ def setup_database():
     Base.metadata.drop_all(bind=engine)
 
 
-@pytest.fixture()
+@pytest.fixture
 def client():
     app.dependency_overrides[get_db] = override_get_db
     yield TestClient(app)
     app.dependency_overrides.clear()
 
 
-@pytest.fixture()
+@pytest.fixture
 def admin_headers(client):
     """Auth headers for a freshly registered admin user."""
     client.post(
