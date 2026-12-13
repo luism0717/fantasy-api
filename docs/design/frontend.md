@@ -203,7 +203,7 @@ Mutations show their error in an inline `ErrorMessage` beside the button that tr
 | Typecheck | `tsc --noEmit` with `strict` |
 | Build | `vite build` |
 
-**CI:** a `frontend` job in its own workflow file, `.github/workflows/frontend.yml`, runs `npm ci`, lint, format check, typecheck, Vitest, build and the generated-types check (section 4). It has no path filters, so required checks always report on docs-only PRs. The Playwright test runs as a separate job against the compose stack, on pushes to `main` and on PRs that touch `frontend/**` or `backend/**`. Backend CI is unfiltered too.
+**CI:** a `frontend` job in its own workflow file, `.github/workflows/frontend.yml`, runs `npm ci`, lint, format check, typecheck, Vitest, build and the generated-types check (section 4). It has no path filters, so required checks always report on docs-only PRs. The Playwright test runs as a separate job against the compose stack, as the `e2e` job in `frontend.yml`. It has no path filters either (a filter would need its own workflow file); add one if CI minutes become a problem. So far it covers register, log in and the auth guard; the rest of the flow above is added as screens land. Backend CI is unfiltered too.
 
 **Local dev with `docker compose`:** the frontend runs as a `web` service (`node:24`, `npm run dev`, source bind-mounted) on port 5173. The Vite dev server **proxies** `/api` to `http://api:8000`, so the browser makes same-origin requests and the API base URL is the relative `/api/v1`. The proxy is dev-only; the production build does not exist (not deployed).
 
