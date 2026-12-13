@@ -13,7 +13,7 @@ Design: `docs/design/fantasy-all-time.md` (once it exists). Roadmap: GitHub issu
 
 ## Code standards
 - Minimal code: smallest change that solves the task. No speculative abstractions, unused params, dead code, or comments restating the code.
-- Scope first: list every place a change must reach (callers, tests, fixtures, config, exports) before writing. Fix root causes once in shared code: a guard, retry or swallowed error is a fix only if the state it handles is legitimate. Bug and refactor steps live in `/fantasy-mode`.
+- Scope first: list every place a change must reach (callers, tests, fixtures, config, exports) before writing. Fix root causes once in shared code: a guard, retry or swallowed error is a fix only if the state it handles is legitimate. Bug and refactor steps live in `/dev-mode`.
 - Reuse in order: existing code, then stdlib/platform, then an installed dependency. Never add a dependency for a few lines.
 - Moved or merged code keeps its validation and error handling. Never cut: validation at trust boundaries, data-loss handling, security, accessibility.
 - Deliberate shortcut: comment `shortcut: <limit>, <when to upgrade>`.
@@ -31,8 +31,9 @@ Design: `docs/design/fantasy-all-time.md` (once it exists). Roadmap: GitHub issu
 - MSW-mocked tests can't catch frontend/API contract bugs (e.g. form-encoded vs JSON bodies). Run `/verify-running-app` for auth/API changes, or say they are unverified.
 
 ## Checks & docs
-- Start non-trivial tasks with `/fantasy-mode`; it sequences `/run-ci-checks`, `/verify-running-app`, `/deslop`, `/update-docs` and the `code-reviewer` agent.
+- Start non-trivial tasks with `/dev-mode`; it sequences `/run-ci-checks`, `/verify-running-app`, `/deslop`, `/update-docs` and the `code-reviewer` agent.
 - Any change: `/run-ci-checks` before saying "done", `/update-docs` after.
+- Unsure which skill fits: `/dev-help <question>` (answers only, starts no work).
 
 ## Skills
 - If a skill's steps prove wrong or incomplete during a task, propose a fix to that skill at the end. If the same multi-step workflow comes up a second time, propose a new skill. Propose only; write nothing until approved.
