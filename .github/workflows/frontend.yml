@@ -3,9 +3,7 @@ name: Frontend
 on:
   push:
     branches: [main]
-    paths: [frontend/**, backend/**, .github/workflows/frontend.yml]
   pull_request:
-    paths: [frontend/**, backend/**, .github/workflows/frontend.yml]
 
 jobs:
   frontend:

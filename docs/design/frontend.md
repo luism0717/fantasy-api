@@ -201,7 +201,7 @@ Mutations show their error in an inline `ErrorMessage` beside the button that tr
 | Typecheck | `tsc --noEmit` with `strict` |
 | Build | `vite build` |
 
-**CI:** a `frontend` job in its own workflow file, `.github/workflows/frontend.yml` (path filters apply per workflow, so a separate file keeps the backend workflow unfiltered), runs `npm ci`, lint, format check, typecheck, Vitest, build and the generated-types check (section 4). Path filters (`frontend/**`, `backend/**` for the types check, `.github/workflows/**`) keep a docs-only or backend-only change from running it. The Playwright test runs as a separate job against the compose stack, on pushes to `main` and on PRs that touch `frontend/**` or `backend/**`. The existing backend job gains `backend/**` path filters at the #50 move.
+**CI:** a `frontend` job in its own workflow file, `.github/workflows/frontend.yml`, runs `npm ci`, lint, format check, typecheck, Vitest, build and the generated-types check (section 4). It has no path filters, so required checks always report on docs-only PRs. The Playwright test runs as a separate job against the compose stack, on pushes to `main` and on PRs that touch `frontend/**` or `backend/**`. Backend CI is unfiltered too.
 
 **Local dev with `docker compose`:** the frontend runs as a `web` service (`node:24`, `npm run dev`, source bind-mounted) on port 5173. The Vite dev server **proxies** `/api` to `http://api:8000`, so the browser makes same-origin requests and the API base URL is the relative `/api/v1`. The proxy is dev-only; the production build does not exist (not deployed).
 
