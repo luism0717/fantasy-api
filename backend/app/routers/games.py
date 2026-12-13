@@ -37,6 +37,16 @@ def create_game(
     return draft_service.create_game(db, current_user, body.num_teams)
 
 
+@router.get("", response_model=list[schemas.GameSummary])
+def list_games(
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+    page: Pagination = Depends(pagination_params),
+):
+    """The caller's games, newest first."""
+    return draft_service.list_games(db, current_user, page)
+
+
 @router.get("/{game_id}", response_model=schemas.GameState, responses=responses_for(NotFoundError))
 def get_game(
     game_id: int,

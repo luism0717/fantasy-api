@@ -55,6 +55,18 @@ def get_game(db: Session, game_id: int, user: models.User, lock: bool = False) -
     return game
 
 
+def list_games(db: Session, user: models.User, page: Pagination) -> list[models.Game]:
+    return list(
+        db.scalars(
+            select(models.Game)
+            .where(models.Game.user_id == user.id)
+            .order_by(models.Game.id.desc())
+            .offset(page.offset)
+            .limit(page.limit)
+        )
+    )
+
+
 def current_pick(db: Session, game: models.Game) -> CurrentPick:
     if game.status != "drafting":
         raise StateConflictError("Game is not drafting")
