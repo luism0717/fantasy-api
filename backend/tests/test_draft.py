@@ -359,6 +359,18 @@ def test_pick_history_lists_all_picks_in_order_for_owner_only(client):
     assert client.get(url).status_code == 401
 
 
+def test_pick_history_is_empty_when_the_human_picks_first(client, monkeypatch):
+    headers = _headers(client)
+    seed = next(s for s in range(100) if random.Random(s).randint(1, 4) == 1)  # human first
+    monkeypatch.setattr(draft.random, "getrandbits", lambda _: seed)
+    with TestingSessionLocal() as db:
+        _seed(db, [2001, 2003, 2004])
+    created = _create(client, headers, 4).json()
+    assert created["picks"] == []
+    response = client.get(f"/api/v1/games/{created['game_id']}/picks", headers=headers)
+    assert (response.status_code, response.json()) == (200, [])
+
+
 def test_human_pick_validation(client):
     headers = _headers(client)
     with TestingSessionLocal() as db:
