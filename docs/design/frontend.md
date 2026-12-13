@@ -118,7 +118,7 @@ The game id is in the URL, so a refresh or a bookmark keeps the game. The server
 |-------|--------|-------|
 | `/login` | Login | `?next=` return path |
 | `/register` | Register | Then logs in |
-| `/games/new` | New game | Choose `num_teams` (4-12) from a dropdown, `POST /games`, go to `/games/:gameId`, which redirects to the draft. Server errors show inline |
+| `/games/new` | New game | Choose `num_teams` (4-12) from a dropdown, `POST /games`, go to `/games/:gameId` (a placeholder until #45 adds the redirect to the draft). Server errors show inline |
 | `/games/:gameId` | Redirect | Loads game state; sends `drafting` and `regular_season` to `/draft`, `complete` to `/results` |
 | `/games/:gameId/draft` | Draft | Round and season, current pick, position filter, pool table, reroll (shows `rerolls_used` of 2), my roster by slot, pick log. When all 9 picks are in (status `regular_season`), the pool and reroll are hidden and a "Simulate season" action is shown |
 | `/games/:gameId/results` | Results | Champion and trophy, standings, playoff and consolation brackets, week-by-week for my team |

@@ -56,6 +56,7 @@ describe("new game", () => {
     const router = renderNewGame();
     await start("6");
     await waitFor(() => expect(router.state.location.pathname).toBe("/games/7"));
+    expect(await screen.findByText(/Game created/)).toBeInTheDocument();
     expect(body).toEqual({ num_teams: 6 });
   });
 

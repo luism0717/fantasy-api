@@ -12,6 +12,11 @@ export const routes = [
     children: [
       { path: "/", element: <Navigate to="/games/new" replace /> },
       { path: "/games/new", element: <NewGame /> },
+      // Placeholder until #45 adds the redirect to the draft or results screen.
+      {
+        path: "/games/:gameId",
+        element: <p className="p-4">Game created. The draft screen is coming.</p>,
+      },
       { path: "*", element: <p className="p-4">Not found</p> },
     ],
   },
