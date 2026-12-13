@@ -1,6 +1,6 @@
 # Fantasy All-Time Draft
 
-[![CI](https://github.com/luism0717/fantasy-api/actions/workflows/ci.yml/badge.svg)](https://github.com/luism0717/fantasy-api/actions/workflows/ci.yml)
+[![Backend CI](https://github.com/luism0717/fantasy-api/actions/workflows/backend-ci.yml/badge.svg)](https://github.com/luism0717/fantasy-api/actions/workflows/backend-ci.yml)
 [![codecov](https://codecov.io/gh/luism0717/fantasy-api/branch/main/graph/badge.svg)](https://codecov.io/gh/luism0717/fantasy-api)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 

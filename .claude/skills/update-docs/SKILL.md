@@ -10,6 +10,6 @@ description: Update the docs to match the code. Use after any change.
    - `docker-compose.yml`, `.github/workflows/*`, lint rules, skills or the agent flow -> `CONTRIBUTING.md`
    - features, stack, roadmap -> `README.md`
    - screens, routes or conventions that differ from the design -> `docs/design/frontend.md`; game rules -> `docs/design/fantasy-all-time.md`; data findings -> `docs/spike-*.md`
-3. Verify claims against code, don't trust the doc: env vars vs `backend/app/config.py` and `backend/.env.example`, commands vs `.github/workflows/ci.yml`, `frontend.yml` and `frontend/package.json` scripts, route docstrings vs the service's actual errors.
+3. Verify claims against code, don't trust the doc: env vars vs `backend/app/config.py` and `backend/.env.example`, commands vs `.github/workflows/backend-ci.yml`, `frontend-ci.yml` and `frontend/package.json` scripts, route docstrings vs the service's actual errors.
 4. Edit docs minimally: fix what is wrong or missing, keep existing tone/format, no rewrites. Update the README roadmap summary to match the milestones.
 5. Output: list of docs changed with one line each, plus docs checked and found current. Do not commit.

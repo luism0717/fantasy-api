@@ -11,7 +11,7 @@ Backend (ruff config in `backend/pyproject.toml`: E,F,I,UP,B; line length 100):
 3. `alembic upgrade head && alembic check` (fails if models.py drifted from migrations -> use `/make-migration`)
 4. `pytest -q` (needs the Postgres test DB from `backend/.env`/`TEST_DATABASE_URL`; if the DB is down, say so rather than skipping)
 
-Frontend (same steps as `.github/workflows/frontend.yml`; `npm ci` first if `node_modules` is missing):
+Frontend (same steps as `.github/workflows/frontend-ci.yml`; `npm ci` first if `node_modules` is missing):
 
 5. `npm run lint && npm run format:check` (fix with `npm run format`)
 6. `npm run typecheck && npm test && npm run build`

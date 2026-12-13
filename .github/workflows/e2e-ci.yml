@@ -1,4 +1,4 @@
-name: E2E
+name: E2E CI
 
 on:
   push:
@@ -8,7 +8,7 @@ on:
       - frontend/**
       - backend/**
       - docker-compose.yml
-      - .github/workflows/e2e.yml
+      - .github/workflows/e2e-ci.yml
 
 jobs:
   e2e:
