@@ -140,6 +140,44 @@ def test_reroll_changes_human_season_only_and_counts(client):
     assert _pool_season(client, headers, game_id) == first  # AI's turn: original season
 
 
+def _state_season(client, headers, game_id: int) -> int:
+    return client.get(f"/api/v1/games/{game_id}", headers=headers).json()["current_pick"]["season"]
+
+
+def test_game_state_season_matches_pool_and_reroll(client):
+    headers = _headers(client)
+    with TestingSessionLocal() as db:
+        _seed(db, [2001, 2003, 2004])
+        game_id = _game(db).id
+        assert db.scalars(select(models.DraftSpin)).first() is None  # not spun yet
+    first = _state_season(client, headers, game_id)  # state spins the round if needed
+    assert first == _pool_season(client, headers, game_id)
+    assert _state_season(client, headers, game_id) == first  # refresh is stable
+
+    rerolled = client.post(f"/api/v1/games/{game_id}/reroll", headers=headers).json()["season"]
+    assert rerolled != first
+    assert (
+        _state_season(client, headers, game_id)
+        == rerolled
+        == _pool_season(client, headers, game_id)
+    )
+
+    with TestingSessionLocal() as db:
+        game = db.get(models.Game, game_id)
+        assert game is not None
+        _pick(db, game, 1, "QB0", 1, "QB")
+    assert _state_season(client, headers, game_id) == first  # AI's turn: the shared season
+
+
+def test_game_state_has_no_current_pick_once_draft_is_over(client):
+    headers = _headers(client)
+    with TestingSessionLocal() as db:
+        _seed(db, [2001])
+        game_id = _game(db, status="regular_season").id
+    body = client.get(f"/api/v1/games/{game_id}", headers=headers).json()
+    assert body["current_pick"] is None
+
+
 def test_reroll_limit_and_turn_and_status(client):
     headers = _headers(client)
     with TestingSessionLocal() as db:

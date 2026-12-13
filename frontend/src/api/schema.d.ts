@@ -409,6 +409,8 @@ export interface components {
             pick_no: number;
             /** Team Id */
             team_id: number;
+            /** Season */
+            season: number;
         };
         /** DraftResponse */
         DraftResponse: {

@@ -596,6 +596,7 @@ def test_game_state_route_while_drafting_and_after(client) -> None:
         teams[1].is_human = True
         game.rerolls_used = 1
         db.query(models.DraftPick).delete()
+        db.add(models.DraftSpin(game_id=game.id, round=1, season=2020, reroll_no=0))
         db.commit()
         game_id, human_id, first_id = game.id, teams[1].id, teams[0].id
     body = client.get(f"/api/v1/games/{game_id}", headers=headers).json()
@@ -603,7 +604,12 @@ def test_game_state_route_while_drafting_and_after(client) -> None:
     assert body["rerolls_used"] == 1
     assert [t["draft_slot"] for t in body["teams"]] == [1, 2, 3, 4]
     assert body["teams"][1]["is_human"] is True
-    assert body["current_pick"] == {"round": 1, "pick_no": 1, "team_id": first_id}
+    assert body["current_pick"] == {
+        "round": 1,
+        "pick_no": 1,
+        "team_id": first_id,
+        "season": 2020,
+    }
     with TestingSessionLocal() as db:
         db.get(models.Game, game_id).status = "regular_season"
         db.commit()

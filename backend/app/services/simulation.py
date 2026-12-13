@@ -293,6 +293,8 @@ def game_state(db: Session, game_id: int, user: models.User) -> dict[str, Any]:
         )
     )
     pick = draft.current_pick(db, game) if game.status == "drafting" else None
+    season = draft.current_season(db, game, pick) if pick else None
+    db.commit()  # persist the round's spin if it was just created
     return {
         "game_id": game.id,
         "status": game.status,
@@ -300,7 +302,12 @@ def game_state(db: Session, game_id: int, user: models.User) -> dict[str, Any]:
         "human_team_id": next(t.id for t in teams if t.is_human),
         "teams": teams,
         "current_pick": (
-            {"round": pick.round, "pick_no": pick.pick_no, "team_id": pick.team.id}
+            {
+                "round": pick.round,
+                "pick_no": pick.pick_no,
+                "team_id": pick.team.id,
+                "season": season,
+            }
             if pick
             else None
         ),
