@@ -18,7 +18,7 @@ Design: `docs/design/fantasy-all-time.md`. Roadmap: GitHub issues/milestones.
 - Moved or merged code keeps its validation and error handling. Never cut: validation at trust boundaries, data-loss handling, security, accessibility.
 - Deliberate shortcut: comment `shortcut: <limit>, <when to upgrade>`.
 - End replies with what was skipped or not checked, plus any risk.
-- Layering: routers are thin (parse, call service, shape response); logic + queries live in `backend/app/services/`; services raise `ServiceError` subclasses, never `HTTPException`; new routes go under the `/api/v1` router in `backend/app/main.py`; config and secrets only via `backend/app/config.py`. Ruff and `backend/tests/test_layering.py` enforce these, and the failure message names the fix.
+- Layering: routers are thin (parse, call service, shape response); logic + queries live in `backend/app/services/`; services raise `ServiceError` subclasses, never `HTTPException`; new routes go under the `/api/v1` router in `backend/app/main.py`; config and secrets only via `backend/app/config.py`. Ruff and `backend/tests/test_layering.py` enforce these, and the failure message names the fix. Declare each route's error codes with `responses_for(...)` (`services/errors.py`); the suite fails if a declared 4xx is never tested or a tested 4xx is undeclared.
 - Schema change in `backend/app/models.py` => Alembic migration (`/make-migration`; CI's `alembic check` fails without one).
 - Every behavior change needs a test in `backend/tests/`. Type hints on new code (ruff `ANN` will enforce this: issue #64).
 - Say so when a request is a bad idea or doesn't earn its place. Agreement is not the default.
@@ -40,4 +40,4 @@ Design: `docs/design/fantasy-all-time.md`. Roadmap: GitHub issues/milestones.
 
 ## Token hygiene
 - `git diff --stat` before a full diff; read file ranges, not whole files; `pytest -q` and show only failures.
-- Reads of `backend/data`, `.venv`, `node_modules`, `dist`, `.env` and `schema.d.ts` are denied in `.claude/settings.json`, and that blocks `grep` on them too. To see what the API offers, grep `backend/openapi.json` (written by `npm run gen:api`) or read `backend/app/routers/`.
+- Reads of `backend/data`, `.venv`, `node_modules`, `dist`, `.env` and `schema.d.ts` are denied in `.claude/settings.json`, and that blocks `grep` on them too. To see what the API offers, grep `backend/openapi.json` (gitignored; run `npm run gen:api` first if it is missing or the backend changed) or read `backend/app/routers/`.

@@ -9,11 +9,23 @@ from app.pagination import Pagination, pagination_params
 from app.security import get_current_user
 from app.services import draft as draft_service
 from app.services import simulation as simulation_service
+from app.services.errors import (
+    ConflictError,
+    NotFoundError,
+    StateConflictError,
+    UnauthorizedError,
+    responses_for,
+)
 
-router = APIRouter(prefix="/games", tags=["Games"])
+router = APIRouter(prefix="/games", tags=["Games"], responses=responses_for(UnauthorizedError))
 
 
-@router.post("", response_model=schemas.DraftResponse, status_code=201)
+@router.post(
+    "",
+    response_model=schemas.DraftResponse,
+    status_code=201,
+    responses=responses_for(StateConflictError),
+)
 def create_game(
     body: schemas.GameCreate,
     db: Session = Depends(get_db),
@@ -25,7 +37,7 @@ def create_game(
     return draft_service.create_game(db, current_user, body.num_teams)
 
 
-@router.get("/{game_id}", response_model=schemas.GameState)
+@router.get("/{game_id}", response_model=schemas.GameState, responses=responses_for(NotFoundError))
 def get_game(
     game_id: int,
     db: Session = Depends(get_db),
@@ -36,7 +48,11 @@ def get_game(
     return simulation_service.game_state(db, game_id, current_user)
 
 
-@router.get("/{game_id}/teams/{team_id}", response_model=schemas.TeamRoster)
+@router.get(
+    "/{game_id}/teams/{team_id}",
+    response_model=schemas.TeamRoster,
+    responses=responses_for(NotFoundError),
+)
 def get_team(
     game_id: int,
     team_id: int,
@@ -48,7 +64,11 @@ def get_team(
     return simulation_service.team_roster(db, game_id, team_id, current_user)
 
 
-@router.post("/{game_id}/picks", response_model=schemas.DraftResponse)
+@router.post(
+    "/{game_id}/picks",
+    response_model=schemas.DraftResponse,
+    responses=responses_for(NotFoundError, ConflictError, StateConflictError),
+)
 def make_pick(
     game_id: int,
     body: schemas.PickCreate,
@@ -61,7 +81,11 @@ def make_pick(
     return draft_service.submit_pick(db, game_id, current_user, body.gsis_id)
 
 
-@router.get("/{game_id}/picks", response_model=list[schemas.PickDetail])
+@router.get(
+    "/{game_id}/picks",
+    response_model=list[schemas.PickDetail],
+    responses=responses_for(NotFoundError),
+)
 def get_picks(
     game_id: int,
     db: Session = Depends(get_db),
@@ -72,7 +96,11 @@ def get_picks(
     return draft_service.pick_history(db, game_id, current_user)
 
 
-@router.post("/{game_id}/reroll", response_model=schemas.RerollResponse)
+@router.post(
+    "/{game_id}/reroll",
+    response_model=schemas.RerollResponse,
+    responses=responses_for(NotFoundError, StateConflictError),
+)
 def reroll(
     game_id: int,
     db: Session = Depends(get_db),
@@ -84,7 +112,11 @@ def reroll(
     return {"season": season, "rerolls_used": rerolls_used}
 
 
-@router.get("/{game_id}/pool", response_model=list[schemas.PoolPlayer])
+@router.get(
+    "/{game_id}/pool",
+    response_model=list[schemas.PoolPlayer],
+    responses=responses_for(NotFoundError, StateConflictError),
+)
 def get_pool(
     game_id: int,
     position: Literal["QB", "RB", "WR", "TE", "K"] | None = None,
@@ -97,7 +129,11 @@ def get_pool(
     return draft_service.pool(db, game_id, current_user, position, page)
 
 
-@router.post("/{game_id}/simulate", response_model=schemas.SimulateResponse)
+@router.post(
+    "/{game_id}/simulate",
+    response_model=schemas.SimulateResponse,
+    responses=responses_for(NotFoundError, StateConflictError),
+)
 def simulate(
     game_id: int,
     db: Session = Depends(get_db),
@@ -109,7 +145,11 @@ def simulate(
     return {"status": game.status, "champion_team_id": champion, "trophy_team_id": trophy}
 
 
-@router.get("/{game_id}/results", response_model=schemas.ResultsResponse)
+@router.get(
+    "/{game_id}/results",
+    response_model=schemas.ResultsResponse,
+    responses=responses_for(NotFoundError, StateConflictError),
+)
 def results(
     game_id: int,
     db: Session = Depends(get_db),

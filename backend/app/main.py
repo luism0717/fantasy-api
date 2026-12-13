@@ -53,7 +53,7 @@ def root():
     return {"message": "Fantasy All-Time Draft is alive!"}
 
 
-@app.get("/health", tags=["Health"])
+@app.get("/health", tags=["Health"], responses={503: {"description": "Database unreachable"}})
 def health(db: Session = Depends(get_db)):
     """Liveness + readiness: returns 503 if the database is unreachable."""
     try:

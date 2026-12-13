@@ -98,3 +98,7 @@ def test_list_players_pagination(client, admin_headers):
     assert client.get("/api/v1/players/?limit=0").status_code == 422
     assert client.get("/api/v1/players/?limit=101").status_code == 422
     assert client.get("/api/v1/players/?offset=-1").status_code == 422
+
+
+def test_delete_missing_player_returns_404(client, admin_headers):
+    assert client.delete("/api/v1/players/999", headers=admin_headers).status_code == 404

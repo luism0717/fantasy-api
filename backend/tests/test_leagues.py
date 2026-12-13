@@ -1,3 +1,6 @@
+from tests.conftest import login_headers
+
+
 def test_create_league_unauthenticated(client):
     response = client.post(
         "/api/v1/leagues/", json={"name": "Test", "sport": "test", "max_teams": 8}
@@ -89,3 +92,25 @@ def test_create_league_rejects_invalid_max_teams(client, admin_headers):
             headers=admin_headers,
         )
         assert res.status_code == 422
+
+
+def test_join_missing_league_returns_404(client):
+    headers = login_headers(client, "luis")
+    response = client.post(
+        "/api/v1/leagues/999/join", json={"name": "Team", "invite_code": "ABC123"}, headers=headers
+    )
+    assert response.status_code == 404
+
+
+def test_join_full_league_returns_400(client):
+    owner = login_headers(client, "owner")
+    league = client.post(
+        "/api/v1/leagues/", json={"name": "Tiny", "sport": "test", "max_teams": 2}, headers=owner
+    ).json()
+    for name, expected in (("owner", 201), ("second", 201), ("third", 400)):
+        response = client.post(
+            f"/api/v1/leagues/{league['id']}/join",
+            json={"name": name, "invite_code": league["invite_code"]},
+            headers=login_headers(client, name),
+        )
+        assert response.status_code == expected

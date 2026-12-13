@@ -1,3 +1,6 @@
+from tests.conftest import login_headers
+
+
 def test_add_to_roster_unauthenticated(client):
     reponse = client.post("/api/v1/rosters/", json={"team_id": 1, "player_id": 1})
     assert reponse.status_code == 401
@@ -87,17 +90,8 @@ def test_get_roster(client):
     assert response.status_code == 200
 
 
-def _register_login(client, name):
-    client.post(
-        "/api/v1/auth/register",
-        json={"username": name, "email": f"{name}@test.com", "password": "test1234"},
-    )
-    login = client.post("/api/v1/auth/login", data={"username": name, "password": "test1234"})
-    return {"Authorization": f"Bearer {login.json()['access_token']}"}
-
-
 def _setup_team(client, admin_headers):
-    owner = _register_login(client, "owner")
+    owner = login_headers(client, "owner")
     player = client.post(
         "/api/v1/players/",
         json={"name": "Test", "position": "QB", "nfl_team": "Test Team"},
@@ -116,7 +110,7 @@ def _setup_team(client, admin_headers):
 
 def test_add_to_roster_not_owner(client, admin_headers):
     owner, team_id, player_id = _setup_team(client, admin_headers)
-    other = _register_login(client, "other")
+    other = login_headers(client, "other")
     response = client.post(
         "/api/v1/rosters/", json={"team_id": team_id, "player_id": player_id}, headers=other
     )
@@ -136,7 +130,7 @@ def test_remove_from_roster_not_owner(client, admin_headers):
     roster = client.post(
         "/api/v1/rosters/", json={"team_id": team_id, "player_id": player_id}, headers=owner
     )
-    other = _register_login(client, "other")
+    other = login_headers(client, "other")
     response = client.delete(f"/api/v1/rosters/{roster.json()['id']}", headers=other)
     assert response.status_code == 403
 
@@ -147,3 +141,8 @@ def test_add_nonexistent_player_to_roster(client, admin_headers):
         "/api/v1/rosters/", json={"team_id": team_id, "player_id": 999}, headers=owner
     )
     assert response.status_code == 404
+
+
+def test_remove_missing_roster_entry_returns_404(client):
+    owner = login_headers(client, "owner")
+    assert client.delete("/api/v1/rosters/999", headers=owner).status_code == 404

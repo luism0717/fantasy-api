@@ -1,3 +1,33 @@
+import re
+
+import pytest
+from fastapi.routing import APIRoute
+
+from app.main import app
+from app.security import get_current_user
+
+
+def _dependency_calls(dependant):
+    for dep in dependant.dependencies:
+        yield dep.call
+        yield from _dependency_calls(dep)
+
+
+PROTECTED_ROUTES = [
+    r
+    for r in app.routes
+    if isinstance(r, APIRoute) and get_current_user in set(_dependency_calls(r.dependant))
+]
+
+
+@pytest.mark.parametrize(
+    "route", PROTECTED_ROUTES, ids=lambda r: f"{sorted(r.methods)[0]} {r.path}"
+)
+def test_protected_route_rejects_missing_token(client, route):
+    path = re.sub(r"\{[^}]+\}", "1", route.path)
+    assert client.request(sorted(route.methods)[0], path, json={}).status_code == 401
+
+
 def test_register_user(client):
     # Resiter User
     response = client.post(
@@ -29,6 +59,19 @@ def test_register_duplicate_email(client):
         json={"username": "luis", "email": "luis@test.com", "password": "test1234"},
     )
     assert second_response.status_code == 400
+
+
+def test_register_duplicate_username(client):
+    client.post(
+        "/api/v1/auth/register",
+        json={"username": "luis", "email": "luis@test.com", "password": "test1234"},
+    )
+    response = client.post(
+        "/api/v1/auth/register",
+        json={"username": "luis", "email": "other@test.com", "password": "test1234"},
+    )
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Username already exists."
 
 
 def test_login_success(client):

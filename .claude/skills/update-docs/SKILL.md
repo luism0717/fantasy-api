@@ -4,7 +4,7 @@ description: Update the docs to match the code. Use after any change.
 ---
 1. Get the change set: `git diff main --stat` plus `git status --short`.
 2. Map changes to docs using the table below. Read only the affected docs.
-   - route behavior, auth, status codes -> the route's docstring in `backend/app/routers/` (it is the API reference; Swagger at `/docs` renders it). After a docstring or schema change run `npm run gen:api` and keep `schema.d.ts` in the change
+   - route behavior, auth, status codes -> the route's docstring and `responses_for(...)` in `backend/app/routers/` (they are the API reference; Swagger at `/docs` renders them; the test suite checks the declared codes). After a docstring or schema change run `npm run gen:api` and keep `schema.d.ts` in the change
    - models, data flow, auth, deployment -> `docs/architecture.md` (+ README mermaid if the flow changes)
    - setup, env vars, commands, scripts, Node version -> `docs/local-setup.md`, `backend/.env.example`
    - `docker-compose.yml`, `.github/workflows/*`, lint rules, skills or the agent flow -> `CONTRIBUTING.md`
