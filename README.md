@@ -86,7 +86,8 @@ Planned work is tracked in [GitHub Issues](https://github.com/luism0717/fantasy-
 grouped by [milestone](https://github.com/luism0717/fantasy-api/milestones). In short:
 
 - **Done:** `backend/pyproject.toml` + lock file, design doc, nflverse spike and ingest, fantasy scoring, random-season spin, snake draft, season and playoff simulation, solo mode with AI teams, results
-- **Planned:** React frontend, multiplayer (#14, #15), performance and testing (#29)
+- **In progress:** React frontend (scaffold, API client, login and register; see [docs/design/frontend.md](docs/design/frontend.md))
+- **Planned:** game screens, multiplayer (#14, #15), performance and testing (#29)
 
 ---
 

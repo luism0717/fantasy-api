@@ -57,6 +57,17 @@ uvicorn app.main:app --reload
 ```
 Docs are at `http://localhost:8000/docs`; `http://localhost:8000/health` checks DB connectivity.
 
+## Frontend
+Needs Node 24 (`frontend/.nvmrc`). With the API running on port 8000, from `frontend/`:
+```bash
+npm ci
+npm run dev
+```
+The app is at `http://localhost:5173`; the dev server proxies `/api` to the API (`API_URL`, default
+`http://localhost:8000`). `docker compose up --build` starts it too, as the `web` service.
+Checks CI runs: `npm run lint`, `format:check`, `typecheck`, `test`, `build`. After a backend schema
+change run `npm run gen:api` (needs `backend/.env` and `uv`) and commit `src/api/schema.d.ts`.
+
 ## Tests
 ```bash
 pytest tests/ -v

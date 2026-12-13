@@ -1,6 +1,9 @@
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
+
+GameStatus = Literal["drafting", "regular_season", "playoffs", "complete"]
 
 
 # Pydantic models
@@ -91,7 +94,7 @@ class RerollResponse(BaseModel):
 
 
 class SimulateResponse(BaseModel):
-    status: str
+    status: GameStatus
     champion_team_id: int
     trophy_team_id: int
 
@@ -172,7 +175,7 @@ class PickResponse(BaseModel):
 
 class DraftResponse(BaseModel):
     game_id: int
-    status: str
+    status: GameStatus
     human_team_id: int
     draft_slot: int
     picks: list[PickResponse]
@@ -198,7 +201,7 @@ class CurrentPick(BaseModel):
 
 class GameState(BaseModel):
     game_id: int
-    status: str
+    status: GameStatus
     rerolls_used: int
     human_team_id: int
     teams: list[GameTeamState]
