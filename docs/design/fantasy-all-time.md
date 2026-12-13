@@ -88,6 +88,7 @@ A bye in the bottom bracket is a good thing: it skips a chance to lose. Playoff 
 | GET | `/games/{id}` | State: status, teams, current pick |
 | POST | `/games/{id}/reroll` | Reroll the season for the human's current pick (max 2 per game) |
 | GET | `/games/{id}/pool` | Draftable players for the current pick's season, filterable by position |
+| GET | `/games/{id}/picks` | Every pick so far in pick order, with player name and position |
 | POST | `/games/{id}/picks` | Draft a player-season; advances through AI picks to the next human turn |
 | POST | `/games/{id}/simulate` | Play regular season, then playoffs; moves status to `complete` |
 | GET | `/games/{id}/results` | Season, playoffs and per-week breakdown |
