@@ -13,7 +13,7 @@ Design: `docs/design/fantasy-all-time.md` (once it exists). Roadmap: GitHub issu
 
 ## Code standards
 - Minimal code: smallest change that solves the task. No speculative abstractions, unused params, dead code, or comments restating the code.
-- Scope first: list every place a change must reach (callers, tests, fixtures, config, exports) before writing. Bug fix: grep every caller, fix the root cause once in the shared code.
+- Scope first: list every place a change must reach (callers, tests, fixtures, config, exports) before writing. Bug fix: reproduce with a failing test first, grep every caller, fix the root cause once in the shared code. A guard, retry or swallowed error is a fix only if the state it handles is legitimate.
 - Reuse in order: existing code, then stdlib/platform, then an installed dependency. Never add a dependency for a few lines.
 - Moved or merged code keeps its validation and error handling. Never cut: validation at trust boundaries, data-loss handling, security, accessibility.
 - Deliberate shortcut: comment `shortcut: <limit>, <when to upgrade>`.
@@ -28,7 +28,7 @@ Design: `docs/design/fantasy-all-time.md` (once it exists). Roadmap: GitHub issu
 - API types come from `npm run gen:api` into `src/api/schema.d.ts` (committed, never hand-edited). All API calls go through `src/api/client.ts`.
 - Layout: `src/features/<kebab-name>/` per screen; shared code only when 2+ features use it. `PascalCase.tsx` components, `useThing.ts` hooks, `camelCase.ts` modules (ESLint enforces), tests beside code, no barrel files.
 - The backend lacks something the UI needs: run `/file-api-gap`, don't work around it. No component libraries beyond the design doc (Tailwind + shadcn, added on demand with `npx shadcn add`).
-- MSW-mocked tests can't catch frontend/API contract bugs (e.g. form-encoded vs JSON bodies). Verify auth/API changes against the compose stack in a browser, or say they are unverified.
+- MSW-mocked tests can't catch frontend/API contract bugs (e.g. form-encoded vs JSON bodies). Run `/verify` for auth/API changes, or say they are unverified.
 
 ## Checks & docs
 - Run `/check` before saying "done" (it runs the changed half: backend from `backend/`, frontend from `frontend/`; CI runs ruff, mypy, alembic, pytest, and the frontend.yml steps).

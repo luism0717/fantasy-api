@@ -11,5 +11,4 @@ Read `docs/design/frontend.md` sections 3, 6, 7 and the existing `frontend/src/f
 4. Loading, error and empty states per section 7; mutations show the server `detail` inline and invalidate per section 3.
 5. Test beside the code (`<ScreenName>.test.tsx`, Vitest + Testing Library + MSW handlers from `frontend/src/test/`): happy path and one error path.
 6. shadcn components only on demand: `npx shadcn add <name>`.
-7. Run `/check` (frontend half), then `/sync-docs`. Mocked tests can't prove the API contract: try it against `docker compose` in a browser or report it as unverified. A fresh compose database has no nflverse data, so creating a game returns 409 until `backend/scripts/ingest_nflverse.py` has run. `docker compose up --build` needs network; without it use `up --no-build` with the local images.
-Keep it minimal: no shared components or helpers until a second feature needs them.
+7. Mocked tests can't prove the API contract: use `/verify`. A fresh compose database has no nflverse data, so creating a game returns 409 until `backend/scripts/ingest_nflverse.py` has run. `docker compose up --build` needs network; without it use `up --no-build` with the local images.

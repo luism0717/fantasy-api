@@ -9,7 +9,7 @@ Backend (ruff config in `backend/pyproject.toml`: E,F,I,UP,B; line length 100):
 1. `ruff check . --fix && ruff format .` (CI uses `ruff==0.8.6`; match its output)
 2. `mypy app` (blocking, as in CI; must report no errors)
 3. `alembic upgrade head && alembic check` (fails if models.py drifted from migrations -> use `/db-migration`)
-4. `pytest -q`, show only failures (needs the Postgres test DB from `backend/.env`/`TEST_DATABASE_URL`; if the DB is down, say so rather than skipping)
+4. `pytest -q` (needs the Postgres test DB from `backend/.env`/`TEST_DATABASE_URL`; if the DB is down, say so rather than skipping)
 
 Frontend (same steps as `.github/workflows/frontend.yml`; `npm ci` first if `node_modules` is missing):
 
