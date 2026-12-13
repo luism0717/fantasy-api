@@ -919,7 +919,7 @@ export interface operations {
                     "application/json": components["schemas"]["PlayerResponse"];
                 };
             };
-            /** @description The resource does not exist, or is not the caller's. */
+            /** @description The resource does not exist. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -971,7 +971,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The resource does not exist, or is not the caller's. */
+            /** @description The resource does not exist. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -1163,7 +1163,7 @@ export interface operations {
                     "application/json": components["schemas"]["LeagueResponse"];
                 };
             };
-            /** @description The resource does not exist, or is not the caller's. */
+            /** @description The resource does not exist. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -1226,7 +1226,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The resource does not exist, or is not the caller's. */
+            /** @description The resource does not exist. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -1287,7 +1287,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The resource does not exist, or is not the caller's. */
+            /** @description The resource does not exist. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -1375,7 +1375,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The resource does not exist, or is not the caller's. */
+            /** @description The resource does not exist. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -1467,7 +1467,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The resource does not exist, or is not the caller's. */
+            /** @description The resource does not exist. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -1513,7 +1513,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The resource does not exist, or is not the caller's. */
+            /** @description The resource does not exist. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -1558,7 +1558,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The resource does not exist, or is not the caller's. */
+            /** @description The resource does not exist. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -1614,7 +1614,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The resource does not exist, or is not the caller's. */
+            /** @description The resource does not exist. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -1666,7 +1666,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The resource does not exist, or is not the caller's. */
+            /** @description The resource does not exist. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -1724,7 +1724,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The resource does not exist, or is not the caller's. */
+            /** @description The resource does not exist. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -1776,7 +1776,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The resource does not exist, or is not the caller's. */
+            /** @description The resource does not exist. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -1828,7 +1828,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The resource does not exist, or is not the caller's. */
+            /** @description The resource does not exist. */
             404: {
                 headers: {
                     [name: string]: unknown;

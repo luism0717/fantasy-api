@@ -86,6 +86,16 @@ def admin_headers(client):
     return {"Authorization": f"Bearer {login.json()['access_token']}"}
 
 
+def login_headers(client: TestClient, name: str = "luis") -> dict[str, str]:
+    """Register `name` and return auth headers for them."""
+    client.post(
+        "/api/v1/auth/register",
+        json={"username": name, "email": f"{name}@test.com", "password": "test1234"},
+    )
+    login = client.post("/api/v1/auth/login", data={"username": name, "password": "test1234"})
+    return {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+
 # Statuses FastAPI/Starlette produce on their own (validation, wrong method), so routes need not declare them.
 FRAMEWORK_CODES = {405, 422}
 

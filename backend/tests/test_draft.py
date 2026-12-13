@@ -5,7 +5,7 @@ from sqlalchemy import delete, func, select
 
 from app import models
 from app.services import draft
-from tests.conftest import TestingSessionLocal
+from tests.conftest import TestingSessionLocal, login_headers
 
 COUNTS = {"QB": 4, "RB": 12, "WR": 12, "TE": 8, "K": 4}
 
@@ -35,15 +35,6 @@ def _seed(db, seasons: list[int], skip: dict[int, str] | None = None) -> None:
                         )
                     )
     db.commit()
-
-
-def _headers(client, name: str = "luis") -> dict[str, str]:
-    client.post(
-        "/api/v1/auth/register",
-        json={"username": name, "email": f"{name}@test.com", "password": "test1234"},
-    )
-    login = client.post("/api/v1/auth/login", data={"username": name, "password": "test1234"})
-    return {"Authorization": f"Bearer {login.json()['access_token']}"}
 
 
 def _game(db, username: str = "luis", seed: int = 1, **kw) -> models.Game:
@@ -103,7 +94,7 @@ def test_open_slots_shrink_as_slots_fill():
 
 
 def test_spin_is_deterministic_and_only_uses_ingested_seasons(client):
-    headers = _headers(client)
+    headers = login_headers(client)
     with TestingSessionLocal() as db:
         _seed(db, [2001, 2003, 2004, 2005])
         ids = [_game(db, seed=7).id for _ in range(2)]
@@ -113,7 +104,7 @@ def test_spin_is_deterministic_and_only_uses_ingested_seasons(client):
 
 
 def test_season_that_cannot_fill_a_team_is_skipped(client):
-    headers = _headers(client)
+    headers = login_headers(client)
     with TestingSessionLocal() as db:
         _seed(db, [2001, 2002], skip={2002: "K"})
         ids = [_game(db, seed=s).id for s in range(10)]
@@ -121,7 +112,7 @@ def test_season_that_cannot_fill_a_team_is_skipped(client):
 
 
 def test_reroll_changes_human_season_only_and_counts(client):
-    headers = _headers(client)
+    headers = login_headers(client)
     with TestingSessionLocal() as db:
         _seed(db, [2001, 2003, 2004])
         game_id = _game(db).id
@@ -145,7 +136,7 @@ def _state_season(client, headers, game_id: int) -> int:
 
 
 def test_game_state_season_matches_pool_and_reroll(client):
-    headers = _headers(client)
+    headers = login_headers(client)
     with TestingSessionLocal() as db:
         _seed(db, [2001, 2003, 2004])
         game_id = _game(db).id
@@ -170,7 +161,7 @@ def test_game_state_season_matches_pool_and_reroll(client):
 
 
 def test_game_state_has_no_current_pick_once_draft_is_over(client):
-    headers = _headers(client)
+    headers = login_headers(client)
     with TestingSessionLocal() as db:
         _seed(db, [2001])
         game_id = _game(db, status="regular_season").id
@@ -179,7 +170,7 @@ def test_game_state_has_no_current_pick_once_draft_is_over(client):
 
 
 def test_reroll_limit_and_turn_and_status(client):
-    headers = _headers(client)
+    headers = login_headers(client)
     with TestingSessionLocal() as db:
         _seed(db, [2001, 2003, 2004, 2005])
         game_id = _game(db).id
@@ -198,7 +189,7 @@ def test_reroll_limit_and_turn_and_status(client):
 
 
 def test_forced_redo_does_not_use_a_reroll(client):
-    headers = _headers(client)
+    headers = login_headers(client)
     with TestingSessionLocal() as db:
         _seed(db, [2001, 2002, 2003], skip={2002: "K"})
         game_id = _game(db).id
@@ -208,8 +199,8 @@ def test_forced_redo_does_not_use_a_reroll(client):
 
 
 def test_other_users_game_is_not_found(client):
-    headers = _headers(client)
-    other = _headers(client, "otto")
+    headers = login_headers(client)
+    other = login_headers(client, "otto")
     with TestingSessionLocal() as db:
         _seed(db, [2001, 2003])
         game_id = _game(db).id
@@ -219,7 +210,7 @@ def test_other_users_game_is_not_found(client):
 
 
 def test_pool_excludes_drafted_filters_position_and_sorts(client):
-    headers = _headers(client)
+    headers = login_headers(client)
     with TestingSessionLocal() as db:
         _seed(db, [2001])
         game = _game(db)
@@ -234,7 +225,7 @@ def test_pool_excludes_drafted_filters_position_and_sorts(client):
 
 @pytest.mark.parametrize("position", ["DST", "qb"])
 def test_pool_rejects_unknown_position(client, position):
-    headers = _headers(client)
+    headers = login_headers(client)
     with TestingSessionLocal() as db:
         _seed(db, [2001])
         game_id = _game(db).id
@@ -250,7 +241,7 @@ def _fill_round_one(db, game: models.Game) -> None:
 
 
 def test_round_spin_is_stored_once(client):
-    headers = _headers(client)
+    headers = login_headers(client)
     with TestingSessionLocal() as db:
         _seed(db, [2001, 2003, 2004])
         game_id = _game(db).id
@@ -261,7 +252,7 @@ def test_round_spin_is_stored_once(client):
 
 
 def test_second_round_starts_with_last_slot_and_spins_once(client):
-    headers = _headers(client)
+    headers = login_headers(client)
     with TestingSessionLocal() as db:
         _seed(db, [2001, 2003])
         game = _game(db)
@@ -276,7 +267,7 @@ def test_second_round_starts_with_last_slot_and_spins_once(client):
 
 
 def test_complete_draft_returns_conflict(client):
-    headers = _headers(client)
+    headers = login_headers(client)
     with TestingSessionLocal() as db:
         _seed(db, [2001])
         game = _game(db)
@@ -293,7 +284,7 @@ def test_complete_draft_returns_conflict(client):
 
 
 def test_second_reroll_in_a_round_does_not_repeat_a_season(client):
-    headers = _headers(client)
+    headers = login_headers(client)
     with TestingSessionLocal() as db:
         _seed(db, [2001, 2003, 2004])
         game_id = _game(db).id
@@ -305,7 +296,7 @@ def test_second_reroll_in_a_round_does_not_repeat_a_season(client):
 
 
 def test_reroll_fails_when_no_other_season_can_fill(client):
-    headers = _headers(client)
+    headers = login_headers(client)
     with TestingSessionLocal() as db:
         _seed(db, [2001])
         game_id = _game(db).id
@@ -337,12 +328,12 @@ def _best_for(client, headers, game_id: int, position: str | None = None) -> str
 
 @pytest.mark.parametrize("num_teams", [3, 13])
 def test_create_game_rejects_team_count_out_of_range(client, num_teams):
-    headers = _headers(client)
+    headers = login_headers(client)
     assert _create(client, headers, num_teams).status_code == 422
 
 
 def test_create_game_uses_slots_1_to_n_and_ai_picks_until_human_turn(client):
-    headers = _headers(client)
+    headers = login_headers(client)
     with TestingSessionLocal() as db:
         _seed(db, [2001, 2003, 2004])
     body = _create(client, headers, 4).json()
@@ -362,8 +353,8 @@ def test_create_game_uses_slots_1_to_n_and_ai_picks_until_human_turn(client):
 
 
 def test_pick_history_lists_all_picks_in_order_for_owner_only(client):
-    headers = _headers(client)
-    other = _headers(client, "otto")
+    headers = login_headers(client)
+    other = login_headers(client, "otto")
     with TestingSessionLocal() as db:
         _seed(db, [2001, 2003, 2004])
     created = _create(client, headers, 4).json()
@@ -398,7 +389,7 @@ def test_pick_history_lists_all_picks_in_order_for_owner_only(client):
 
 
 def test_pick_history_is_empty_when_the_human_picks_first(client, monkeypatch):
-    headers = _headers(client)
+    headers = login_headers(client)
     seed = next(s for s in range(100) if random.Random(s).randint(1, 4) == 1)  # human first
     monkeypatch.setattr(draft.random, "getrandbits", lambda _: seed)
     with TestingSessionLocal() as db:
@@ -411,7 +402,7 @@ def test_pick_history_is_empty_when_the_human_picks_first(client, monkeypatch):
 
 
 def test_human_pick_validation(client):
-    headers = _headers(client)
+    headers = login_headers(client)
     with TestingSessionLocal() as db:
         _seed(db, [2001, 2003, 2004])
     game_id = _create(client, headers).json()["game_id"]
@@ -429,7 +420,7 @@ def test_full_solo_draft_fills_every_slot_once(client, monkeypatch):
     monkeypatch.setitem(COUNTS, "WR", 24)
     monkeypatch.setitem(COUNTS, "TE", 16)
     monkeypatch.setitem(COUNTS, "K", 8)
-    headers = _headers(client)
+    headers = login_headers(client)
     with TestingSessionLocal() as db:
         _seed(db, [2001, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010])
     game_id = _create(client, headers).json()["game_id"]
@@ -459,7 +450,7 @@ def test_full_solo_draft_fills_every_slot_once(client, monkeypatch):
 
 
 def test_position_without_open_slot_is_rejected(client):
-    headers = _headers(client)
+    headers = login_headers(client)
     with TestingSessionLocal() as db:
         _seed(db, [2001])
         game_id = _game(db).id  # human is slot 1
@@ -472,7 +463,7 @@ def test_position_without_open_slot_is_rejected(client):
 
 
 def test_pick_when_not_your_turn_conflicts(client):
-    headers = _headers(client)
+    headers = login_headers(client)
     with TestingSessionLocal() as db:
         _seed(db, [2001])
         game = _game(db)
@@ -483,7 +474,7 @@ def test_pick_when_not_your_turn_conflicts(client):
 
 
 def test_failed_ai_pick_rolls_back_everything(client, monkeypatch):
-    headers = _headers(client)
+    headers = login_headers(client)
     seed = next(s for s in range(100) if random.Random(s).randint(1, 4) == 2)  # AI picks first
     monkeypatch.setattr(draft.random, "getrandbits", lambda _: seed)
     monkeypatch.setattr(draft, "_can_fill", lambda *args: True)
@@ -511,6 +502,6 @@ def test_openapi_status_is_typed(client):
 
 def test_pick_in_missing_game_returns_404(client):
     response = client.post(
-        "/api/v1/games/999/picks", json={"gsis_id": "QB1"}, headers=_headers(client)
+        "/api/v1/games/999/picks", json={"gsis_id": "QB1"}, headers=login_headers(client)
     )
     assert response.status_code == 404

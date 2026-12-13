@@ -9,7 +9,7 @@ class ServiceError(Exception):
 
 
 class NotFoundError(ServiceError):
-    """The resource does not exist, or is not the caller's."""
+    """The resource does not exist."""
 
     status_code = 404
 
@@ -39,6 +39,7 @@ class StateConflictError(ConflictError):
 
 
 def responses_for(*errors: type[ServiceError]) -> dict[int | str, dict[str, str]]:
-    """OpenAPI `responses=` entries for the errors a route can raise, so Swagger and the
-    tests' status-code check read the same classes the services raise."""
+    """OpenAPI `responses=` entries for the errors a route can return, whether a service or a
+    dependency in `security.py` raises them, so Swagger and the tests' status-code check read
+    one list."""
     return {e.status_code: {"description": e.__doc__ or e.__name__} for e in errors}

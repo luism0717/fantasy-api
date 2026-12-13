@@ -61,6 +61,19 @@ def test_register_duplicate_email(client):
     assert second_response.status_code == 400
 
 
+def test_register_duplicate_username(client):
+    client.post(
+        "/api/v1/auth/register",
+        json={"username": "luis", "email": "luis@test.com", "password": "test1234"},
+    )
+    response = client.post(
+        "/api/v1/auth/register",
+        json={"username": "luis", "email": "other@test.com", "password": "test1234"},
+    )
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Username already exists."
+
+
 def test_login_success(client):
     client.post(
         "/api/v1/auth/register",

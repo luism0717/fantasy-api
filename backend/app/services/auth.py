@@ -8,6 +8,8 @@ from app.services.errors import ConflictError, UnauthorizedError
 def register_user(db: Session, data: schemas.UserRegister) -> models.User:
     if db.query(models.User).filter(models.User.email == data.email).first() is not None:
         raise ConflictError("Email already exists.")
+    if db.query(models.User).filter(models.User.username == data.username).first() is not None:
+        raise ConflictError("Username already exists.")
 
     user = models.User(
         username=data.username,
