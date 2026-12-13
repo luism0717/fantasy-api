@@ -11,8 +11,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from app.database import SessionLocal  # noqa: E402
-from app.services import nflverse  # noqa: E402
+from app.database import SessionLocal
+from app.services import nflverse
 
 
 def main(data_dir: str = "data/nflverse") -> None:

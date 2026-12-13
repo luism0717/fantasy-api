@@ -48,13 +48,12 @@ def _team(db, game: models.Game, slot: int = 1) -> models.GameTeam:
 
 
 @pytest.mark.parametrize(
-    "field,value",
+    ("field", "value"),
     [("num_teams", 3), ("num_teams", 13), ("rerolls_used", 3), ("status", "bogus")],
 )
 def test_game_check_constraints(field, value):
-    with TestingSessionLocal() as db:
-        with pytest.raises(IntegrityError):
-            _game(db, **{field: value})
+    with TestingSessionLocal() as db, pytest.raises(IntegrityError):
+        _game(db, **{field: value})
 
 
 def test_game_defaults_applied():
@@ -86,7 +85,7 @@ def test_draft_pick_requires_known_player():
 
 
 @pytest.mark.parametrize(
-    "second,constraint",
+    ("second", "constraint"),
     [
         ({"pick_no": 2, "round": 2, "slot": "RB1"}, "uq_draft_picks_game_player"),
         ({"gsis_id": "00-2", "round": 2, "slot": "RB1"}, "uq_draft_picks_game_pick_no"),
