@@ -1,5 +1,5 @@
 ---
-name: fantasy-mode
+name: dev-mode
 description: Run a task end to end (plan, build, check, review). Use to start any non-trivial bug, feature, refactor or screen.
 argument-hint: "<task or issue #>"
 ---

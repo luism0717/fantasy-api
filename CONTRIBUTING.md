@@ -32,12 +32,12 @@ pre-commit install
 
 ## Working with an agent
 
-Start any non-trivial task with `/fantasy-mode <task or issue #>`. It picks a playbook and calls the
+Start any non-trivial task with `/dev-mode <task or issue #>`. It picks a playbook and calls the
 other skills (in `.claude/skills/`) as steps; nothing is committed until you ask.
 
 ```mermaid
 flowchart TD
-    W["/fantasy-mode task"] --> T{Task type}
+    W["/dev-mode task"] --> T{Task type}
     T --> B["Bug: reproduce first (failing test or /verify-running-app), prove the cause with runtime evidence, fix once"]
     T --> F["Feature: read issue and nearby code, build with /add-endpoint /add-screen /make-migration"]
     T --> R["Refactor: pin behavior (/run-ci-checks plus a test if thin), small steps, migrate all callers"]
@@ -55,14 +55,7 @@ flowchart TD
     S --> E(["You decide: commit, push, PR"])
 ```
 
-| Situation | Use |
-|---|---|
-| Bug, feature or refactor | `/fantasy-mode` |
-| Tiny edit | ask directly, then `/run-ci-checks` |
-| UI needs an API that does not exist | `/file-api-gap` |
-| Unsure the real app works | `/verify-running-app` |
-| Diff feels padded | `/deslop` |
-| CI failed | `/run-ci-checks` |
+Unsure which skill fits? `/dev-help <question>` answers and drafts the prompt without starting work.
 
 ## Style
 
