@@ -4,7 +4,7 @@ import pytest
 from sqlalchemy import delete, func, select
 
 from app import models
-from app.services import draft
+from app.services import draft, games
 from tests.conftest import TestingSessionLocal, login_headers
 
 COUNTS = {"QB": 4, "RB": 12, "WR": 12, "TE": 8, "K": 4}
@@ -311,10 +311,10 @@ def test_locked_get_game_refreshes_a_stale_row():
         game_id = _game(a).id
         user_a = a.scalars(select(models.User)).one()
         user_b = b.scalars(select(models.User)).one()
-        stale = draft.get_game(a, game_id, user_a)
+        stale = games.get_game(a, game_id, user_a)
         assert stale.rerolls_used == 0
         draft.reroll(b, game_id, user_b)
-        assert draft.get_game(a, game_id, user_a, lock=True).rerolls_used == 1
+        assert games.get_game(a, game_id, user_a, lock=True).rerolls_used == 1
 
 
 def _create(client, headers, num_teams: int = 4):
