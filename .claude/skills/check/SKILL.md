@@ -15,6 +15,6 @@ Frontend (same steps as `.github/workflows/frontend.yml`; `npm ci` first if `nod
 
 5. `npm run lint && npm run format:check` (fix with `npm run format`)
 6. `npm run typecheck && npm test && npm run build`
-7. If backend schemas or routes changed: `npm run gen:api` (needs `backend/.env`), then `git diff --exit-code src/api/schema.d.ts` must show no drift beyond the intended regenerated change.
+7. If backend schemas or routes changed: `npm run gen:api` (needs `uv` and the backend config, `backend/.env` locally), and commit the regenerated `src/api/schema.d.ts`: CI fails if the committed file differs from what the backend produces.
 
 Fix root causes, not symptoms: no `# noqa`/`type: ignore` unless justified in one line. Report a one-line pass/fail per step. Do not commit.
