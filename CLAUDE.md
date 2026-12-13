@@ -18,8 +18,15 @@ Design: `docs/design/fantasy-all-time.md` (once it exists). Roadmap: GitHub issu
 - Every behavior change needs a test in `backend/tests/`.
 - Type hints on new code (mypy runs with `check_untyped_defs`). No secrets in code; config via `backend/app/config.py`.
 
+## Frontend (`frontend/`, design: `docs/design/frontend.md`)
+- Server is the source of truth: no game logic in the browser (no snake order, slot fitting, scoring, bracket math).
+- API types come from `npm run gen:api` into `src/api/schema.d.ts` (committed, never hand-edited). All API calls go through `src/api/client.ts`.
+- Layout: `src/features/<kebab-name>/` per screen; shared code only when 2+ features use it. `PascalCase.tsx` components, `useThing.ts` hooks, `camelCase.ts` modules (ESLint enforces), tests beside code, no barrel files.
+- The backend lacks something the UI needs: run `/file-api-gap`, don't work around it. No component libraries beyond the design doc (Tailwind + shadcn, added on demand with `npx shadcn add`).
+- MSW-mocked tests can't catch frontend/API contract bugs (e.g. form-encoded vs JSON bodies). Verify auth/API changes against the compose stack in a browser, or say they are unverified.
+
 ## Checks & docs
-- Run `/check` before saying "done" (backend commands run from `backend/`; CI runs ruff, mypy, alembic, pytest).
+- Run `/check` before saying "done" (it runs the changed half: backend from `backend/`, frontend from `frontend/`; CI runs ruff, mypy, alembic, pytest, and the frontend.yml steps).
 - After any change, run `/sync-docs` (it holds the change-to-doc map).
 
 ## Skills
@@ -27,4 +34,4 @@ Design: `docs/design/fantasy-all-time.md` (once it exists). Roadmap: GitHub issu
 
 ## Token hygiene
 - `git diff --stat` before a full diff; read file ranges, not whole files; `pytest -q` and show only failures.
-- Never read `backend/data/**` or `backend/.venv/**`.
+- Never read `backend/data/**`, `backend/.venv/**`, `frontend/node_modules/**`, `frontend/dist/**`, `.env`, or `frontend/src/api/schema.d.ts` (generated; grep it for a path or type instead).
