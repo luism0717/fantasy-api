@@ -6,7 +6,7 @@ Run only the half(s) that changed (`git status --short`); both if unsure. Shell 
 
 Backend (ruff config in `backend/pyproject.toml`: E,F,I,UP,B; line length 100):
 
-1. `ruff check . --fix && ruff format .` (CI uses `ruff==0.8.6`; match its output)
+1. `ruff check . --fix && ruff format .` (CI uses `ruff==0.8.6`; match its output; never `--unsafe-fixes`, one such rewrite of a SQLAlchemy result broke 17 tests)
 2. `mypy app` (blocking, as in CI; must report no errors)
 3. `alembic upgrade head && alembic check` (fails if models.py drifted from migrations -> use `/make-migration`)
 4. `pytest -q` (needs the Postgres test DB from `backend/.env`/`TEST_DATABASE_URL`; if the DB is down, say so rather than skipping)

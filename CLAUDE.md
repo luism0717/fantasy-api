@@ -4,7 +4,7 @@ FastAPI + PostgreSQL + SQLAlchemy + Alembic learning project. Layout: `docs/proj
 
 ## Direction
 Fantasy football "all-time" game on nflverse data: spin a random season, snake-draft a team, simulate season + playoffs (solo mode vs AI teams).
-Design: `docs/design/fantasy-all-time.md` (once it exists). Roadmap: GitHub issues/milestones.
+Design: `docs/design/fantasy-all-time.md`. Roadmap: GitHub issues/milestones.
 
 ## Hard rules (from past sessions)
 - **Never `git commit`, `git push`, or open a PR unless explicitly asked** (`.claude/settings.json` prompts on each). "Make changes" / "update the readme" means edit files only.
