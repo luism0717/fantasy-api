@@ -86,7 +86,7 @@ Prefixing everything with `['game', gameId]` lets one call invalidate or remove 
 - *Zod schemas for runtime validation:* extra code on every endpoint to catch a mismatch the CI check already prevents. Revisit if the API becomes untrusted.
 - *tRPC / GraphQL:* wrong fit for an existing REST backend.
 
-**Note:** FastAPI's `status` fields are plain `str` in the schema, so TypeScript sees `string`, not a union of `drafting | regular_season | playoffs | complete`. The frontend declares the union once in `frontend/src/lib/` and narrows with it. Tightening this in the backend (`Literal`) is an api-gap candidate (section 11).
+**Note:** the backend types `status` as a `Literal` (#53), so the generated types carry the union `drafting | regular_season | playoffs | complete` and the frontend needs no hand-written union.
 
 ## 5. Auth
 
@@ -148,7 +148,7 @@ frontend/
 │   │   ├── results/        # Results screen, standings, brackets, week breakdown
 │   │   └── team/           # Team roster screen
 │   ├── components/         # Shared UI: Button, Table, Spinner, ErrorMessage, EmptyState
-│   ├── lib/                # slots.ts, status union, formatters
+│   ├── lib/                # slots.ts, formatters
 │   └── test/               # MSW handlers, test render helpers
 ├── e2e/                    # Playwright test
 └── index.html, vite.config.ts, tsconfig.json, eslint config, package.json
@@ -201,7 +201,7 @@ Mutations show their error in an inline `ErrorMessage` beside the button that tr
 | Typecheck | `tsc --noEmit` with `strict` |
 | Build | `vite build` |
 
-**CI:** a `frontend` job in `.github/workflows/ci.yml` runs `npm ci`, lint, format check, typecheck, Vitest, build and the generated-types check (section 4). Path filters (`frontend/**`, `backend/**` for the types check, `.github/workflows/**`) keep a docs-only or backend-only change from running it. The Playwright test runs as a separate job against the compose stack, on pushes to `main` and on PRs that touch `frontend/**` or `backend/**`. The existing backend job gains `backend/**` path filters at the #50 move.
+**CI:** a `frontend` job in its own workflow file, `.github/workflows/frontend.yml`, runs `npm ci`, lint, format check, typecheck, Vitest, build and the generated-types check (section 4). It has no path filters, so required checks always report on docs-only PRs. The Playwright test runs as a separate job against the compose stack, on pushes to `main` and on PRs that touch `frontend/**` or `backend/**`. Backend CI is unfiltered too.
 
 **Local dev with `docker compose`:** the frontend runs as a `web` service (`node:24`, `npm run dev`, source bind-mounted) on port 5173. The Vite dev server **proxies** `/api` to `http://api:8000`, so the browser makes same-origin requests and the API base URL is the relative `/api/v1`. The proxy is dev-only; the production build does not exist (not deployed).
 
@@ -221,7 +221,7 @@ Anything the frontend needs from the API that does not exist is an issue, never 
 **Gaps already known** (filed; #48, pick history for the draft board, is a fifth):
 1. **List my games (#47).** There is no `GET /games`, so the app cannot offer "resume a game" once the URL is lost. Workaround: remember the last game id in `localStorage` and bookmark the URL.
 2. **Current round's season in game state (#51).** `GET /games/{id}` returns `current_pick` (round, pick number, team) but not the season being drafted, which is known only from `POST /reroll` or from the first row of `GET /pool`. After a refresh the draft screen reads the season from the pool; an empty pool (position filter with no players) would show no season. Proposed: add `season` to `current_pick`.
-3. **Typed `status` values (#53).** Response `status` fields are `str`, so the OpenAPI types do not list the four states. Workaround: declare the union in `frontend/src/lib/` (section 4). Proposed: use a `Literal` or enum in `schemas.py`.
+3. **Typed `status` values (#53).** Done: `schemas.py` uses a `GameStatus` `Literal`, so the OpenAPI types list the four states.
 4. **Cookie-based auth (#52, also an enhancement).** The token is stored in `localStorage` (section 5), which any XSS can read. Proposed backend change: `POST /auth/login` sets an `httpOnly`, `Secure`, `SameSite` cookie, a logout endpoint clears it, state-changing requests get CSRF protection, and CORS sets `allow_credentials` with explicit origins. Frontend change after that: stop storing and attaching the token, send `credentials: 'include'`, and add the CSRF header (all in `api/client.ts` and the auth feature). Not needed while the project is undeployed; do it before any deployment. Labels: `api-gap` and `enhancement`.
 
 **Filing gaps:** use the `/file-api-gap` skill, which creates the issue in the format above with the `api-gap` label and the milestone.

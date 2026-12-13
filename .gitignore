@@ -11,3 +11,6 @@ __pycache__/
 coverage.xml
 .coverage
 data/
+backend/openapi.json
+node_modules/
+frontend/dist/

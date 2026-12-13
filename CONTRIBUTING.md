@@ -26,6 +26,8 @@ pre-commit install
    mypy app
    pytest -v
    ```
+   For frontend changes, run `npm ci`, `npm run lint`, `format:check`, `typecheck`, `test` and
+   `build` from `frontend/`; after backend schema changes also `npm run gen:api`.
 5. Open a pull request describing what changed and why.
 
 ## Style

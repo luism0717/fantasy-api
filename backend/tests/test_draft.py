@@ -409,3 +409,14 @@ def test_failed_ai_pick_rolls_back_everything(client, monkeypatch):
     with TestingSessionLocal() as db:
         for table in (models.Game, models.GameTeam, models.DraftSpin, models.DraftPick):
             assert db.scalar(select(func.count()).select_from(table)) == 0
+
+
+def test_openapi_status_is_typed(client):
+    schemas = client.get("/openapi.json").json()["components"]["schemas"]
+    for name in ("GameState", "DraftResponse", "SimulateResponse"):
+        assert schemas[name]["properties"]["status"]["enum"] == [
+            "drafting",
+            "regular_season",
+            "playoffs",
+            "complete",
+        ]
