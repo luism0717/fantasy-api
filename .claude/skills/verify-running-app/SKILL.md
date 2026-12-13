@@ -1,5 +1,5 @@
 ---
-name: verify
+name: verify-running-app
 description: Test the real running app, not just mocks. Use after API, auth or screen changes.
 argument-hint: "<flow to verify>"
 ---

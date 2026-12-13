@@ -13,13 +13,13 @@ Design: `docs/design/fantasy-all-time.md` (once it exists). Roadmap: GitHub issu
 
 ## Code standards
 - Minimal code: smallest change that solves the task. No speculative abstractions, unused params, dead code, or comments restating the code.
-- Scope first: list every place a change must reach (callers, tests, fixtures, config, exports) before writing. Fix root causes once in shared code: a guard, retry or swallowed error is a fix only if the state it handles is legitimate. Bug and refactor steps live in `/work`.
+- Scope first: list every place a change must reach (callers, tests, fixtures, config, exports) before writing. Fix root causes once in shared code: a guard, retry or swallowed error is a fix only if the state it handles is legitimate. Bug and refactor steps live in `/fantasy-mode`.
 - Reuse in order: existing code, then stdlib/platform, then an installed dependency. Never add a dependency for a few lines.
 - Moved or merged code keeps its validation and error handling. Never cut: validation at trust boundaries, data-loss handling, security, accessibility.
 - Deliberate shortcut: comment `shortcut: <limit>, <when to upgrade>`.
 - End replies with what was skipped or not checked, plus any risk.
 - Layering: routers are thin (parse, call service, shape response); logic + queries live in `backend/app/services/`; services raise `ServiceError` subclasses, never `HTTPException`; new routes go under the `/api/v1` router in `backend/app/main.py`; config and secrets only via `backend/app/config.py`. Ruff and `backend/tests/test_layering.py` enforce these, and the failure message names the fix.
-- Schema change in `backend/app/models.py` => Alembic migration (`/migrate`; CI's `alembic check` fails without one).
+- Schema change in `backend/app/models.py` => Alembic migration (`/make-migration`; CI's `alembic check` fails without one).
 - Every behavior change needs a test in `backend/tests/`. Type hints on new code (ruff `ANN` will enforce this: issue #64).
 - Say so when a request is a bad idea or doesn't earn its place. Agreement is not the default.
 
@@ -27,12 +27,12 @@ Design: `docs/design/fantasy-all-time.md` (once it exists). Roadmap: GitHub issu
 - Server is the source of truth: no game logic in the browser (no snake order, slot fitting, scoring, bracket math).
 - API types come from `npm run gen:api` into `src/api/schema.d.ts` (committed, never hand-edited). All API calls go through `src/api/client.ts` (ESLint bans `fetch`).
 - Layout: `src/features/<kebab-name>/` per screen; shared code only when 2+ features use it. `PascalCase.tsx` components, `useThing.ts` hooks, `camelCase.ts` modules (ESLint enforces), tests beside code, no barrel files.
-- The backend lacks something the UI needs: run `/api-gap`, don't work around it. No component libraries beyond the design doc (Tailwind + shadcn, added on demand with `npx shadcn add`).
-- MSW-mocked tests can't catch frontend/API contract bugs (e.g. form-encoded vs JSON bodies). Run `/verify` for auth/API changes, or say they are unverified.
+- The backend lacks something the UI needs: run `/file-api-gap`, don't work around it. No component libraries beyond the design doc (Tailwind + shadcn, added on demand with `npx shadcn add`).
+- MSW-mocked tests can't catch frontend/API contract bugs (e.g. form-encoded vs JSON bodies). Run `/verify-running-app` for auth/API changes, or say they are unverified.
 
 ## Checks & docs
-- Start non-trivial tasks with `/work`; it sequences `/check`, `/verify`, `/docs` and the `code-reviewer` agent.
-- Any change: `/check` before saying "done", `/docs` after.
+- Start non-trivial tasks with `/fantasy-mode`; it sequences `/run-ci-checks`, `/verify-running-app`, `/deslop`, `/update-docs` and the `code-reviewer` agent.
+- Any change: `/run-ci-checks` before saying "done", `/update-docs` after.
 
 ## Skills
 - If a skill's steps prove wrong or incomplete during a task, propose a fix to that skill at the end. If the same multi-step workflow comes up a second time, propose a new skill. Propose only; write nothing until approved.

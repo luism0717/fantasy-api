@@ -11,5 +11,5 @@ Review `git diff main` (and untracked files) for this FastAPI/SQLAlchemy project
 3. Security: authz/ownership checks on writes, secrets, unvalidated input, password/JWT handling, leaked fields in responses.
 4. Data: model change without migration; unsafe NOT NULL/constraint changes.
 5. Tests: new behavior and error paths covered.
-6. Checks: run what the `check` skill lists for the changed half; any failure blocks.
+6. Checks: run what `/run-ci-checks` lists for the changed half; any failure blocks.
 Do not edit files. End with `Verdict: Ship.` or `Verdict: fix 1 and 3 first.`, `Lean: -N lines possible.` if minimality findings exist, and `Not checked:` if something mattered and could not be checked.

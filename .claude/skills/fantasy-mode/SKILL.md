@@ -1,29 +1,29 @@
 ---
-name: work
+name: fantasy-mode
 description: Run a task end to end (plan, build, check, review). Use to start any non-trivial bug, feature, refactor or screen.
 argument-hint: "<task or issue #>"
 ---
 You lead: plan, build, verify. Pick one playbook, say which in one line, and track its steps as todos. Do the work inline; spawn a subagent only for the review step or a search too big for a few greps.
 
 **Bug**
-1. Reproduce it (a failing test, or `/verify` for API/UI) and keep the output.
+1. Reproduce it (a failing test, or `/verify-running-app` for API/UI) and keep the output.
 2. Find the cause with runtime evidence (test output, a log line, a query result), not greps alone. Name the root cause before editing. A change that "might help" without evidence does not ship; revert what the evidence refutes.
-3. Land the failing test, then fix it once in the shared code, then `/check`.
+3. Land the failing test, then fix it once in the shared code, then `/run-ci-checks`.
 4. Reply with the failing-then-passing output.
 
-**Feature** (route: `/endpoint`; screen: `/screen`; model change: `/migrate`)
+**Feature** (route: `/add-endpoint`; screen: `/add-screen`; model change: `/make-migration`)
 1. Read the issue and the nearest existing code. List everything the change must reach.
-2. Frontend needs an API that is missing: `/api-gap` and stop.
+2. Frontend needs an API that is missing: `/file-api-gap` and stop.
 3. Build in small steps, test each with the behavior test it needs.
-4. `/check`; `/verify` if it touches API, auth or a screen.
+4. `/run-ci-checks`; `/verify-running-app` if it touches API, auth or a screen.
 
 **Refactor**
-1. Pin behavior: `/check` must be green, and if the area has thin tests, write one that captures current behavior before moving anything.
+1. Pin behavior: `/run-ci-checks` must be green, and if the area has thin tests, write one that captures current behavior before moving anything.
 2. Change in behavior-free steps; grep every caller, migrate them all and delete the old code in the same change (no shims).
-3. `/check` again.
+3. `/run-ci-checks` again.
 
 **Every playbook ends**
-1. `/docs`.
+1. `/deslop`, then `/update-docs`.
 2. Run the `code-reviewer` agent on `git diff main`; fix Must fix items.
 3. Reply: what changed and why, how it was verified, what was skipped or unverified, open decisions.
 Do not commit, push or open a PR; ask first.

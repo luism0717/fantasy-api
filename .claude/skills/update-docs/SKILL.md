@@ -1,5 +1,5 @@
 ---
-name: docs
+name: update-docs
 description: Update the docs to match the code. Use after any change.
 ---
 1. Get the change set: `git diff main --stat` plus `git status --short`.
