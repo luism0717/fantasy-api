@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { queryClient } from "@/api/client";
 import { routes } from "@/router";
 import { server } from "@/test/server";
@@ -61,11 +61,37 @@ describe("auth", () => {
     expect(getToken()).toBeNull();
   });
 
-  it("clears the token on a 401 when logged in", async () => {
+  it("keeps the login error when a stale token is present", async () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...location, assign, origin: location.origin });
+    setToken("stale");
+    server.use(
+      http.post("*/api/v1/auth/login", () =>
+        HttpResponse.json({ detail: "Incorrect username or password" }, { status: 401 }),
+      ),
+    );
+    renderAt("/login");
+    await logIn();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Incorrect username or password");
+    expect(assign).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it("clears the token and redirects on a 401 when logged in", async () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", {
+      ...location,
+      assign,
+      origin: location.origin,
+      pathname: "/games/7",
+      search: "",
+    });
     server.use(http.get("*/api/v1/ping", () => new HttpResponse(null, { status: 401 })));
     const { api } = await import("@/api/client");
     setToken("stale");
     await api.GET("/api/v1/ping" as never);
     expect(getToken()).toBeNull();
+    expect(assign).toHaveBeenCalledWith("/login?next=%2Fgames%2F7");
+    vi.unstubAllGlobals();
   });
 });

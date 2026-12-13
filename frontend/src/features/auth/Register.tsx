@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { type FormEvent } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { api, errorMessage } from "@/api/client";
 import { useLogin } from "./useLogin";
 
@@ -13,12 +13,14 @@ interface Registration {
 export default function Register() {
   const login = useLogin();
   const [params] = useSearchParams();
+  const navigate = useNavigate();
   const register = useMutation({
     mutationFn: async (body: Registration) => {
       const { error } = await api.POST("/api/v1/auth/register", { body });
       if (error) throw error;
     },
-    onSuccess: (_, { username, password }) => login.mutate({ username, password }),
+    onSuccess: (_, { username, password }) =>
+      login.mutate({ username, password }, { onError: () => navigate(`/login?${params}`) }),
   });
   const failure = register.error ?? login.error;
   const pending = register.isPending || login.isPending;

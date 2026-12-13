@@ -11,9 +11,13 @@ const auth: Middleware = {
     if (token) request.headers.set("Authorization", `Bearer ${token}`);
     return request;
   },
-  onResponse({ response }) {
-    // Without a token a 401 is a failed login; the form shows it.
-    if (response.status === 401 && getToken()) {
+  onResponse({ request, response }) {
+    // A 401 from the auth endpoints is a failed login/register; the form shows it.
+    if (
+      response.status === 401 &&
+      getToken() &&
+      !new URL(request.url).pathname.includes("/auth/")
+    ) {
       clearToken();
       queryClient.clear();
       const next = encodeURIComponent(location.pathname + location.search);
