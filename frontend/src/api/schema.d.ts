@@ -208,7 +208,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List Games
+         * @description The caller's games, newest first.
+         */
+        get: operations["list_games_api_v1_games_get"];
         put?: never;
         /**
          * Create Game
@@ -511,6 +515,23 @@ export interface components {
             /** Teams */
             teams: components["schemas"]["GameTeamState"][];
             current_pick: components["schemas"]["CurrentPick"] | null;
+        };
+        /** GameSummary */
+        GameSummary: {
+            /** Id */
+            id: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "drafting" | "regular_season" | "playoffs" | "complete";
+            /** Num Teams */
+            num_teams: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** GameTeamState */
         GameTeamState: {
@@ -1377,6 +1398,47 @@ export interface operations {
             };
             /** @description The resource does not exist. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_games_api_v1_games_get: {
+        parameters: {
+            query?: {
+                /** @description Max items to return */
+                limit?: number;
+                /** @description Items to skip */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameSummary"][];
+                };
+            };
+            /** @description Credentials are missing, invalid or expired. */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

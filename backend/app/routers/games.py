@@ -8,6 +8,7 @@ from app.database import get_db
 from app.pagination import Pagination, pagination_params
 from app.security import get_current_user
 from app.services import draft as draft_service
+from app.services import games as games_service
 from app.services import simulation as simulation_service
 from app.services.errors import (
     ConflictError,
@@ -35,6 +36,16 @@ def create_game(
     random slot; AI teams pick until the human's turn. Saved in one transaction, so a failure
     leaves no game behind."""
     return draft_service.create_game(db, current_user, body.num_teams)
+
+
+@router.get("", response_model=list[schemas.GameSummary])
+def list_games(
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+    page: Pagination = Depends(pagination_params),
+):
+    """The caller's games, newest first."""
+    return games_service.list_games(db, current_user, page)
 
 
 @router.get("/{game_id}", response_model=schemas.GameState, responses=responses_for(NotFoundError))

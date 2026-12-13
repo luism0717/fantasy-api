@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import models
-from app.services import draft
+from app.services import draft, games
 from app.services.errors import NotFoundError, StateConflictError
 
 WEEKS = range(1, 18)
@@ -186,7 +186,7 @@ def _loser(m: models.Matchup) -> int:
 
 def simulate(db: Session, game_id: int, user: models.User) -> tuple[models.Game, int, int]:
     """Play the whole game for its owner and commit once."""
-    game = draft.get_game(db, game_id, user, lock=True)
+    game = games.get_game(db, game_id, user, lock=True)
     scores = weekly_scores(db, game.id)
     play_regular_season(db, game, scores)
     play_playoffs(db, game, scores)
@@ -240,7 +240,7 @@ def team_week_players(db: Session, team_id: int) -> dict[int, list[dict[str, Any
 
 def results(db: Session, game_id: int, user: models.User) -> dict[str, Any]:
     """Final standings, every matchup, and the human team's per-week player scores."""
-    game = draft.get_game(db, game_id, user)
+    game = games.get_game(db, game_id, user)
     if game.status != "complete":
         raise StateConflictError("Game is not complete")
     teams = {
@@ -284,7 +284,7 @@ def results(db: Session, game_id: int, user: models.User) -> dict[str, Any]:
 
 def game_state(db: Session, game_id: int, user: models.User) -> dict[str, Any]:
     """Status, teams with records, the human team, and the current pick while drafting."""
-    game = draft.get_game(db, game_id, user)
+    game = games.get_game(db, game_id, user)
     teams = list(
         db.scalars(
             select(models.GameTeam)
@@ -316,7 +316,7 @@ def game_state(db: Session, game_id: int, user: models.User) -> dict[str, Any]:
 
 def team_roster(db: Session, game_id: int, team_id: int, user: models.User) -> dict[str, Any]:
     """A team's drafted players with their points for each week 1-17."""
-    game = draft.get_game(db, game_id, user)
+    game = games.get_game(db, game_id, user)
     team = db.scalars(
         select(models.GameTeam).where(
             models.GameTeam.id == team_id, models.GameTeam.game_id == game.id
