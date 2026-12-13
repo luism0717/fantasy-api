@@ -85,6 +85,7 @@ A bye in the bottom bracket is a good thing: it skips a chance to lose. Playoff 
 | Method | Path | Purpose |
 |--------|------|---------|
 | POST | `/games` | Create a solo game (`num_teams` 4-12); AI teams are created |
+| GET | `/games` | The caller's games, newest first (`id`, `status`, `num_teams`, `created_at`); `limit`/`offset` |
 | GET | `/games/{id}` | State: status, teams, current pick |
 | POST | `/games/{id}/reroll` | Reroll the season for the human's current pick (max 2 per game) |
 | GET | `/games/{id}/pool` | Draftable players for the current pick's season, filterable by position |

@@ -45,6 +45,7 @@ Architecture for the web client of Fantasy All-Time Draft. The backend is featur
 
 | Key | Endpoint |
 |-----|----------|
+| `['games', { limit, offset }]` | `GET /games` |
 | `['game', gameId]` | `GET /games/{id}` |
 | `['game', gameId, 'pool', { position, limit, offset }]` | `GET /games/{id}/pool` |
 | `['game', gameId, 'picks']` | `GET /games/{id}/picks` |
