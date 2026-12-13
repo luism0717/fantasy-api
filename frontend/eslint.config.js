@@ -13,7 +13,11 @@ export default tseslint.config(
     languageOptions: { globals: globals.browser },
     plugins: { unicorn },
     rules: {
-      "unicorn/filename-case": ["error", { cases: { pascalCase: true, camelCase: true } }],
+      // Feature folders are kebab-case (design doc section 7); only file names are checked.
+      "unicorn/filename-case": [
+        "error",
+        { cases: { pascalCase: true, camelCase: true }, checkDirectories: false },
+      ],
     },
   },
 );

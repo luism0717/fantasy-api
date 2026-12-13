@@ -31,5 +31,8 @@ api.use(auth);
 
 export function errorMessage(error: unknown): string {
   const detail = (error as { detail?: unknown } | undefined)?.detail;
-  return typeof detail === "string" ? detail : "Something went wrong. Please try again.";
+  if (typeof detail === "string") return detail;
+  // FastAPI validation errors (422) send a list of {msg} objects.
+  const msg = Array.isArray(detail) ? (detail[0] as { msg?: unknown } | undefined)?.msg : undefined;
+  return typeof msg === "string" ? msg : "Something went wrong. Please try again.";
 }
