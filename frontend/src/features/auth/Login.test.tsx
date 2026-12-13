@@ -89,8 +89,10 @@ describe("auth", () => {
     server.use(http.get("*/api/v1/ping", () => new HttpResponse(null, { status: 401 })));
     const { api } = await import("@/api/client");
     setToken("stale");
+    queryClient.setQueryData(["me"], "cached");
     await api.GET("/api/v1/ping" as never);
     expect(getToken()).toBeNull();
+    expect(queryClient.getQueryData(["me"])).toBeUndefined();
     expect(assign).toHaveBeenCalledWith("/login?next=%2Fgames%2F7");
     vi.unstubAllGlobals();
   });
