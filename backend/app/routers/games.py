@@ -8,6 +8,7 @@ from app.database import get_db
 from app.pagination import Pagination, pagination_params
 from app.security import get_current_user
 from app.services import draft as draft_service
+from app.services import games as games_service
 from app.services import simulation as simulation_service
 from app.services.errors import (
     ConflictError,
@@ -44,7 +45,7 @@ def list_games(
     page: Pagination = Depends(pagination_params),
 ):
     """The caller's games, newest first."""
-    return draft_service.list_games(db, current_user, page)
+    return games_service.list_games(db, current_user, page)
 
 
 @router.get("/{game_id}", response_model=schemas.GameState, responses=responses_for(NotFoundError))
