@@ -147,3 +147,8 @@ def test_add_nonexistent_player_to_roster(client, admin_headers):
         "/api/v1/rosters/", json={"team_id": team_id, "player_id": 999}, headers=owner
     )
     assert response.status_code == 404
+
+
+def test_remove_missing_roster_entry_returns_404(client):
+    owner = _register_login(client, "owner")
+    assert client.delete("/api/v1/rosters/999", headers=owner).status_code == 404

@@ -507,3 +507,10 @@ def test_openapi_status_is_typed(client):
             "playoffs",
             "complete",
         ]
+
+
+def test_pick_in_missing_game_returns_404(client):
+    response = client.post(
+        "/api/v1/games/999/picks", json={"gsis_id": "QB1"}, headers=_headers(client)
+    )
+    assert response.status_code == 404

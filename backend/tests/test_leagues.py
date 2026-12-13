@@ -89,3 +89,39 @@ def test_create_league_rejects_invalid_max_teams(client, admin_headers):
             headers=admin_headers,
         )
         assert res.status_code == 422
+
+
+def _login(client, name):
+    client.post(
+        "/api/v1/auth/register",
+        json={"username": name, "email": f"{name}@test.com", "password": "test1234"},
+    )
+    login = client.post("/api/v1/auth/login", data={"username": name, "password": "test1234"})
+    return {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+
+def test_join_missing_league_returns_404(client):
+    headers = _login(client, "luis")
+    response = client.post(
+        "/api/v1/leagues/999/join", json={"name": "Team", "invite_code": "ABC123"}, headers=headers
+    )
+    assert response.status_code == 404
+
+
+def test_join_full_league_returns_400(client):
+    owner = _login(client, "owner")
+    league = client.post(
+        "/api/v1/leagues/", json={"name": "Tiny", "sport": "test", "max_teams": 2}, headers=owner
+    ).json()
+    join = {"invite_code": league["invite_code"]}
+    for name in ("owner", "second"):
+        headers = owner if name == "owner" else _login(client, name)
+        res = client.post(
+            f"/api/v1/leagues/{league['id']}/join", json={"name": name, **join}, headers=headers
+        )
+        assert res.status_code == 201
+    third = _login(client, "third")
+    response = client.post(
+        f"/api/v1/leagues/{league['id']}/join", json={"name": "third", **join}, headers=third
+    )
+    assert response.status_code == 400
