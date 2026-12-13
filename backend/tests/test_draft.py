@@ -366,6 +366,7 @@ def test_pick_history_is_empty_when_the_human_picks_first(client, monkeypatch):
     with TestingSessionLocal() as db:
         _seed(db, [2001, 2003, 2004])
     created = _create(client, headers, 4).json()
+    assert created["draft_slot"] == 1  # precondition: the human picks first
     assert created["picks"] == []
     response = client.get(f"/api/v1/games/{created['game_id']}/picks", headers=headers)
     assert (response.status_code, response.json()) == (200, [])
