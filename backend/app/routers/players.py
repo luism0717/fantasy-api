@@ -26,6 +26,7 @@ def create_player(
     db: Session = Depends(get_db),
     _admin: models.User = Depends(require_admin),
 ):
+    """Admin only."""
     return player_service.create_player(db, player)
 
 
@@ -35,4 +36,5 @@ def remove_player(
     db: Session = Depends(get_db),
     _admin: models.User = Depends(require_admin),
 ):
+    """Admin only. Also drops the player from all rosters."""
     return player_service.remove_player(db, player_id)

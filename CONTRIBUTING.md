@@ -51,7 +51,8 @@ flowchart TD
     VF --> DS["/deslop: strip filler from the diff"]
     DS --> D["/update-docs"]
     D --> RV["code-reviewer agent on git diff main, fix Must fix items"]
-    RV --> S["Summary: changes, how verified, what was skipped"]
+    RV --> C2["/run-ci-checks again, last"]
+    C2 --> S["Summary: changes, how verified, what was skipped"]
     S --> E(["You decide: commit, push, PR"])
 ```
 

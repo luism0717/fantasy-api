@@ -16,6 +16,7 @@ def add_to_roster(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
+    """Team owner only (403 otherwise; 400 if the player is already on the roster)."""
     return roster_service.add_to_roster(db, roster, current_user)
 
 
@@ -34,4 +35,5 @@ def remove_from_roster(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
+    """Team owner only (403 otherwise)."""
     return roster_service.remove_from_roster(db, roster_id, current_user)

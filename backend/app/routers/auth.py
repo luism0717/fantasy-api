@@ -16,5 +16,7 @@ def register_user(user_register: schemas.UserRegister, db: Session = Depends(get
 
 @router.post("/login", response_model=schemas.TokenResponse)
 def login_user(db: Session = Depends(get_db), form_data: OAuth2PasswordRequestForm = Depends()):
+    """OAuth2 password flow: send `username` and `password` form-encoded (not JSON). Returns a JWT
+    bearer token."""
     token = auth_service.login_user(db, form_data.username, form_data.password)
     return {"access_token": token, "token_type": "bearer"}

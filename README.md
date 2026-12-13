@@ -38,8 +38,8 @@ http://localhost:8000/docs to click through every endpoint.
 ## API at a Glance
 
 Resources live under `/api/v1`: **auth**, **players**, **leagues** (create / join by invite code),
-**rosters**, and **games** (solo all-time game: create, draft, simulate, results). Auth is a JWT bearer token. The full route table with auth requirements is in
-[docs/api.md](docs/api.md), and every endpoint is explorable at http://localhost:8000/docs.
+**rosters**, and **games** (solo all-time game: create, draft, simulate, results). Auth is a JWT bearer token. Every endpoint, with its auth requirements and error cases, is documented
+in the interactive docs at http://localhost:8000/docs.
 
 ---
 
@@ -72,8 +72,7 @@ startup. The compose file uses insecure dev defaults; set `SECRET_KEY` and `POST
 in your environment for anything beyond local use.
 
 Prefer running without Docker, running tests, or making an admin user? See
-[docs/local-setup.md](docs/local-setup.md). Code layout is in
-[docs/project-structure.md](docs/project-structure.md); design is in
+[docs/local-setup.md](docs/local-setup.md). Design is in
 [docs/architecture.md](docs/architecture.md), and the all-time game's design is in
 [docs/design/fantasy-all-time.md](docs/design/fantasy-all-time.md); the frontend's is in
 [docs/design/frontend.md](docs/design/frontend.md).
@@ -93,5 +92,4 @@ grouped by [milestone](https://github.com/luism0717/fantasy-api/milestones). In 
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Licensed under the [MIT License](LICENSE). What I learned
-building this: [docs/learning-notes.md](docs/learning-notes.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md). Licensed under the [MIT License](LICENSE).

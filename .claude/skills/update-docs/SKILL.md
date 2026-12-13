@@ -4,16 +4,12 @@ description: Update the docs to match the code. Use after any change.
 ---
 1. Get the change set: `git diff main --stat` plus `git status --short`.
 2. Map changes to docs using the table below. Read only the affected docs.
-   - routes/auth requirements -> `docs/api.md`
+   - route behavior, auth, status codes -> the route's docstring in `backend/app/routers/` (it is the API reference; Swagger at `/docs` renders it). After a docstring or schema change run `npm run gen:api` and keep `schema.d.ts` in the change
    - models, data flow, auth, deployment -> `docs/architecture.md` (+ README mermaid if the flow changes)
-   - file/dir added, moved, removed; migrations list -> `docs/project-structure.md`
-   - setup, env vars, commands -> `docs/local-setup.md`, `backend/.env.example`
-   - `frontend/` files added, moved, removed -> `docs/project-structure.md`; its scripts, env vars, Node version -> `docs/local-setup.md`, `CONTRIBUTING.md`; screens/routes/conventions that differ from the design -> `docs/design/frontend.md`
-   - `docker-compose.yml`, `.github/workflows/*` -> commands/checks docs: `docs/local-setup.md`, `CONTRIBUTING.md`
-   - workflow/style/checks -> `CONTRIBUTING.md`
+   - setup, env vars, commands, scripts, Node version -> `docs/local-setup.md`, `backend/.env.example`
+   - `docker-compose.yml`, `.github/workflows/*`, lint rules, skills or the agent flow -> `CONTRIBUTING.md`
    - features, stack, roadmap -> `README.md`
-   - new concept learned -> `docs/learning-notes.md`
-   - design/spikes -> `docs/design/`, `docs/spike-*.md`
-3. Verify claims against code, don't trust the doc: route tables vs `backend/app/routers/` + `backend/app/main.py`, file tree vs `ls backend/app backend/tests`, migration list vs `backend/migrations/versions/`, env vars vs `backend/app/config.py` and `backend/.env.example`, commands vs `.github/workflows/ci.yml` and `frontend.yml`, `frontend/package.json` scripts, `ls frontend/src frontend/src/features`.
+   - screens, routes or conventions that differ from the design -> `docs/design/frontend.md`; game rules -> `docs/design/fantasy-all-time.md`; data findings -> `docs/spike-*.md`
+3. Verify claims against code, don't trust the doc: env vars vs `backend/app/config.py` and `backend/.env.example`, commands vs `.github/workflows/ci.yml`, `frontend.yml` and `frontend/package.json` scripts, route docstrings vs the service's actual errors.
 4. Edit docs minimally: fix what is wrong or missing, keep existing tone/format, no rewrites. Update the README roadmap summary to match the milestones.
 5. Output: list of docs changed with one line each, plus docs checked and found current. Do not commit.

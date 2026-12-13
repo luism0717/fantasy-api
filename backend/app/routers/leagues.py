@@ -16,6 +16,7 @@ def create_league(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
+    """The caller becomes commissioner and an invite code is generated."""
     return league_service.create_league(db, league, current_user)
 
 
@@ -36,4 +37,5 @@ def join_league(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
+    """Join with the invite code, creating a team (403 on a bad code, 400 if the league is full)."""
     return league_service.join_league(db, league_id, team, current_user)

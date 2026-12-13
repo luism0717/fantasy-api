@@ -219,9 +219,9 @@ Anything the frontend needs from the API that does not exist is an issue, never 
 - **Frontend PRs** that depend on a gap link its issue. A workaround in code carries a one-line comment naming the issue, and is removed when the gap closes.
 - The change itself follows the backend rules in `CLAUDE.md` (router, service, test, migration if the schema changes).
 
-**Gaps already known** (filed; #48, pick history for the draft board, is a fifth and is resolved: `GET /games/{id}/picks`, see `docs/api.md`):
+**Gaps already known** (filed; #48, pick history for the draft board, is a fifth and is resolved: `GET /games/{id}/picks`, see its route docstring):
 1. **List my games (#47).** There is no `GET /games`, so the app cannot offer "resume a game" once the URL is lost. Workaround: remember the last game id in `localStorage` and bookmark the URL.
-2. **Current round's season in game state (#51).** Done: `current_pick` in `GET /games/{id}` now carries `season`, so the draft screen no longer reads it from the pool; see `docs/api.md`.
+2. **Current round's season in game state (#51).** Done: `current_pick` in `GET /games/{id}` now carries `season`, so the draft screen no longer reads it from the pool; see its route docstring.
 3. **Typed `status` values (#53).** Done: `schemas.py` uses a `GameStatus` `Literal`, so the OpenAPI types list the four states.
 4. **Cookie-based auth (#52, also an enhancement).** The token is stored in `localStorage` (section 5), which any XSS can read. Proposed backend change: `POST /auth/login` sets an `httpOnly`, `Secure`, `SameSite` cookie, a logout endpoint clears it, state-changing requests get CSRF protection, and CORS sets `allow_credentials` with explicit origins. Frontend change after that: stop storing and attaching the token, send `credentials: 'include'`, and add the CSRF header (all in `api/client.ts` and the auth feature). Not needed while the project is undeployed; do it before any deployment. Labels: `api-gap` and `enhancement`.
 

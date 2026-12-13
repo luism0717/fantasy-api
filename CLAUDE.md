@@ -1,6 +1,6 @@
 # fantasy-api
 
-FastAPI + PostgreSQL + SQLAlchemy + Alembic learning project. Layout: `docs/project-structure.md`.
+FastAPI + PostgreSQL + SQLAlchemy + Alembic learning project.
 
 ## Direction
 Fantasy football "all-time" game on nflverse data: spin a random season, snake-draft a team, simulate season + playoffs (solo mode vs AI teams).
@@ -40,4 +40,4 @@ Design: `docs/design/fantasy-all-time.md`. Roadmap: GitHub issues/milestones.
 
 ## Token hygiene
 - `git diff --stat` before a full diff; read file ranges, not whole files; `pytest -q` and show only failures.
-- Reads of `backend/data`, `.venv`, `node_modules`, `dist`, `.env` and `schema.d.ts` are denied in `.claude/settings.json`; grep `schema.d.ts` for a path or type instead.
+- Reads of `backend/data`, `.venv`, `node_modules`, `dist`, `.env` and `schema.d.ts` are denied in `.claude/settings.json`, and that blocks `grep` on them too. To see what the API offers, grep `backend/openapi.json` (written by `npm run gen:api`) or read `backend/app/routers/`.

@@ -14,7 +14,10 @@ export interface paths {
         /** Get Players */
         get: operations["get_players_api_v1_players__get"];
         put?: never;
-        /** Create Player */
+        /**
+         * Create Player
+         * @description Admin only.
+         */
         post: operations["create_player_api_v1_players__post"];
         delete?: never;
         options?: never;
@@ -33,7 +36,10 @@ export interface paths {
         get: operations["get_player_api_v1_players__player_id__get"];
         put?: never;
         post?: never;
-        /** Remove Player */
+        /**
+         * Remove Player
+         * @description Admin only. Also drops the player from all rosters.
+         */
         delete: operations["remove_player_api_v1_players__player_id__delete"];
         options?: never;
         head?: never;
@@ -66,7 +72,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Login User */
+        /**
+         * Login User
+         * @description OAuth2 password flow: send `username` and `password` form-encoded (not JSON). Returns a JWT
+         *     bearer token.
+         */
         post: operations["login_user_api_v1_auth_login_post"];
         delete?: never;
         options?: never;
@@ -84,7 +94,10 @@ export interface paths {
         /** Get Leagues */
         get: operations["get_leagues_api_v1_leagues__get"];
         put?: never;
-        /** Create League */
+        /**
+         * Create League
+         * @description The caller becomes commissioner and an invite code is generated.
+         */
         post: operations["create_league_api_v1_leagues__post"];
         delete?: never;
         options?: never;
@@ -118,7 +131,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Join League */
+        /**
+         * Join League
+         * @description Join with the invite code, creating a team (403 on a bad code, 400 if the league is full).
+         */
         post: operations["join_league_api_v1_leagues__league_id__join_post"];
         delete?: never;
         options?: never;
@@ -135,7 +151,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Add To Roster */
+        /**
+         * Add To Roster
+         * @description Team owner only (403 otherwise; 400 if the player is already on the roster).
+         */
         post: operations["add_to_roster_api_v1_rosters__post"];
         delete?: never;
         options?: never;
@@ -170,7 +189,10 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Remove From Roster */
+        /**
+         * Remove From Roster
+         * @description Team owner only (403 otherwise).
+         */
         delete: operations["remove_from_roster_api_v1_rosters__roster_id__delete"];
         options?: never;
         head?: never;
@@ -186,7 +208,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create Game */
+        /**
+         * Create Game
+         * @description Create a solo game. `num_teams` is 4-12. Teams take `draft_slot` 1..N with the human in a
+         *     random slot; AI teams pick until the human's turn. Saved in one transaction, so a failure
+         *     leaves no game behind.
+         */
         post: operations["create_game_api_v1_games_post"];
         delete?: never;
         options?: never;
@@ -201,7 +228,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Game */
+        /**
+         * Get Game
+         * @description Game state (404 if not your game). While drafting, `current_pick.season` is the season being
+         *     drafted (the human's rerolled one on their pick); otherwise `current_pick` is null.
+         */
         get: operations["get_game_api_v1_games__game_id__get"];
         put?: never;
         post?: never;
@@ -218,7 +249,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Team */
+        /**
+         * Get Team
+         * @description A team's roster (404 if not your game or the team is not in it): each player's slot, season
+         *     and fantasy points for weeks 1-17 (0.0 on a bye).
+         */
         get: operations["get_team_api_v1_games__game_id__teams__team_id__get"];
         put?: never;
         post?: never;
@@ -235,10 +270,19 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Picks */
+        /**
+         * Get Picks
+         * @description Pick history for the draft board, in pick order, at any game status (404 if not your game).
+         *     Not paginated: at most 108 picks.
+         */
         get: operations["get_picks_api_v1_games__game_id__picks_get"];
         put?: never;
-        /** Make Pick */
+        /**
+         * Make Pick
+         * @description Draft a player-season from the current pick's season into the first open slot that fits
+         *     (400 if unavailable or no open slot, 409 if not drafting or not your turn). AI teams then pick
+         *     up to the next human turn; after the last pick `status` becomes `regular_season`.
+         */
         post: operations["make_pick_api_v1_games__game_id__picks_post"];
         delete?: never;
         options?: never;
@@ -255,7 +299,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Reroll */
+        /**
+         * Reroll
+         * @description Reroll the season for the human's current pick (409 if not drafting, not your turn, or 2
+         *     rerolls already used).
+         */
         post: operations["reroll_api_v1_games__game_id__reroll_post"];
         delete?: never;
         options?: never;
@@ -270,7 +318,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Pool */
+        /**
+         * Get Pool
+         * @description Draftable players for the current pick's season, best season points first (404 if not your
+         *     game, 409 if not drafting). Creates and stores the round's season spin on first access.
+         */
         get: operations["get_pool_api_v1_games__game_id__pool_get"];
         put?: never;
         post?: never;
@@ -289,7 +341,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Simulate */
+        /**
+         * Simulate
+         * @description Play the regular season, then the playoff and consolation brackets, in one transaction (409
+         *     unless the game is in `regular_season`, so also on a second call).
+         */
         post: operations["simulate_api_v1_games__game_id__simulate_post"];
         delete?: never;
         options?: never;
@@ -304,7 +360,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Results */
+        /**
+         * Results
+         * @description Final results of a completed game (404 if not your game, 409 if not `complete`): standings in
+         *     seed order, every matchup, and the human team's week-by-week scores.
+         */
         get: operations["results_api_v1_games__game_id__results_get"];
         put?: never;
         post?: never;
