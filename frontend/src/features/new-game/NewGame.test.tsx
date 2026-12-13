@@ -30,9 +30,7 @@ function renderNewGame() {
 }
 
 async function start(teams: string) {
-  const input = screen.getByLabelText(/Number of teams/);
-  await userEvent.clear(input);
-  await userEvent.type(input, teams);
+  await userEvent.selectOptions(screen.getByLabelText(/Number of teams/), teams);
   await userEvent.click(screen.getByRole("button", { name: "Start game" }));
 }
 
@@ -61,7 +59,14 @@ describe("new game", () => {
     expect(body).toEqual({ num_teams: 6 });
   });
 
-  it("shows the validation error for a bad count", async () => {
+  it("offers 4 to 12 teams, defaulting to 8", () => {
+    renderNewGame();
+    const options = screen.getAllByRole("option").map((o) => o.textContent);
+    expect(options).toEqual(["4", "5", "6", "7", "8", "9", "10", "11", "12"]);
+    expect(screen.getByLabelText(/Number of teams/)).toHaveValue("8");
+  });
+
+  it("shows a validation error from the server", async () => {
     server.use(
       http.post("*/api/v1/games", () =>
         HttpResponse.json(
@@ -79,7 +84,7 @@ describe("new game", () => {
       ),
     );
     const router = renderNewGame();
-    await start("3");
+    await start("4");
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Input should be greater than or equal to 4",
     );

@@ -2,6 +2,8 @@ import { type FormEvent } from "react";
 import { errorMessage } from "@/api/client";
 import { useCreateGame } from "./useCreateGame";
 
+const TEAM_COUNTS = Array.from({ length: 9 }, (_, i) => i + 4);
+
 export default function NewGame() {
   const createGame = useCreateGame();
 
@@ -17,13 +19,15 @@ export default function NewGame() {
       <form onSubmit={onSubmit} className="space-y-3">
         <label className="block text-sm">
           Number of teams
-          <input
+          <select
             name="num_teams"
-            type="number"
             defaultValue={8}
-            required
             className="mt-1 w-full rounded border px-2 py-1"
-          />
+          >
+            {TEAM_COUNTS.map((n) => (
+              <option key={n}>{n}</option>
+            ))}
+          </select>
         </label>
         {createGame.isError && (
           <p role="alert" className="text-sm text-red-600">
