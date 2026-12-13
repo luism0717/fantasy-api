@@ -42,7 +42,7 @@ backend/tests/
 └── test_simulation.py # Weekly scoring, regular-season schedule, results, standings tiebreaks, brackets (byes, reseeding, ties), simulate and results routes
 backend/Dockerfile                # Container image (runs migrations, then uvicorn)
 docker-compose.yml               # Local stack (db + api), builds from backend/
-backend/Procfile                 # `release` runs migrations, `web` starts the server (not deployed)
+Procfile                         # `release` runs migrations, `web` starts the server (not deployed)
 backend/alembic.ini, backend/.env.example   # Migration config, env template
 .pre-commit-config.yaml, LICENSE # Hooks, license
 docs/, .claude/                  # Documentation; Claude Code skills and agents

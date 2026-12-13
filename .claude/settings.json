@@ -1,6 +1,6 @@
 {
   "permissions": {
-    "deny": ["Read(./data/**)", "Read(./.venv/**)", "Read(./backend/data/**)", "Read(./backend/.venv/**)"]
+    "deny": ["Read(./backend/data/**)", "Read(./backend/.venv/**)"]
   },
   "hooks": {
     "PostToolUse": [
