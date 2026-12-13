@@ -64,7 +64,7 @@ flowchart TD
 
 ## Style
 
-- Formatting and linting are handled by `ruff` (config in `backend/pyproject.toml`). It also bans `HTTPException` outside routers and `security.py`, `os.environ`/`os.getenv` outside `config.py`, and hardcoded secrets; `tests/test_layering.py` and ESLint's `fetch` ban cover the rest of the layering rules.
+- Formatting and linting are handled by `ruff` (config in `backend/pyproject.toml`).
 - Keep routers thin; put logic and DB queries in `backend/app/services/` and raise `ServiceError`
   subclasses (see `backend/app/services/errors.py`) rather than `HTTPException`.
 - New routes go under the `/api/v1` router in `backend/app/main.py`.

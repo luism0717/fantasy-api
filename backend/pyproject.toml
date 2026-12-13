@@ -51,13 +51,10 @@ check_untyped_defs = true
 exclude = ["migrations/"]
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
-"fastapi.HTTPException".msg = "Services raise a ServiceError subclass (app/services/errors.py); routers and security.py may use HTTPException."
+"fastapi.HTTPException".msg = "Raise a ServiceError subclass (app/services/errors.py); only app/security.py uses HTTPException."
 "os.environ".msg = "Read config through app.config.settings."
 "os.getenv".msg = "Read config through app.config.settings."
 
 [tool.ruff.lint.per-file-ignores]
-"app/routers/*" = ["TID251"]
-"app/security.py" = ["TID251"]
-"tests/*" = ["TID251", "S105", "S106"]
-"scripts/*" = ["TID251"]
-"migrations/*" = ["TID251"]
+"app/security.py" = ["TID251"]  # auth dependencies raise HTTPException 401/403 by design
+"tests/*" = ["S105", "S106"]  # fixtures use throwaway passwords
