@@ -1,8 +1,8 @@
 # Spike: nflverse weekly data (issue #9)
 
-**Verdict: the data is sufficient. No design change needed.** Script: [scripts/nflverse_spike.py](../scripts/nflverse_spike.py)
-(stdlib only). Run it against a folder of downloaded CSVs:
-`python scripts/nflverse_spike.py "Peyton Manning:2004"` (game log) or `python scripts/nflverse_spike.py --pool 2004 --top 25` (ranked player pool). Download data first with `scripts/download_nflverse.py`.
+**Verdict: the data is sufficient. No design change needed.** Script: [backend/scripts/nflverse_spike.py](../backend/scripts/nflverse_spike.py)
+(stdlib only). Run it from `backend/` against a folder of downloaded CSVs:
+`python backend/scripts/nflverse_spike.py "Peyton Manning:2004"` (game log) or `python backend/scripts/nflverse_spike.py --pool 2004 --top 25` (ranked player pool). Download data first with `backend/scripts/download_nflverse.py`.
 
 ## Source
 Release tag `player_stats` of `nflverse/nflverse-data`, one file per season, 1999-2024 (26 seasons; the `stats_player_week` files for 2002 and 2019 are currently missing, see #12 below):
@@ -25,7 +25,7 @@ Compared for 1999, 2004, 2022 and 2024. Ingest uses `stats_player_week_*`.
 - Kickers: 26-59 more K rows per season in the new file than in the kicking file; not investigated.
 
 ## 1. Coverage back to 1999
-All five positions have weekly lines in every season 1999-2024. Reproduce with `python scripts/nflverse_spike.py`, which prints
+All five positions have weekly lines in every season 1999-2024. Reproduce with `python backend/scripts/nflverse_spike.py`, which prints
 a "Team-games with data vs expected" section. A team-game counts as present if the team has at least one offensive line in that
 week; expected is teams x games (31 teams 1999-2001, 32 from 2002; 16 games, 17 from 2021).
 

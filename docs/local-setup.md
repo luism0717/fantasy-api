@@ -3,7 +3,7 @@
 **1. Clone and install dependencies**
 ```bash
 git clone https://github.com/luism0717/fantasy-api
-cd fantasy-api
+cd fantasy-api/backend
 uv sync   # creates .venv from uv.lock (install uv: https://docs.astral.sh/uv/)
 source .venv/bin/activate
 ```
@@ -25,7 +25,7 @@ GRANT ALL ON SCHEMA public TO fantasy_user;
 exit
 ```
 
-**3. Create a `.env` file**
+**3. Create a `backend/.env` file**
 ```bash
 cp .env.example .env
 ```
@@ -33,7 +33,7 @@ Required: `DATABASE_URL`, `SECRET_KEY`, `CORS_ORIGINS` (comma-separated). Option
 `ACCESS_TOKEN_EXPIRE_MINUTES` (default 1440). `TEST_DATABASE_URL` is required to run the tests.
 The app refuses to start if required settings are missing.
 
-**4. Apply database migrations**
+**4. Apply database migrations** (all remaining commands run from `backend/`)
 ```bash
 alembic upgrade head
 ```

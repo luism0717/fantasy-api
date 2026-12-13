@@ -16,7 +16,7 @@ services:
       retries: 10
 
   api:
-    build: .
+    build: ./backend
     depends_on:
       db:
         condition: service_healthy

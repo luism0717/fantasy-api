@@ -1,7 +1,7 @@
 # Project structure
 
 ```
-app/
+backend/app/
 ├── main.py          # App entry point: CORS, error handler, /api/v1 router, / and /health
 ├── config.py        # Settings loaded from env vars / .env (pydantic-settings)
 ├── database.py      # PostgreSQL connection and session management
@@ -26,9 +26,9 @@ app/
     ├── draft.py     # Draft helpers: snake order, open slots, seeded round season spin, reroll, pool, AI picks, create game, submit pick
     ├── simulation.py  # Weekly team scores (weeks 1-17), regular-season schedule + results, standings order, playoff/consolation brackets, champion and trophy
     └── nflverse.py  # nflverse ingest: CSV adapter, PPR scoring, upsert into nfl_players/player_weeks
-scripts/             # download_nflverse.py (fetch CSVs), ingest_nflverse.py (load them), nflverse_spike.py (issue #9 analysis)
-migrations/          # Alembic environment and versions/ (0001 initial schema, 0002 users.is_admin, 0003 constraints, 0004 NOT NULL defaults + max_teams check, 0005 game/draft/matchup tables, 0006 nfl_players + player_weeks)
-tests/
+backend/scripts/     # download_nflverse.py (fetch CSVs), ingest_nflverse.py (load them), nflverse_spike.py (issue #9 analysis)
+backend/migrations/  # Alembic environment and versions/ (0001 initial schema, 0002 users.is_admin, 0003 constraints, 0004 NOT NULL defaults + max_teams check, 0005 game/draft/matchup tables, 0006 nfl_players + player_weeks)
+backend/tests/
 ├── conftest.py      # Shared test config and isolated test database
 ├── test_health.py   # Health check tests
 ├── test_auth.py     # Auth endpoint tests
@@ -40,12 +40,14 @@ tests/
 ├── test_nflverse.py # nflverse ingest: parsing, scoring, idempotent upsert
 ├── test_draft.py    # Snake order, season spin, rerolls, pool, solo draft and AI picks
 └── test_simulation.py # Weekly scoring, regular-season schedule, results, standings tiebreaks, brackets (byes, reseeding, ties), simulate and results routes
-Dockerfile, docker-compose.yml   # Container image (runs migrations, then uvicorn) and local stack
+backend/Dockerfile                # Container image (runs migrations, then uvicorn)
+docker-compose.yml               # Local stack (db + api), builds from backend/
 Procfile                         # `release` runs migrations, `web` starts the server (not deployed)
-alembic.ini, .env.example, .pre-commit-config.yaml, LICENSE   # Migration config, env template, hooks, license
+backend/alembic.ini, backend/.env.example   # Migration config, env template
+.pre-commit-config.yaml, LICENSE # Hooks, license
 docs/, .claude/                  # Documentation; Claude Code skills and agents
 .github/workflows/ci.yml         # Lint, migration check, tests + coverage
-pyproject.toml, uv.lock          # Dependencies (runtime + dev group), lock file, ruff/pytest/mypy config
+backend/pyproject.toml, backend/uv.lock # Dependencies (runtime + dev group), lock file, ruff/pytest/mypy config
 ```
 
 Request flow: router -> service -> database. Services raise `ServiceError` subclasses, and

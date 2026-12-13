@@ -8,6 +8,7 @@ The quickest path is Docker (`docker compose up --build`). For development with 
 linting, follow [docs/local-setup.md](docs/local-setup.md).
 
 ```bash
+cd backend
 uv sync
 pre-commit install
 ```
@@ -15,10 +16,10 @@ pre-commit install
 ## Workflow
 
 1. Branch off `main` (`feat/...`, `fix/...`).
-2. Make your change. If you edit `app/models.py`, add an Alembic migration
+2. Make your change. If you edit `backend/app/models.py`, add an Alembic migration
    (`alembic revision --autogenerate -m "..."`) and review it.
-3. Add or update tests in `tests/`.
-4. Run the checks CI runs:
+3. Add or update tests in `backend/tests/`.
+4. Run the checks CI runs (from `backend/`):
    ```bash
    ruff check . && ruff format --check .
    alembic upgrade head && alembic check
@@ -29,10 +30,10 @@ pre-commit install
 
 ## Style
 
-- Formatting and linting are handled by `ruff` (config in `pyproject.toml`).
-- Keep routers thin; put logic and DB queries in `app/services/` and raise `ServiceError`
-  subclasses (see `app/services/errors.py`) rather than `HTTPException`.
-- New routes go under the `/api/v1` router in `app/main.py`.
+- Formatting and linting are handled by `ruff` (config in `backend/pyproject.toml`).
+- Keep routers thin; put logic and DB queries in `backend/app/services/` and raise `ServiceError`
+  subclasses (see `backend/app/services/errors.py`) rather than `HTTPException`.
+- New routes go under the `/api/v1` router in `backend/app/main.py`.
 
 ## License
 
