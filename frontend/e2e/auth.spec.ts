@@ -1,8 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("register, auth guard, log in", async ({ page }) => {
-  const id = Date.now().toString(36);
-  const username = `smoke_${id}`;
+  const username = `smoke_${Date.now().toString(36)}`;
   const password = "smoke-password-1";
 
   await page.goto("/register");
