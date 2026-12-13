@@ -202,6 +202,7 @@ class CurrentPick(BaseModel):
     round: int
     pick_no: int
     team_id: int
+    season: int
 
 
 class GameState(BaseModel):
