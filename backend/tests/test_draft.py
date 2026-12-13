@@ -505,3 +505,31 @@ def test_pick_in_missing_game_returns_404(client):
         "/api/v1/games/999/picks", json={"gsis_id": "QB1"}, headers=login_headers(client)
     )
     assert response.status_code == 404
+
+
+def test_list_games_returns_only_callers_games_newest_first(client):
+    headers = login_headers(client)
+    other = login_headers(client, "otto")
+    with TestingSessionLocal() as db:
+        first = _game(db).id
+        second = _game(db).id
+        theirs = _game(db, "otto").id
+    mine = client.get("/api/v1/games", headers=headers)
+    assert mine.status_code == 200
+    assert [g["id"] for g in mine.json()] == [second, first]
+    assert set(mine.json()[0]) == {"id", "status", "num_teams", "created_at"}
+    assert [g["id"] for g in client.get("/api/v1/games", headers=other).json()] == [theirs]
+
+
+def test_list_games_paginates_and_is_empty_without_games(client):
+    headers = login_headers(client)
+    assert client.get("/api/v1/games", headers=headers).json() == []
+    with TestingSessionLocal() as db:
+        ids = [_game(db).id for _ in range(3)]
+    page = client.get("/api/v1/games?limit=1&offset=1", headers=headers).json()
+    assert [g["id"] for g in page] == [ids[1]]
+    assert client.get("/api/v1/games?limit=0", headers=headers).status_code == 422
+
+
+def test_list_games_requires_auth(client):
+    assert client.get("/api/v1/games").status_code == 401
