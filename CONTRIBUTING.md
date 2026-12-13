@@ -28,7 +28,23 @@ pre-commit install
    ```
    For frontend changes, run `npm ci`, `npm run lint`, `format:check`, `typecheck`, `test` and
    `build` from `frontend/`; after backend schema changes also `npm run gen:api`.
+   The Playwright smoke test (`npm run e2e`, first `npx playwright install chromium`) needs the
+   API and Postgres up: `docker compose up -d --build db api`.
 5. Open a pull request describing what changed and why.
+
+## CI pipelines
+
+One workflow file per area, named `<area>-ci.yml`, in `.github/workflows/`:
+
+| File | Runs |
+|---|---|
+| `backend-ci.yml` | ruff, mypy, migrations, pytest. Every PR |
+| `frontend-ci.yml` | lint, format, typecheck, Vitest, build, generated-types check. Every PR |
+| `e2e-ci.yml` | Playwright against the compose `db` and `api`. Only PRs touching `frontend/`, `backend/` or `docker-compose.yml` |
+
+**Placement rule:** fast checks that must always report go in a workflow with no `paths:` filter. A slow check gets its own workflow file, because `paths:` applies to a whole file, not to one job.
+
+**Required-check risk:** if branch protection requires a check from a path-filtered workflow, a PR that skips the filter never gets that check and cannot merge (it waits on "Expected" forever). Do not mark `E2E CI` as required. To require a slow check, drop the `paths:` filter and skip the slow steps inside the job instead.
 
 ## Working with an agent
 
