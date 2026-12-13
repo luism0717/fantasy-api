@@ -40,4 +40,4 @@ Design: `docs/design/fantasy-all-time.md`. Roadmap: GitHub issues/milestones.
 
 ## Token hygiene
 - `git diff --stat` before a full diff; read file ranges, not whole files; `pytest -q` and show only failures.
-- Reads of `backend/data`, `.venv`, `node_modules`, `dist`, `.env` and `schema.d.ts` are denied in `.claude/settings.json`, and that blocks `grep` on them too. To see what the API offers, grep `backend/openapi.json` (written by `npm run gen:api`) or read `backend/app/routers/`.
+- Reads of `backend/data`, `.venv`, `node_modules`, `dist`, `.env` and `schema.d.ts` are denied in `.claude/settings.json`, and that blocks `grep` on them too. To see what the API offers, grep `backend/openapi.json` (gitignored; run `npm run gen:api` first if it is missing or the backend changed) or read `backend/app/routers/`.
