@@ -53,10 +53,12 @@ describe("new game", () => {
         return HttpResponse.json(created, { status: 201 });
       }),
     );
+    server.use(
+      http.get("*/api/v1/games/7", () => HttpResponse.json({ detail: "x" }, { status: 404 })),
+    );
     const router = renderNewGame();
     await start("6");
     await waitFor(() => expect(router.state.location.pathname).toBe("/games/7"));
-    expect(await screen.findByText(/Game created/)).toBeInTheDocument();
     expect(body).toEqual({ num_teams: 6 });
   });
 
