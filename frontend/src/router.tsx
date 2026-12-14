@@ -2,6 +2,8 @@ import { createBrowserRouter, Navigate } from "react-router";
 import Login from "@/features/auth/Login";
 import Register from "@/features/auth/Register";
 import RequireAuth from "@/features/auth/RequireAuth";
+import Draft from "@/features/draft/Draft";
+import GameRedirect from "@/features/game-redirect/GameRedirect";
 import NewGame from "@/features/new-game/NewGame";
 
 export const routes = [
@@ -12,11 +14,8 @@ export const routes = [
     children: [
       { path: "/", element: <Navigate to="/games/new" replace /> },
       { path: "/games/new", element: <NewGame /> },
-      // Placeholder until #45 adds the redirect to the draft or results screen.
-      {
-        path: "/games/:gameId",
-        element: <p className="p-4">Game created. The draft screen is coming.</p>,
-      },
+      { path: "/games/:gameId", element: <GameRedirect /> },
+      { path: "/games/:gameId/draft", element: <Draft /> },
       { path: "*", element: <p className="p-4">Not found</p> },
     ],
   },
