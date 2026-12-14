@@ -42,11 +42,11 @@ describe("auth", () => {
         return HttpResponse.json({ access_token: "tok", token_type: "bearer" });
       }),
     );
-    const router = renderAt("/login?next=/games/7/draft");
+    const router = renderAt("/login?next=/games/7/nope");
     await logIn();
     await screen.findByText("Not found");
     expect(getToken()).toBe("tok");
-    expect(router.state.location.pathname).toBe("/games/7/draft");
+    expect(router.state.location.pathname).toBe("/games/7/nope");
   });
 
   it("shows the server detail on bad credentials", async () => {
