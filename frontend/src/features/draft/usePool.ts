@@ -1,9 +1,11 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api } from "@/api/client";
 import { keys } from "@/api/keys";
+import type { paths } from "@/api/schema";
 
-export const POSITIONS = ["QB", "RB", "WR", "TE", "K"] as const;
-export type Position = (typeof POSITIONS)[number];
+type PoolQuery = NonNullable<paths["/api/v1/games/{game_id}/pool"]["get"]["parameters"]["query"]>;
+export type Position = NonNullable<PoolQuery["position"]>;
+export const POSITIONS = ["QB", "RB", "WR", "TE", "K"] as const satisfies readonly Position[];
 
 type PoolParams = { position?: Position; limit: number; offset: number };
 
