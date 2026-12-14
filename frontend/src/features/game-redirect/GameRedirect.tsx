@@ -6,9 +6,9 @@ import { useGame } from "@/features/draft/useGame";
 export default function GameRedirect() {
   const gameId = Number(useParams().gameId);
   const game = useGame(gameId);
-  const status = (game.error as { status?: number } | null)?.status;
+  const errorStatus = (game.error as { status?: number } | null)?.status;
 
-  if (status === 403 || status === 404) return <EmptyState message="Not found" />;
+  if (errorStatus === 403 || errorStatus === 404) return <EmptyState message="Not found" />;
   return (
     <QueryState query={game}>
       {({ status }) => (

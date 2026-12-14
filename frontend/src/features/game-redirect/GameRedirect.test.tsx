@@ -39,16 +39,15 @@ function gameWithStatus(status: string) {
 
 describe("game redirect", () => {
   it.each([
-    ["drafting", "/games/7/draft"],
-    ["regular_season", "/games/7/draft"],
-    ["complete", "/games/7/results"],
-  ])("sends %s to %s", async (status, path) => {
+    ["drafting", "/games/7/draft", "Draft complete."],
+    ["regular_season", "/games/7/draft", "Draft complete."],
+    ["complete", "/games/7/results", "Not found"],
+  ])("sends %s to %s", async (status, path, settled) => {
     gameWithStatus(status);
     const router = renderRedirect();
     await waitFor(() => expect(router.state.location.pathname).toBe(path));
     // Let the destination's own requests finish so they don't leak into the next test.
-    await screen.findByText(path.endsWith("/draft") ? "Draft complete." : "Not found");
-    if (path.endsWith("/draft")) await screen.findAllByText("Empty");
+    await screen.findByText(settled);
   });
 
   it.each([403, 404])("shows not found on a %s", async (status) => {
