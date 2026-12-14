@@ -90,10 +90,10 @@ describe("draft", () => {
 });
 
 describe("draft pool", () => {
-  const rows = (n: number, from = 0) =>
+  const rows = (n: number) =>
     Array.from({ length: n }, (_, i) => ({
-      gsis_id: `p${from + i}`,
-      name: `Player ${from + i}`,
+      gsis_id: `p${i}`,
+      name: `Player ${i}`,
       position: "QB",
       season: 1999,
       fantasy_points: 300 - i,
@@ -111,7 +111,7 @@ describe("draft pool", () => {
       http.get("*/api/v1/games/7/pool", ({ request }) => {
         const url = new URL(request.url);
         queries.push(url.search);
-        return HttpResponse.json(rows(url.searchParams.get("offset") === "0" ? 10 : 3, 0));
+        return HttpResponse.json(rows(url.searchParams.get("offset") === "0" ? 10 : 3));
       }),
       http.post("*/api/v1/games/7/picks", async ({ request }) => {
         picked = await request.json();

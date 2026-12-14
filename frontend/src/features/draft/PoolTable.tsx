@@ -11,6 +11,12 @@ export default function PoolTable({ gameId, canPick }: { gameId: number; canPick
   const [offset, setOffset] = useState(0);
   const pool = usePool(gameId, { position: position || undefined, limit: PAGE_SIZE, offset });
   const pick = usePick(gameId);
+  const go = (nextPosition: Position | "", nextOffset: number) => {
+    setPosition(nextPosition);
+    setOffset(nextOffset);
+    pick.reset();
+  };
+  const hasNext = (pool.data?.length ?? 0) === PAGE_SIZE;
 
   return (
     <section aria-label="Player pool" className="space-y-2">
@@ -19,11 +25,7 @@ export default function PoolTable({ gameId, canPick }: { gameId: number; canPick
         Position
         <select
           value={position}
-          onChange={(e) => {
-            setPosition(e.target.value as Position | "");
-            setOffset(0);
-            pick.reset();
-          }}
+          onChange={(e) => go(e.target.value as Position | "", 0)}
           className="ml-2 rounded border px-2 py-1"
         >
           <option value="">All</option>
@@ -74,21 +76,15 @@ export default function PoolTable({ gameId, canPick }: { gameId: number; canPick
         <button
           type="button"
           disabled={offset === 0 || pool.isPlaceholderData}
-          onClick={() => {
-            setOffset(offset - PAGE_SIZE);
-            pick.reset();
-          }}
+          onClick={() => go(position, offset - PAGE_SIZE)}
           className="rounded border px-2 py-1 disabled:opacity-50"
         >
           Prev
         </button>
         <button
           type="button"
-          disabled={(pool.data?.length ?? 0) < PAGE_SIZE || pool.isPlaceholderData}
-          onClick={() => {
-            setOffset(offset + PAGE_SIZE);
-            pick.reset();
-          }}
+          disabled={!hasNext || pool.isPlaceholderData}
+          onClick={() => go(position, offset + PAGE_SIZE)}
           className="rounded border px-2 py-1 disabled:opacity-50"
         >
           Next
