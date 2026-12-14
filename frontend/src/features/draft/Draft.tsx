@@ -1,5 +1,6 @@
 import { useParams } from "react-router";
 import QueryState from "@/components/QueryState";
+import PoolTable from "./PoolTable";
 import RosterPanel from "./RosterPanel";
 import { useGame } from "./useGame";
 
@@ -25,6 +26,9 @@ export default function Draft() {
               )}
               <p className="text-sm">Rerolls used: {rerolls_used}</p>
             </header>
+            {current_pick && (
+              <PoolTable gameId={gameId} canPick={current_pick.team_id === human_team_id} />
+            )}
             <RosterPanel gameId={gameId} teamId={human_team_id} />
           </>
         )}
