@@ -160,7 +160,7 @@ frontend/
 
 **Loading, error and empty states (one pattern):** every data-driven screen renders through one `QueryState` component that takes the query result and a render function:
 - pending: a `Spinner` (no skeleton screens)
-- error: an `ErrorMessage` with the server's `detail` text and a "Try again" button that refetches. A 401 never reaches this (the client middleware redirects first)
+- error: an `ErrorMessage` with the server's `detail` text and a "Try again" button that refetches. A 401 never reaches this (the client middleware redirects first). Only shown when there is no data yet: a failed background refetch keeps the loaded data on screen
 - empty: an `EmptyState` with a message, only where an empty list is a normal result (for example a pool filtered to a position with no players)
 - success: the render function
 
