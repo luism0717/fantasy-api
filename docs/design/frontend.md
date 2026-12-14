@@ -129,7 +129,7 @@ The game id is in the URL, so a refresh or a bookmark keeps the game. The server
 
 Entering `/games/:gameId/draft` for a `complete` game redirects to results, and entering `/results` for any other status redirects to the draft. `/` redirects to `/games/new`.
 
-**Where the nine slot names live:** `frontend/src/lib/slots.ts`, one ordered constant: `QB, RB1, RB2, WR1, WR2, TE, FLEX1, FLEX2, K`, with each slot's display label. The API returns slot names as strings (`slot` on picks and roster players) and the backend owns the rules about which positions fit; the frontend list exists only to order and label the roster display, and a unit test fails if the server returns a slot not in the list.
+**Where the nine slot names live:** `frontend/src/lib/slots.ts`, one ordered constant: `QB, RB1, RB2, WR1, WR2, TE, FLEX1, FLEX2, K`, with each slot's display label. The API returns slot names as strings (`slot` on picks and roster players) and the backend owns the rules about which positions fit; the frontend list exists only to order and label the roster display. Nothing checks it against the server's slot names yet, so a renamed slot would silently drop out of the roster panel.
 
 **Alternatives considered:** *Game id in app state only:* a refresh would lose the game. *One mega-route with the screen decided by game status:* hides the URL, breaks back/forward and linking.
 
