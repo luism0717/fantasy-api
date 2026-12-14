@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import QueryState from "./QueryState";
@@ -40,6 +40,33 @@ describe("QueryState", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Game not found");
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("ok")).toBeInTheDocument();
+  });
+
+  it("keeps showing loaded data when a background refetch fails", async () => {
+    let calls = 0;
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    function Refetching() {
+      const query = useQuery({
+        queryKey: ["t"],
+        queryFn: () => (++calls === 1 ? Promise.resolve(["kept"]) : Promise.reject(new Error("x"))),
+      });
+      return (
+        <>
+          <button onClick={() => query.refetch()}>refetch</button>
+          <QueryState query={query}>{(data) => <p>{data.join(",")}</p>}</QueryState>
+        </>
+      );
+    }
+    render(
+      <QueryClientProvider client={client}>
+        <Refetching />
+      </QueryClientProvider>,
+    );
+    await screen.findByText("kept");
+    await userEvent.click(screen.getByRole("button", { name: "refetch" }));
+    await waitFor(() => expect(calls).toBe(2));
+    expect(screen.getByText("kept")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("shows the empty state only when asked to", async () => {

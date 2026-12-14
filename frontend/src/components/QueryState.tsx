@@ -11,8 +11,10 @@ type Props<T> = {
 };
 
 export default function QueryState<T>({ query, children, empty }: Props<T>) {
-  if (query.isPending) return <Spinner />;
-  if (query.isError) return <ErrorMessage error={query.error} onRetry={() => query.refetch()} />;
+  if (query.data === undefined) {
+    if (query.isError) return <ErrorMessage error={query.error} onRetry={() => query.refetch()} />;
+    return <Spinner />;
+  }
   if (empty?.when(query.data)) return <EmptyState message={empty.message} />;
   return children(query.data);
 }
