@@ -308,8 +308,8 @@ export interface paths {
         put?: never;
         /**
          * Reroll
-         * @description Reroll the season for the human's current pick (409 if not drafting, not your turn, or 2
-         *     rerolls already used).
+         * @description Reroll the season for the human's current pick (409 if not drafting, not your turn, or
+         *     `max_rerolls` already used).
          */
         post: operations["reroll_api_v1_games__game_id__reroll_post"];
         delete?: never;

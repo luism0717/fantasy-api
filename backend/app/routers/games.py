@@ -118,8 +118,8 @@ def reroll(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
-    """Reroll the season for the human's current pick (409 if not drafting, not your turn, or 2
-    rerolls already used)."""
+    """Reroll the season for the human's current pick (409 if not drafting, not your turn, or
+    `max_rerolls` already used)."""
     season, rerolls_used = draft_service.reroll(db, game_id, current_user)
     return {"season": season, "rerolls_used": rerolls_used}
 
