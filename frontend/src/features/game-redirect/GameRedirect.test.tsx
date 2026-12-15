@@ -31,6 +31,15 @@ function gameWithStatus(status: string) {
         current_pick: null,
       }),
     ),
+    http.get("*/api/v1/games/7/results", () =>
+      HttpResponse.json({
+        champion_team_id: 1,
+        trophy_team_id: 1,
+        standings: [],
+        matchups: [],
+        weeks: [],
+      }),
+    ),
     http.get("*/api/v1/games/7/teams/1", () =>
       HttpResponse.json({ team_id: 1, name: "You", players: [] }),
     ),
@@ -41,7 +50,7 @@ describe("game redirect", () => {
   it.each([
     ["drafting", "/games/7/draft", "Draft complete."],
     ["regular_season", "/games/7/draft", "Draft complete."],
-    ["complete", "/games/7/results", "Not found"],
+    ["complete", "/games/7/results", "Results"],
   ])("sends %s to %s", async (status, path, settled) => {
     gameWithStatus(status);
     const router = renderRedirect();
