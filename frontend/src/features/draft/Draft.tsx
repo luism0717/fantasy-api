@@ -1,6 +1,7 @@
 import { useNavigate, useParams } from "react-router";
 import ErrorMessage from "@/components/ErrorMessage";
 import QueryState from "@/components/QueryState";
+import PickLog from "./PickLog";
 import PoolTable from "./PoolTable";
 import RosterPanel from "./RosterPanel";
 import { useGame } from "./useGame";
@@ -70,6 +71,7 @@ export default function Draft() {
               </div>
             )}
             <RosterPanel gameId={gameId} teamId={human_team_id} />
+            <PickLog gameId={gameId} teams={teams} />
           </>
         )}
       </QueryState>

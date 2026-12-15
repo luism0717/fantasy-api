@@ -114,6 +114,7 @@ describe("draft pool", () => {
         queries.push(url.search);
         return HttpResponse.json(rows(url.searchParams.get("offset") === "0" ? 10 : 3));
       }),
+      http.get("*/api/v1/games/7/picks", () => HttpResponse.json([])),
       http.post("*/api/v1/games/7/picks", async ({ request }) => {
         picked = await request.json();
         return HttpResponse.json({ detail: "Player already drafted" }, { status: 400 });
@@ -171,6 +172,7 @@ describe("reroll and simulate", () => {
     HttpResponse.json({ team_id: 1, name: "You", players: [] }),
   );
   const pool = http.get("*/api/v1/games/7/pool", () => HttpResponse.json([]));
+  const picks = http.get("*/api/v1/games/7/picks", () => HttpResponse.json([]));
 
   it("rerolls and refetches the game, disabling at max_rerolls", async () => {
     let state = humanTurn;
@@ -205,6 +207,7 @@ describe("reroll and simulate", () => {
       http.get("*/api/v1/games/7", () => HttpResponse.json(humanTurn)),
       roster,
       pool,
+      picks,
       http.post("*/api/v1/games/7/reroll", () =>
         HttpResponse.json({ detail: "No rerolls left" }, { status: 409 }),
       ),
@@ -251,6 +254,7 @@ describe("reroll and simulate", () => {
     server.use(
       http.get("*/api/v1/games/7", () => HttpResponse.json(done)),
       roster,
+      picks,
       http.post("*/api/v1/games/7/simulate", () =>
         HttpResponse.json({ detail: "Game is not in regular season" }, { status: 409 }),
       ),
@@ -259,5 +263,68 @@ describe("reroll and simulate", () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Simulate season" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Game is not in regular season");
+  });
+});
+
+describe("pick log", () => {
+  const pick = (pick_no: number, name: string, team_id: number) => ({
+    pick_no,
+    round: 1,
+    team_id,
+    season: 1999,
+    gsis_id: `p${pick_no}`,
+    slot: "QB",
+    name,
+    position: "QB",
+  });
+  const humanTurn = { ...game, current_pick: { ...game.current_pick!, team_id: 1 } };
+
+  it("renders in pick order and refetches after a pick", async () => {
+    let log = [pick(1, "Kurt Warner", 2)];
+    server.use(
+      http.get("*/api/v1/games/7", () => HttpResponse.json(humanTurn)),
+      http.get("*/api/v1/games/7/teams/1", () =>
+        HttpResponse.json({ team_id: 1, name: "You", players: [] }),
+      ),
+      http.get("*/api/v1/games/7/pool", () =>
+        HttpResponse.json([
+          { gsis_id: "p2", name: "Tom Brady", position: "QB", season: 1999, fantasy_points: 300 },
+        ]),
+      ),
+      http.get("*/api/v1/games/7/picks", () => HttpResponse.json(log)),
+      http.post("*/api/v1/games/7/picks", () => {
+        log = [...log, pick(2, "Tom Brady", 1)];
+        return HttpResponse.json({
+          game_id: 7,
+          status: "drafting",
+          human_team_id: 1,
+          draft_slot: 1,
+          picks: [],
+        });
+      }),
+    );
+    renderDraft();
+    const user = userEvent.setup();
+    const section = await screen.findByRole("region", { name: "Pick log" });
+    expect(await within(section).findByText(/Kurt Warner/)).toHaveTextContent("AI Team 2");
+
+    await user.click(await screen.findByRole("button", { name: "Draft Tom Brady" }));
+    await waitFor(() => expect(within(section).getAllByRole("listitem")).toHaveLength(2));
+    const items = within(section).getAllByRole("listitem");
+    expect(items[0]).toHaveTextContent("Kurt Warner");
+    expect(items[1]).toHaveTextContent("You: Tom Brady");
+  });
+
+  it("shows an empty state before any pick", async () => {
+    server.use(
+      http.get("*/api/v1/games/7", () => HttpResponse.json(game)),
+      http.get("*/api/v1/games/7/teams/1", () =>
+        HttpResponse.json({ team_id: 1, name: "You", players: [] }),
+      ),
+      http.get("*/api/v1/games/7/pool", () => HttpResponse.json([])),
+      http.get("*/api/v1/games/7/picks", () => HttpResponse.json([])),
+    );
+    renderDraft();
+    expect(await screen.findByText("No picks yet.")).toBeInTheDocument();
   });
 });
