@@ -122,7 +122,7 @@ The game id is in the URL, so a refresh or a bookmark keeps the game. The server
 | `/register` | Register | Then logs in |
 | `/games/new` | New game | Choose `num_teams` (4-12) from a dropdown, `POST /games`, go to `/games/:gameId`. Server errors show inline |
 | `/games/:gameId` | Redirect | Loads game state; sends `drafting` and `regular_season` to `/draft`, `complete` to `/results` |
-| `/games/:gameId/draft` | Draft | Round and season, current pick, position filter, pool table, reroll (shows `rerolls_used` of 2), my roster by slot, pick log. When all 9 picks are in (status `regular_season`), the pool and reroll are hidden and a "Simulate season" action is shown |
+| `/games/:gameId/draft` | Draft | Round and season, current pick, position filter, pool table, reroll (shows `rerolls_used` of `max_rerolls`), my roster by slot, pick log. When all 9 picks are in (status `regular_season`), the pool and reroll are hidden and a "Simulate season" action is shown |
 | `/games/:gameId/results` | Results | Champion and trophy, standings, playoff and consolation brackets, week-by-week for my team |
 | `/games/:gameId/teams/:teamId` | Team roster | Any team's players per slot with weekly points. Linked from standings and from the draft screen |
 | `*` | Not found | Also used for 403/404 game responses |
@@ -225,7 +225,7 @@ Anything the frontend needs from the API that does not exist is an issue, never 
 2. **Current round's season in game state (#51).** Done: `current_pick` in `GET /games/{id}` now carries `season`, so the draft screen no longer reads it from the pool; see its route docstring.
 3. **Typed `status` values (#53).** Done: `schemas.py` uses a `GameStatus` `Literal`, so the OpenAPI types list the four states.
 4. **Cookie-based auth (#52, also an enhancement).** The token is stored in `localStorage` (section 5), which any XSS can read. Proposed backend change: `POST /auth/login` sets an `httpOnly`, `Secure`, `SameSite` cookie, a logout endpoint clears it, state-changing requests get CSRF protection, and CORS sets `allow_credentials` with explicit origins. Frontend change after that: stop storing and attaching the token, send `credentials: 'include'`, and add the CSRF header (all in `api/client.ts` and the auth feature). Not needed while the project is undeployed; do it before any deployment. Labels: `api-gap` and `enhancement`.
-5. **Max rerolls in game state (#72).** `GET /games/{id}` returns `rerolls_used` but not the limit (`MAX_REROLLS` in `services/draft.py`), so the draft screen cannot disable Reroll or show "used of N" without hardcoding a game rule. Proposed: add `max_rerolls` to `GameState`.
+5. **Max rerolls in game state (#72).** Done: `GET /games/{id}` now returns `max_rerolls` (`MAX_REROLLS` in `services/draft.py`) next to `rerolls_used`, so the draft screen can disable Reroll or show "used of N" without hardcoding a game rule; see its route docstring.
 
 **Filing gaps:** use the `/file-api-gap` skill, which creates the issue in the format above with the `api-gap` label and the milestone.
 
