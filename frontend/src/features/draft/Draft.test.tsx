@@ -232,22 +232,35 @@ describe("reroll and simulate", () => {
   });
 
   it("simulates and navigates to results", async () => {
+    let simulated = false;
     server.use(
-      http.get("*/api/v1/games/7", () => HttpResponse.json(done)),
+      http.get("*/api/v1/games/7", () =>
+        HttpResponse.json(simulated ? { ...done, status: "complete" } : done),
+      ),
       roster,
-      http.post("*/api/v1/games/7/simulate", () =>
+      http.get("*/api/v1/games/7/results", () =>
         HttpResponse.json({
+          champion_team_id: 1,
+          trophy_team_id: 2,
+          standings: [],
+          matchups: [],
+          weeks: [],
+        }),
+      ),
+      http.post("*/api/v1/games/7/simulate", () => {
+        simulated = true;
+        return HttpResponse.json({
           status: "complete",
           champion_team_id: 1,
           trophy_team_id: 2,
           picks: [],
-        }),
-      ),
+        });
+      }),
     );
     renderDraft();
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Simulate season" }));
-    await waitFor(() => expect(screen.getByText("Not found")).toBeInTheDocument());
+    expect(await screen.findByText("Champion: You")).toBeInTheDocument();
   });
 
   it("shows the server error when simulate fails", async () => {
