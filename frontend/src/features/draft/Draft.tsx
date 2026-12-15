@@ -1,17 +1,23 @@
-import { useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
+import ErrorMessage from "@/components/ErrorMessage";
 import QueryState from "@/components/QueryState";
 import PoolTable from "./PoolTable";
 import RosterPanel from "./RosterPanel";
 import { useGame } from "./useGame";
+import { useReroll } from "./useReroll";
+import { useSimulate } from "./useSimulate";
 
 export default function Draft() {
   const gameId = Number(useParams().gameId);
   const game = useGame(gameId);
+  const reroll = useReroll(gameId);
+  const simulate = useSimulate(gameId);
+  const navigate = useNavigate();
 
   return (
     <main className="mx-auto max-w-3xl space-y-4 p-4">
       <QueryState query={game}>
-        {({ current_pick, teams, rerolls_used, human_team_id }) => (
+        {({ status, current_pick, teams, rerolls_used, max_rerolls, human_team_id }) => (
           <>
             <header className="space-y-1">
               <h1 className="text-2xl font-semibold">Draft</h1>
@@ -24,10 +30,44 @@ export default function Draft() {
               ) : (
                 <p>Draft complete.</p>
               )}
-              <p className="text-sm">Rerolls used: {rerolls_used}</p>
+              <p className="text-sm">
+                Rerolls used: {rerolls_used} of {max_rerolls}
+              </p>
+              {current_pick && (
+                <button
+                  type="button"
+                  disabled={
+                    current_pick.team_id !== human_team_id ||
+                    rerolls_used >= max_rerolls ||
+                    reroll.isPending
+                  }
+                  onClick={() => reroll.mutate()}
+                  className="rounded border px-2 py-1 disabled:opacity-50"
+                >
+                  Reroll season
+                </button>
+              )}
+              {reroll.isError && <ErrorMessage error={reroll.error} />}
             </header>
             {current_pick && (
               <PoolTable gameId={gameId} canPick={current_pick.team_id === human_team_id} />
+            )}
+            {status === "regular_season" && (
+              <div className="space-y-1">
+                <button
+                  type="button"
+                  disabled={simulate.isPending}
+                  onClick={() =>
+                    simulate.mutate(undefined, {
+                      onSuccess: () => navigate(`/games/${gameId}/results`),
+                    })
+                  }
+                  className="rounded border px-2 py-1 disabled:opacity-50"
+                >
+                  Simulate season
+                </button>
+                {simulate.isError && <ErrorMessage error={simulate.error} />}
+              </div>
             )}
             <RosterPanel gameId={gameId} teamId={human_team_id} />
           </>
