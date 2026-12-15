@@ -51,7 +51,7 @@ describe("draft", () => {
     expect(await screen.findByText(/Round 2, pick 3/)).toHaveTextContent(
       "AI Team 2 on the clock. Season 1999.",
     );
-    expect(screen.getByText("Rerolls used: 1")).toBeInTheDocument();
+    expect(screen.getByText("Rerolls used: 1 of 2")).toBeInTheDocument();
     const items = within(await screen.findByRole("region", { name: "My roster" })).getAllByRole(
       "listitem",
     );
@@ -162,5 +162,102 @@ describe("draft pool", () => {
     );
     renderDraft();
     expect(await screen.findByText("No players.")).toBeInTheDocument();
+  });
+});
+
+describe("reroll and simulate", () => {
+  const humanTurn = { ...game, current_pick: { ...game.current_pick!, team_id: 1 } };
+  const roster = http.get("*/api/v1/games/7/teams/1", () =>
+    HttpResponse.json({ team_id: 1, name: "You", players: [] }),
+  );
+  const pool = http.get("*/api/v1/games/7/pool", () => HttpResponse.json([]));
+
+  it("rerolls and refetches the game, disabling at max_rerolls", async () => {
+    let state = humanTurn;
+    server.use(
+      http.get("*/api/v1/games/7", () => HttpResponse.json(state)),
+      roster,
+      pool,
+      http.post("*/api/v1/games/7/reroll", () => {
+        state = { ...state, rerolls_used: 2 };
+        return HttpResponse.json({ season: 2001, rerolls_used: 2 });
+      }),
+    );
+    renderDraft();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Reroll season" }));
+    expect(await screen.findByText("Rerolls used: 2 of 2")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reroll season" })).toBeDisabled();
+  });
+
+  it("disables reroll when it is not the human's turn", async () => {
+    server.use(
+      http.get("*/api/v1/games/7", () => HttpResponse.json(game)),
+      roster,
+      pool,
+    );
+    renderDraft();
+    expect(await screen.findByRole("button", { name: "Reroll season" })).toBeDisabled();
+  });
+
+  it("shows the server error when reroll fails", async () => {
+    server.use(
+      http.get("*/api/v1/games/7", () => HttpResponse.json(humanTurn)),
+      roster,
+      pool,
+      http.post("*/api/v1/games/7/reroll", () =>
+        HttpResponse.json({ detail: "No rerolls left" }, { status: 409 }),
+      ),
+    );
+    renderDraft();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Reroll season" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("No rerolls left");
+  });
+
+  const done = { ...game, status: "regular_season" as const, current_pick: null };
+
+  it("hides simulate while drafting", async () => {
+    server.use(
+      http.get("*/api/v1/games/7", () => HttpResponse.json(game)),
+      roster,
+      pool,
+    );
+    renderDraft();
+    await screen.findByText(/on the clock/);
+    expect(screen.queryByRole("button", { name: "Simulate season" })).not.toBeInTheDocument();
+  });
+
+  it("simulates and navigates to results", async () => {
+    server.use(
+      http.get("*/api/v1/games/7", () => HttpResponse.json(done)),
+      roster,
+      http.post("*/api/v1/games/7/simulate", () =>
+        HttpResponse.json({
+          status: "complete",
+          champion_team_id: 1,
+          trophy_team_id: 2,
+          picks: [],
+        }),
+      ),
+    );
+    renderDraft();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Simulate season" }));
+    await waitFor(() => expect(screen.getByText("Not found")).toBeInTheDocument());
+  });
+
+  it("shows the server error when simulate fails", async () => {
+    server.use(
+      http.get("*/api/v1/games/7", () => HttpResponse.json(done)),
+      roster,
+      http.post("*/api/v1/games/7/simulate", () =>
+        HttpResponse.json({ detail: "Game is not in regular season" }, { status: 409 }),
+      ),
+    );
+    renderDraft();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Simulate season" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Game is not in regular season");
   });
 });
