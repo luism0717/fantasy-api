@@ -5,6 +5,7 @@ import pytest
 from sqlalchemy import select
 
 from app import models
+from app.services import draft
 from app.services.errors import StateConflictError
 from app.services.simulation import (
     WEEKS,
@@ -608,6 +609,7 @@ def test_game_state_route_while_drafting_and_after(client) -> None:
     body = client.get(f"/api/v1/games/{game_id}", headers=headers).json()
     assert (body["status"], body["human_team_id"]) == ("drafting", human_id)
     assert body["rerolls_used"] == 1
+    assert body["max_rerolls"] == draft.MAX_REROLLS
     assert [t["draft_slot"] for t in body["teams"]] == [1, 2, 3, 4]
     assert body["teams"][1]["is_human"] is True
     assert body["current_pick"] == {

@@ -16,6 +16,7 @@ const game: Game = {
   game_id: 7,
   status: "drafting",
   rerolls_used: 1,
+  max_rerolls: 2,
   human_team_id: 1,
   teams: [
     { id: 1, name: "You", is_human: true, draft_slot: 1, wins: 0, losses: 0, ties: 0 },

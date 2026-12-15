@@ -299,6 +299,7 @@ def game_state(db: Session, game_id: int, user: models.User) -> dict[str, Any]:
         "game_id": game.id,
         "status": game.status,
         "rerolls_used": game.rerolls_used,
+        "max_rerolls": draft.MAX_REROLLS,
         "human_team_id": next(t.id for t in teams if t.is_human),
         "teams": teams,
         "current_pick": (

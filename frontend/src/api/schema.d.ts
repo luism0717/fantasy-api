@@ -236,8 +236,9 @@ export interface paths {
         };
         /**
          * Get Game
-         * @description Game state (404 if not your game). While drafting, `current_pick.season` is the season being
-         *     drafted (the human's rerolled one on their pick); otherwise `current_pick` is null.
+         * @description Game state (404 if not your game). `max_rerolls` is the reroll limit per game. While drafting,
+         *     `current_pick.season` is the season being drafted (the human's rerolled one on their pick);
+         *     otherwise `current_pick` is null.
          */
         get: operations["get_game_api_v1_games__game_id__get"];
         put?: never;
@@ -510,6 +511,8 @@ export interface components {
             status: "drafting" | "regular_season" | "playoffs" | "complete";
             /** Rerolls Used */
             rerolls_used: number;
+            /** Max Rerolls */
+            max_rerolls: number;
             /** Human Team Id */
             human_team_id: number;
             /** Teams */

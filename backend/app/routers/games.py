@@ -54,8 +54,9 @@ def get_game(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
-    """Game state (404 if not your game). While drafting, `current_pick.season` is the season being
-    drafted (the human's rerolled one on their pick); otherwise `current_pick` is null."""
+    """Game state (404 if not your game). `max_rerolls` is the reroll limit per game. While drafting,
+    `current_pick.season` is the season being drafted (the human's rerolled one on their pick);
+    otherwise `current_pick` is null."""
     return simulation_service.game_state(db, game_id, current_user)
 
 
