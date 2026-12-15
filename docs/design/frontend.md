@@ -59,7 +59,7 @@ Prefixing everything with `['game', gameId]` lets one call invalidate or remove 
 | Mutation | Endpoint | After success |
 |----------|----------|---------------|
 | Create game | `POST /games` | Navigate to `/games/{id}` (the redirect route sends it to the draft). Seed `['game', id]` is not needed: the draft screen fetches it |
-| Pick | `POST /games/{id}/picks` | Invalidate `['game', id]` (current pick, status), `['game', id, 'pool']` (the round and its undrafted set change) and `['game', id, 'team', humanTeamId]`. The response carries the picks made, including AI picks, so show them in the pick log from the response |
+| Pick | `POST /games/{id}/picks` | Invalidate `['game', id]` (current pick, status), `['game', id, 'pool']` (the round and its undrafted set change) and `['game', id, 'team', humanTeamId]`. The `['game', id]` prefix also covers `['game', id, 'picks']`, so the pick log refetches `GET /games/{id}/picks` (it includes the AI picks) rather than reading the POST response |
 | Reroll | `POST /games/{id}/reroll` | Invalidate `['game', id]` (`rerolls_used`) and `['game', id, 'pool']` (new season). The response's `season` labels the pool until the refetch lands |
 | Simulate | `POST /games/{id}/simulate` | Invalidate `['game', id]` and `['game', id, 'results']`, then navigate to results. Team rosters now carry weekly points, so invalidate `['game', id, 'team']` |
 
