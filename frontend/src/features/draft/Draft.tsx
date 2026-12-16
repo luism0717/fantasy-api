@@ -1,4 +1,4 @@
-import { Navigate, useParams } from "react-router";
+import { Link, Navigate, useParams } from "react-router";
 import ErrorMessage from "@/components/ErrorMessage";
 import QueryState from "@/components/QueryState";
 import PickLog from "./PickLog";
@@ -69,6 +69,18 @@ export default function Draft() {
                 </div>
               )}
               <RosterPanel gameId={gameId} teamId={human_team_id} />
+              <section aria-label="Teams">
+                <h2 className="font-semibold">Teams</h2>
+                <ul className="space-y-1 text-sm">
+                  {teams.map((t) => (
+                    <li key={t.id}>
+                      <Link to={`/games/${gameId}/teams/${t.id}`} className="underline">
+                        {t.name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
               <PickLog gameId={gameId} teams={teams} />
             </>
           )

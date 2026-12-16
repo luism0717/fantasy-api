@@ -341,3 +341,21 @@ describe("pick log", () => {
     expect(await screen.findByText("No picks yet.")).toBeInTheDocument();
   });
 });
+
+describe("draft teams list", () => {
+  it("links every team to its roster page", async () => {
+    server.use(
+      http.get("*/api/v1/games/7", () => HttpResponse.json(game)),
+      http.get("*/api/v1/games/7/teams/1", () =>
+        HttpResponse.json({ team_id: 1, name: "You", players: [] }),
+      ),
+    );
+    renderDraft();
+    const teams = await screen.findByRole("region", { name: "Teams" });
+    expect(
+      within(teams)
+        .getAllByRole("link")
+        .map((a) => a.getAttribute("href")),
+    ).toEqual(game.teams.map((t) => `/games/7/teams/${t.id}`));
+  });
+});

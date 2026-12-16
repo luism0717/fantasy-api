@@ -3,7 +3,14 @@ import createClient, { type Middleware } from "openapi-fetch";
 import { clearToken, getToken } from "@/features/auth/token";
 import type { paths } from "./schema";
 
-export const queryClient = new QueryClient();
+export const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      // A 404 won't change on retry; show "Not found" at once.
+      retry: (failures, error) => (error as { status?: number }).status !== 404 && failures < 3,
+    },
+  },
+});
 
 const auth: Middleware = {
   onRequest({ request }) {
