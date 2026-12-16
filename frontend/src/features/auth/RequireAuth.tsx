@@ -1,10 +1,12 @@
 import { Navigate, Outlet, useLocation } from "react-router";
-import { getToken } from "./token";
+import QueryState from "@/components/QueryState";
+import { useMe } from "./useMe";
 
 export default function RequireAuth() {
   const { pathname, search } = useLocation();
-  if (!getToken()) {
+  const me = useMe();
+  if ((me.error as { status?: number } | null)?.status === 401) {
     return <Navigate to={`/login?next=${encodeURIComponent(pathname + search)}`} replace />;
   }
-  return <Outlet />;
+  return <QueryState query={me}>{() => <Outlet />}</QueryState>;
 }

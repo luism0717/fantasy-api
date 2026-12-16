@@ -4,12 +4,12 @@ import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it } from "vitest";
 import { queryClient } from "@/api/client";
-import { setToken } from "@/features/auth/token";
 import { routes } from "@/router";
+import { mockSignedIn } from "@/test/renderAt";
 import { server } from "@/test/server";
 
 function renderRedirect() {
-  setToken("tok");
+  mockSignedIn();
   const router = createMemoryRouter(routes, { initialEntries: ["/games/7"] });
   render(
     <QueryClientProvider client={queryClient}>

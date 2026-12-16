@@ -123,13 +123,15 @@ sequenceDiagram
     participant A as /auth/login
     participant P as Protected route
     C->>A: username + password (form)
-    A-->>C: JWT access token
-    C->>P: Authorization: Bearer <token>
+    A-->>C: 204 + httpOnly JWT cookie
+    C->>P: cookie + X-Requested-With header
     P->>P: get_current_user decodes JWT, loads user
     P-->>C: 200, or 401 / 403
 ```
 
-Passwords are hashed with bcrypt. Tokens are stateless JWTs. Admin-only routes use
+Passwords are hashed with bcrypt. Tokens are stateless JWTs in an `httpOnly` cookie;
+`POST /auth/logout` clears it and `GET /auth/me` returns the current user. State-changing
+`/api/` requests without the `X-Requested-With` header get a 403 (CSRF). Admin-only routes use
 `require_admin`, which checks `users.is_admin`.
 
 ## Deployment

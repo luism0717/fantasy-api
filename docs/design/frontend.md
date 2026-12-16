@@ -90,25 +90,15 @@ Prefixing everything with `['game', gameId]` lets one call invalidate or remove 
 
 ## 5. Auth
 
-**Choice:** Store the bearer token in `localStorage`, attach it as `Authorization: Bearer` from the API client, and treat any 401 as "logged out".
+**Choice:** The server keeps the JWT in an `httpOnly` cookie; the API client sends it with `credentials: "include"` and a custom `X-Requested-With` header (the server's CSRF check), and any 401 means "logged out".
 
-- **Login flow:** `/login` posts the form-encoded `username` and `password` to `POST /auth/login` (OAuth2 password form) and receives `{access_token, token_type}`. The token is saved, the query cache cleared, and the user sent to where they came from (or `/games/new`). `/register` calls `POST /auth/register` then logs in.
-- **401 handling:** one `openapi-fetch` middleware. On a 401 it removes the token, clears the query cache, and redirects to `/login?next=<current path>`. The token expires after one day (`access_token_expire_minutes`), so users will hit this normally and the redirect returns them to their game.
-- **Route guards:** a layout route wraps every route except `/login` and `/register`. If there is no token it redirects to `/login`. The guard only checks that a token exists; the server decides validity (a stale token is caught by the first 401). A 403 or 404 on a game (someone else's game, or a missing one) renders the not-found state, not a redirect.
+- **Login flow:** `/login` posts the form-encoded `username` and `password` to `POST /auth/login` (OAuth2 password form) and gets `204` with the cookie set. The query cache is cleared, and the user sent to where they came from (or `/games/new`). `/register` calls `POST /auth/register` then logs in.
+- **401 handling:** one `openapi-fetch` middleware. On a 401 outside `/auth/` it clears the query cache, and redirects to `/login?next=<current path>`. The token expires after one day (`access_token_expire_minutes`), so users will hit this normally and the redirect returns them to their game.
+- **Route guards:** a layout route wraps every route except `/login` and `/register`. It calls `GET /auth/me` and redirects to `/login` on a 401; the server decides validity, since scripts cannot read the cookie. A 403 or 404 on a game (someone else's game, or a missing one) renders the not-found state, not a redirect.
 
-**Tradeoff (memory vs `localStorage` vs cookie):**
+**Why a cookie:** an `httpOnly` cookie cannot be read by scripts, so an XSS cannot exfiltrate the token (it can still make requests while the page is open). `localStorage` was used first and replaced in #52. The cookie is `Secure` and `SameSite=Lax`; CORS allows credentials only for `CORS_ORIGINS`. State-changing `/api/` requests need the `X-Requested-With` header, which a cross-site page cannot add without a CORS preflight. `COOKIE_SECURE=false` is for plain-http setups that are not `localhost`.
 
-| Storage | XSS | Survives refresh | Notes |
-|---------|-----|------------------|-------|
-| In memory | Token not readable from storage, but an injected script can still call the API while the page is open | No: every refresh logs out | Needs a refresh token in an `httpOnly` cookie to be usable, which the backend does not have |
-| `localStorage` | Any XSS can read and exfiltrate the token | Yes | Simple; matches "a refresh keeps the game" |
-| `httpOnly` + `Secure` + `SameSite` cookie | Token unreadable by scripts | Yes | The usual production recommendation. Needs backend changes: set/clear cookie endpoints, CSRF protection for state-changing calls, and cookie-aware CORS (`allow_credentials`) |
-
-**Decided:** `localStorage` for now. Moving to the `httpOnly` cookie is tracked as api-gap 4 and a post-v1 enhancement (section 11), so it is ticketed rather than forgotten.
-
-**Why `localStorage` now:** the project is intentionally undeployed, the app has no user-generated HTML (React escapes by default, and we render only names and numbers), and a one-day token with no sensitive data limits the damage. The industry-preferred approach is the `httpOnly` cookie. If the project is ever deployed, switching is a backend api-gap plus a one-file change in `client.ts` (stop attaching the header, send `credentials: 'include'`, add the CSRF header); the rest of the app only sees "a request failed with 401".
-
-**Alternatives considered:** in-memory token (breaks refresh), cookie auth now (needs backend work with no deployment to justify it; tracked as api-gap 4), a third-party auth provider (not in scope; the user table is local).
+**Alternatives considered:** `localStorage` token (readable by any XSS), in-memory token (breaks refresh), a third-party auth provider (not in scope; the user table is local).
 
 ## 6. Screens and routes
 
@@ -142,7 +132,7 @@ frontend/
 │   ├── router.tsx          # Route table and guards
 │   ├── api/                # client.ts, keys.ts, schema.d.ts (generated)
 │   ├── features/
-│   │   ├── auth/           # Login, Register, token storage, route guard
+│   │   ├── auth/           # Login, Register, useMe, route guard
 │   │   ├── new-game/       # NewGame screen and its mutation hook
 │   │   ├── draft/          # Draft screen, pool table, roster panel, pick/reroll hooks
 │   │   ├── results/        # Results screen, standings, brackets, week breakdown
@@ -222,7 +212,7 @@ Anything the frontend needs from the API that does not exist is an issue, never 
 1. **List my games (#47).** There is no `GET /games`, so the app cannot offer "resume a game" once the URL is lost. Workaround: remember the last game id in `localStorage` and bookmark the URL.
 2. **Current round's season in game state (#51).** Done: `current_pick` in `GET /games/{id}` now carries `season`, so the draft screen no longer reads it from the pool; see its route docstring.
 3. **Typed `status` values (#53).** Done: `schemas.py` uses a `GameStatus` `Literal`, so the OpenAPI types list the four states.
-4. **Cookie-based auth (#52, also an enhancement).** The token is stored in `localStorage` (section 5), which any XSS can read. Proposed backend change: `POST /auth/login` sets an `httpOnly`, `Secure`, `SameSite` cookie, a logout endpoint clears it, state-changing requests get CSRF protection, and CORS sets `allow_credentials` with explicit origins. Frontend change after that: stop storing and attaching the token, send `credentials: 'include'`, and add the CSRF header (all in `api/client.ts` and the auth feature). Not needed while the project is undeployed; do it before any deployment. Labels: `api-gap` and `enhancement`.
+4. **Cookie-based auth (#52).** Done: see section 5.
 5. **Max rerolls in game state (#72).** Done: `GET /games/{id}` now returns `max_rerolls` (`MAX_REROLLS` in `services/draft.py`) next to `rerolls_used`, so the draft screen can disable Reroll or show "used of N" without hardcoding a game rule; see its route docstring.
 
 **Filing gaps:** use the `/file-api-gap` skill, which creates the issue in the format above with the `api-gap` label and the milestone.

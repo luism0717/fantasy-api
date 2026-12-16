@@ -1,6 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
 import createClient, { type Middleware } from "openapi-fetch";
-import { clearToken, getToken } from "@/features/auth/token";
 import type { paths } from "./schema";
 
 export const queryClient = new QueryClient({
@@ -14,18 +13,13 @@ export const queryClient = new QueryClient({
 
 const auth: Middleware = {
   onRequest({ request }) {
-    const token = getToken();
-    if (token) request.headers.set("Authorization", `Bearer ${token}`);
+    // The server rejects state-changing requests without a custom header (CSRF).
+    request.headers.set("X-Requested-With", "fetch");
     return request;
   },
   onResponse({ request, response }) {
     // A 401 from the auth endpoints is a failed login/register; the form shows it.
-    if (
-      response.status === 401 &&
-      getToken() &&
-      !new URL(request.url).pathname.includes("/auth/")
-    ) {
-      clearToken();
+    if (response.status === 401 && !new URL(request.url).pathname.includes("/auth/")) {
       queryClient.clear();
       const next = encodeURIComponent(location.pathname + location.search);
       location.assign(`/login?next=${next}`);
@@ -33,7 +27,7 @@ const auth: Middleware = {
   },
 };
 
-export const api = createClient<paths>({ baseUrl: location.origin });
+export const api = createClient<paths>({ baseUrl: location.origin, credentials: "include" });
 api.use(auth);
 
 export function errorMessage(error: unknown): string {

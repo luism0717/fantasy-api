@@ -14,7 +14,7 @@ test("register, auth guard, log in, draft, simulate, results", async ({ page }) 
   });
 
   await test.step("auth guard and log in", async () => {
-    await page.evaluate(() => localStorage.clear());
+    await page.context().clearCookies();
     await page.goto("/games/new");
     await expect(page).toHaveURL("/login?next=%2Fgames%2Fnew");
 
