@@ -166,4 +166,43 @@ describe("results", () => {
         .map((li) => li.textContent),
     ).toEqual(["QB Ann QB 20.0", "RB Bob RB 0.0"]);
   });
+
+  it("shows null (bye) points as 0.0", async () => {
+    server.use(
+      http.get("*/api/v1/games/7", () => HttpResponse.json(game)),
+      http.get("*/api/v1/games/7/results", () =>
+        HttpResponse.json({
+          champion_team_id: 2,
+          trophy_team_id: 1,
+          standings: [standing(2, "AI Team 2", 2, 0, 250.5), standing(1, "You", 1, 1, 200)],
+          matchups: [
+            {
+              week: 15,
+              round_type: "playoff",
+              home_team_id: 1,
+              away_team_id: 2,
+              home_points: null,
+              away_points: null,
+            },
+          ],
+          weeks: [
+            {
+              week: 15,
+              round_type: "playoff",
+              opponent_team_id: 2,
+              points: null,
+              opponent_points: null,
+              players: [],
+            },
+          ],
+        }),
+      ),
+    );
+    renderAt("/games/7/results");
+    const playoffs = await screen.findByRole("region", { name: "Playoffs" });
+    expect(within(playoffs).getByText("You 0.0 – 0.0 AI Team 2")).toBeInTheDocument();
+    expect(screen.getByRole("article", { name: "Week 15" })).toHaveTextContent(
+      "Week 15 (playoff) vs AI Team 2: 0.0 – 0.0",
+    );
+  });
 });
