@@ -1,7 +1,7 @@
-# Design: Fantasy All-Time (issue #10)
+# Design: Fantasy All-Time
 
 Solo-mode fantasy football on nflverse data (multiplayer is a later milestone: it needs turn locking and concurrent picks). Each draft round spins one random NFL season, shared by every team; you pick one player-season from it.
-Your team and AI teams then play a simulated 14-week season and a playoff. Data feasibility: [spike-nflverse-data.md](../spike-nflverse-data.md).
+Your team and AI teams then play a simulated 14-week season and a playoff.
 
 ## 1. Locked rules
 
@@ -15,9 +15,9 @@ Your team and AI teams then play a simulated 14-week season and a playoff. Data 
 | Playoffs | Top ⌈N/2⌉ teams, single elimination, ending week 17 |
 | Consolation | Bottom ⌊N/2⌋ play a bracket where the loser advances; the last loser wins the poop bowl (section 6) |
 | Teams | 4-12 (you + AI) |
-| Scoring | PPR; kickers as in the spike. Computed from raw columns |
+| Scoring | PPR, computed from raw columns. Kickers: 3 points per field goal under 40 yards, 4 for 40-49, 5 for 50+, 1 per extra point, -1 per missed field goal |
 
-Seasons 1999-2024, positions QB/RB/WR/TE/K. The pool is filtered to >= 8 REG games (spike). The 2002 and 2019 files are missing upstream, so the spin only uses seasons that were ingested.
+Seasons 1999-2024, positions QB/RB/WR/TE/K. The pool is filtered to players with at least 8 regular-season games that season. The 2002 and 2019 files are missing upstream, so the spin only uses seasons that were ingested.
 
 ## 2. Domain model
 
@@ -36,11 +36,11 @@ A drafted player-season is fixed: the team scores that player's real stats from 
 ## 3. Data pipeline
 
 1. `backend/scripts/download_nflverse.py` fetches `stats_player_week_{yr}.csv` (kickers included, so no join is needed).
-2. An ingest script keeps `season_type == REG`, and computes `fantasy_points` from raw columns (PPR, INT -1, kickers per the spike).
+2. An ingest script keeps `season_type == REG`, and computes `fantasy_points` from raw columns (PPR, interceptions -1, kicker scoring as in section 1).
 3. Rows load into `nfl_players` and `player_weeks`. Ingest is idempotent (upsert on the unique key) and tolerates missing team-games (1999, 2000, 2022).
 4. Ingest keeps all regular-season weeks. The simulation reads real weeks 1-17 (regular season 1-14, playoffs 15-17). Real week 18 (2021+) is ignored. A player with no row for a week scores 0 (bye or injured).
 
-Ingest reads `stats_player_week_{yr}.csv` (one file, kickers included), not `player_stats_*`; see the spike doc. Only `read_weeks` and `STAT_COLUMNS` in `backend/app/services/nflverse.py` know the file's column names, so a swap is cheap.
+Ingest reads `stats_player_week_{yr}.csv` (one file, kickers included), not the older `player_stats_*` files, which split kickers into a separate file and have more stat errors before 2004. Only `read_weeks` and `STAT_COLUMNS` in `backend/app/services/nflverse.py` know the file's column names, so a swap is cheap.
 
 ## 4. Draft state machine
 
@@ -50,7 +50,7 @@ created -> round start (spin season) -> picks in snake order -> next round ... -
                        human turn: reroll (max 2 per game) swaps the season for the human's pick only
 ```
 
-- Rounds 1-9, snake order. At the start of each round the server spins one season (seeded, uniform over 1999-2024). Every team picks from that season's undrafted players. A season is rejected and re-spun automatically if, for any team still to pick this round, it has no undrafted player in a slot that team still needs (K and TE are the tightest, per the spike).
+- Rounds 1-9, snake order. At the start of each round the server spins one season (seeded, uniform over 1999-2024). Every team picks from that season's undrafted players. A season is rejected and re-spun automatically if, for any team still to pick this round, it has no undrafted player in a slot that team still needs (K and TE are the tightest).
 - Human turn: `GET pool` shows the round's season. `POST reroll` replaces it with a new random season for the human's pick only, at most 2 per game. AI teams still pick from the round's original season.
 - AI turn: the server resolves it instantly. Pick the best undrafted player-season (highest total fantasy points, ties by id) that fills an open slot. AI teams never reroll.
 - Slot rules (human and AI): a pick must fit an open slot, so QB, QB, QB is rejected with one QB slot. FLEX accepts RB/WR/TE once the position's fixed slots are full.
@@ -106,12 +106,3 @@ Routers stay thin. Draft, simulation and playoff logic go in `backend/app/servic
 5. No DST.
 6. Team counts are 4-12; odd counts get a schedule bye each week, and brackets follow the generic rule in section 6.
 7. Solo only. Multiplayer is a later milestone (turn locking, concurrent picks, pick timer).
-
-## 9. Implementation order (proposed issues)
-
-1. Ingest: tables, migration, loader, tests.
-2. Game and draft: `games`, `draft_picks`, reroll and pick endpoints, AI picks.
-3. Simulation: schedule, scoring, standings.
-4. Playoffs and consolation.
-5. Read endpoints and docs update.
-6. Multiplayer (later milestone): turn locking, concurrent picks, pick timer.

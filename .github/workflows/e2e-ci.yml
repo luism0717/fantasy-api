@@ -1,5 +1,7 @@
 name: E2E CI
 
+# Path-filtered, so do not mark it as a required check: a skipped run leaves the check pending forever.
+
 on:
   push:
     branches: [main]
