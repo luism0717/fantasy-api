@@ -1,4 +1,4 @@
-"""Download nflverse weekly player stats (offense + kicking) for the issue #9 spike.
+"""Download nflverse weekly player stats (offense + kicking), the input to ingest_nflverse.py.
 
 Usage: python scripts/download_nflverse.py [DEST_DIR] [FIRST_YEAR] [LAST_YEAR]
 Defaults: data/nflverse, 1999, 2024.
@@ -17,8 +17,8 @@ from pathlib import Path
 # nflverse publishes one CSV per season under this release tag.
 BASE_URL = "https://github.com/nflverse/nflverse-data/releases/download/player_stats"
 
-# stats_player_week is what ingest reads (all positions, kickers included). The other two are the spike's older sources.
-FILE_PREFIXES = ("stats_player_week", "player_stats", "player_stats_kicking")
+# What ingest reads: all positions, kickers included.
+FILE_PREFIX = "stats_player_week"
 
 # A dropped connection is retried this many times, waiting 2s, 4s, 8s... between tries.
 MAX_ATTEMPTS = 4
@@ -55,26 +55,25 @@ def download(dest="data/nflverse", first=1999, last=2024):
 
     failures = []
     for season in range(int(first), int(last) + 1):
-        for prefix in FILE_PREFIXES:
-            filename = f"{prefix}_{season}.csv"
-            target = out_dir / filename
+        filename = f"{FILE_PREFIX}_{season}.csv"
+        target = out_dir / filename
 
-            if target.exists() and target.stat().st_size > 0:
-                continue  # already downloaded
+        if target.exists() and target.stat().st_size > 0:
+            continue  # already downloaded
 
-            try:
-                content = fetch(f"{BASE_URL}/{filename}")
-            except (OSError, http.client.HTTPException) as error:
-                # Keep going so one bad file doesn't hide the others; report at the end.
-                failures.append(f"{filename} ({error})")
-                continue
+        try:
+            content = fetch(f"{BASE_URL}/{filename}")
+        except (OSError, http.client.HTTPException) as error:
+            # Keep going so one bad file doesn't hide the others; report at the end.
+            failures.append(f"{filename} ({error})")
+            continue
 
-            # Write to a temp name, then rename. A crash mid-write can then never
-            # leave a half-written file that the "already downloaded" check would trust.
-            partial = target.with_name(target.name + ".part")
-            partial.write_bytes(content)
-            partial.replace(target)
-            print(f"downloaded {filename} ({len(content) / 1e6:.1f} MB)")
+        # Write to a temp name, then rename. A crash mid-write can then never
+        # leave a half-written file that the "already downloaded" check would trust.
+        partial = target.with_name(target.name + ".part")
+        partial.write_bytes(content)
+        partial.replace(target)
+        print(f"downloaded {filename} ({len(content) / 1e6:.1f} MB)")
 
     if failures:
         sys.exit("failed:\n  " + "\n  ".join(failures))
