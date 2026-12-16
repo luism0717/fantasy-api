@@ -99,4 +99,110 @@ describe("results", () => {
     renderAt("/games/7/results");
     expect(await screen.findByRole("alert")).toHaveTextContent("Game is not complete");
   });
+
+  it("groups playoff and consolation matchups by week and shows the human weeks with byes as 0", async () => {
+    const m = (
+      week: number,
+      round_type: string,
+      home: number,
+      away: number,
+      hp: number,
+      ap: number,
+    ) => ({
+      week,
+      round_type,
+      home_team_id: home,
+      away_team_id: away,
+      home_points: hp,
+      away_points: ap,
+    });
+    server.use(
+      http.get("*/api/v1/games/7", () => HttpResponse.json(game)),
+      http.get("*/api/v1/games/7/results", () =>
+        HttpResponse.json({
+          champion_team_id: 2,
+          trophy_team_id: 1,
+          standings: [standing(2, "AI Team 2", 2, 0, 250.5), standing(1, "You", 1, 1, 200)],
+          matchups: [
+            m(1, "regular", 1, 2, 90, 80),
+            m(15, "playoff", 2, 1, 101.5, 99),
+            m(16, "playoff", 1, 2, 70, 71),
+            m(15, "consolation", 1, 2, 60, 55),
+          ],
+          weeks: [
+            {
+              week: 15,
+              round_type: "playoff",
+              opponent_team_id: 2,
+              points: 99,
+              opponent_points: 101.5,
+              players: [
+                { gsis_id: "a", name: "Ann QB", slot: "QB", points: 20 },
+                { gsis_id: "b", name: "Bob RB", slot: "RB", points: 0 },
+              ],
+            },
+          ],
+        }),
+      ),
+    );
+    renderAt("/games/7/results");
+    const playoffs = await screen.findByRole("region", { name: "Playoffs" });
+    expect(
+      within(playoffs)
+        .getAllByRole("heading", { level: 3 })
+        .map((h) => h.textContent),
+    ).toEqual(["Week 15", "Week 16"]);
+    expect(within(playoffs).getByText("AI Team 2 101.5 – 99.0 You")).toBeInTheDocument();
+    expect(within(playoffs).queryByText(/90\.0/)).not.toBeInTheDocument();
+    const consolation = screen.getByRole("region", { name: "Consolation" });
+    expect(within(consolation).getByText("You 60.0 – 55.0 AI Team 2")).toBeInTheDocument();
+    const week = screen.getByRole("article", { name: "Week 15" });
+    expect(within(week).getByRole("heading")).toHaveTextContent(
+      "Week 15 (playoff) vs AI Team 2: 99.0 – 101.5",
+    );
+    expect(
+      within(week)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toEqual(["QB Ann QB 20.0", "RB Bob RB 0.0"]);
+  });
+
+  it("shows null (bye) points as 0.0", async () => {
+    server.use(
+      http.get("*/api/v1/games/7", () => HttpResponse.json(game)),
+      http.get("*/api/v1/games/7/results", () =>
+        HttpResponse.json({
+          champion_team_id: 2,
+          trophy_team_id: 1,
+          standings: [standing(2, "AI Team 2", 2, 0, 250.5), standing(1, "You", 1, 1, 200)],
+          matchups: [
+            {
+              week: 15,
+              round_type: "playoff",
+              home_team_id: 1,
+              away_team_id: 2,
+              home_points: null,
+              away_points: null,
+            },
+          ],
+          weeks: [
+            {
+              week: 15,
+              round_type: "playoff",
+              opponent_team_id: 2,
+              points: null,
+              opponent_points: null,
+              players: [],
+            },
+          ],
+        }),
+      ),
+    );
+    renderAt("/games/7/results");
+    const playoffs = await screen.findByRole("region", { name: "Playoffs" });
+    expect(within(playoffs).getByText("You 0.0 – 0.0 AI Team 2")).toBeInTheDocument();
+    expect(screen.getByRole("article", { name: "Week 15" })).toHaveTextContent(
+      "Week 15 (playoff) vs AI Team 2: 0.0 – 0.0",
+    );
+  });
 });
