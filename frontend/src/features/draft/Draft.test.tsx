@@ -1,13 +1,9 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it } from "vitest";
-import { queryClient } from "@/api/client";
 import type { components } from "@/api/schema";
-import { setToken } from "@/features/auth/token";
-import { routes } from "@/router";
+import { renderAt } from "@/test/renderAt";
 import { server } from "@/test/server";
 
 type Game = components["schemas"]["GameState"];
@@ -25,15 +21,7 @@ const game: Game = {
   current_pick: { round: 2, pick_no: 3, team_id: 2, season: 1999 },
 };
 
-function renderDraft() {
-  setToken("tok");
-  const router = createMemoryRouter(routes, { initialEntries: ["/games/7/draft"] });
-  render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  );
-}
+const renderDraft = () => renderAt("/games/7/draft");
 
 describe("draft", () => {
   it("shows the pick header and all nine roster slots", async () => {

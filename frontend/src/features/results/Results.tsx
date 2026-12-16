@@ -93,6 +93,7 @@ function ResultsBody({ gameId, names }: { gameId: number; names: Map<number, str
               </tr>
             </thead>
             <tbody>
+              {/* the server returns standings in seed order */}
               {standings.map((team, i) => (
                 <tr key={team.id}>
                   <td>{i + 1}</td>

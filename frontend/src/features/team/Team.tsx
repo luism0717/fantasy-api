@@ -4,8 +4,6 @@ import QueryState from "@/components/QueryState";
 import { SLOTS } from "@/lib/slots";
 import { useTeamRoster } from "@/features/draft/useTeamRoster";
 
-const WEEKS = Array.from({ length: 17 }, (_, i) => i + 1);
-
 export default function Team() {
   const gameId = Number(useParams().gameId);
   const teamId = Number(useParams().teamId);
@@ -21,37 +19,42 @@ export default function Team() {
         <EmptyState message="Not found" />
       ) : (
         <QueryState query={roster}>
-          {({ name, players }) => (
-            <>
-              <h1 className="text-2xl font-semibold">{name}</h1>
-              <table className="w-full text-left text-sm">
-                <caption className="sr-only">Roster</caption>
-                <thead>
-                  <tr>
-                    <th>Slot</th>
-                    <th>Player</th>
-                    {WEEKS.map((w) => (
-                      <th key={w}>{w}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {SLOTS.map(({ name: slot, label }) => {
-                    const player = players.find((p) => p.slot === slot);
-                    return (
-                      <tr key={slot}>
-                        <td>{label}</td>
-                        <td>{player ? `${player.name} (${player.season})` : "Empty"}</td>
-                        {WEEKS.map((w) => (
-                          <td key={w}>{player ? player.weeks[w].toFixed(1) : ""}</td>
-                        ))}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </>
-          )}
+          {({ name, players }) => {
+            const weeks = [
+              ...new Set(players.flatMap((p) => Object.keys(p.weeks).map(Number))),
+            ].sort((a, b) => a - b);
+            return (
+              <>
+                <h1 className="text-2xl font-semibold">{name}</h1>
+                <table className="w-full text-left text-sm">
+                  <caption className="sr-only">Roster</caption>
+                  <thead>
+                    <tr>
+                      <th>Slot</th>
+                      <th>Player</th>
+                      {weeks.map((w) => (
+                        <th key={w}>{w}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {SLOTS.map(({ name: slot, label }) => {
+                      const player = players.find((p) => p.slot === slot);
+                      return (
+                        <tr key={slot}>
+                          <td>{label}</td>
+                          <td>{player ? `${player.name} (${player.season})` : "Empty"}</td>
+                          {weeks.map((w) => (
+                            <td key={w}>{player?.weeks[w]?.toFixed(1)}</td>
+                          ))}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </>
+            );
+          }}
         </QueryState>
       )}
     </main>

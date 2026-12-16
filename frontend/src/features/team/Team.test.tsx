@@ -1,25 +1,10 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it } from "vitest";
-import { queryClient } from "@/api/client";
-import { setToken } from "@/features/auth/token";
 import { SLOTS } from "@/lib/slots";
-import { routes } from "@/router";
+import { renderAt } from "@/test/renderAt";
 import { server } from "@/test/server";
-
-function renderAt(path: string) {
-  setToken("tok");
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
-  render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  );
-  return router;
-}
 
 const weeks = (points: number) =>
   Object.fromEntries(Array.from({ length: 17 }, (_, i) => [i + 1, points + i]));
@@ -80,6 +65,9 @@ describe("team", () => {
     );
     renderAt("/games/7/teams/2");
     expect(await screen.findByRole("alert")).toHaveTextContent("boom");
+    server.use(roster(["QB"]));
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("table", { name: "Roster" })).toBeInTheDocument();
   });
 
   it("links to the team from the standings", async () => {
