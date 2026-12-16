@@ -1,25 +1,10 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it } from "vitest";
-import { queryClient } from "@/api/client";
-import { setToken } from "@/features/auth/token";
 import { SLOTS } from "@/lib/slots";
-import { routes } from "@/router";
+import { renderAt } from "@/test/renderAt";
 import { server } from "@/test/server";
-
-function renderAt(path: string) {
-  setToken("tok");
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
-  render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  );
-  return router;
-}
 
 const weeks = (points: number) =>
   Object.fromEntries(Array.from({ length: 17 }, (_, i) => [i + 1, points + i]));
@@ -62,6 +47,35 @@ describe("team", () => {
     expect(screen.getAllByText("Empty")).toHaveLength(SLOTS.length - 1);
   });
 
+  it("shows an empty roster before any picks", async () => {
+    server.use(roster([]));
+    renderAt("/games/7/teams/2");
+    await screen.findByRole("table", { name: "Roster" });
+    expect(screen.getAllByText("Empty")).toHaveLength(SLOTS.length);
+  });
+
+  it("leaves a cell blank when a player has no points for a week", async () => {
+    server.use(
+      http.get("*/api/v1/games/7/teams/2", () =>
+        HttpResponse.json({
+          team_id: 2,
+          name: "AI Team 2",
+          players: [
+            { gsis_id: "a", name: "A", slot: "QB", season: 2000, weeks: { 1: 1, 2: 2 } },
+            { gsis_id: "b", name: "B", slot: "RB1", season: 2001, weeks: { 1: 3 } },
+          ],
+        }),
+      ),
+    );
+    renderAt("/games/7/teams/2");
+    const rows = within(await screen.findByRole("table", { name: "Roster" })).getAllByRole("row");
+    expect(
+      within(rows[2])
+        .getAllByRole("cell")
+        .map((c) => c.textContent),
+    ).toEqual(["RB 1", "B (2001)", "3.0", ""]);
+  });
+
   it("shows not found when the team is not in the game", async () => {
     server.use(
       http.get("*/api/v1/games/7/teams/99", () =>
@@ -80,6 +94,9 @@ describe("team", () => {
     );
     renderAt("/games/7/teams/2");
     expect(await screen.findByRole("alert")).toHaveTextContent("boom");
+    server.use(roster(["QB"]));
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("table", { name: "Roster" })).toBeInTheDocument();
   });
 
   it("links to the team from the standings", async () => {

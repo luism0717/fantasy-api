@@ -1,12 +1,8 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it } from "vitest";
-import { queryClient } from "@/api/client";
 import type { components } from "@/api/schema";
-import { setToken } from "@/features/auth/token";
-import { routes } from "@/router";
+import { renderAt } from "@/test/renderAt";
 import { server } from "@/test/server";
 
 type Game = components["schemas"]["GameState"];
@@ -33,17 +29,6 @@ const standing = (id: number, name: string, wins: number, losses: number, points
   ties: 0,
   points_for,
 });
-
-function renderAt(path: string) {
-  setToken("tok");
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
-  render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  );
-  return router;
-}
 
 describe("results", () => {
   it("shows champion, trophy and standings in seed order", async () => {
