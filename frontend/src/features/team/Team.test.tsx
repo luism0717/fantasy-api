@@ -47,6 +47,35 @@ describe("team", () => {
     expect(screen.getAllByText("Empty")).toHaveLength(SLOTS.length - 1);
   });
 
+  it("shows an empty roster before any picks", async () => {
+    server.use(roster([]));
+    renderAt("/games/7/teams/2");
+    await screen.findByRole("table", { name: "Roster" });
+    expect(screen.getAllByText("Empty")).toHaveLength(SLOTS.length);
+  });
+
+  it("leaves a cell blank when a player has no points for a week", async () => {
+    server.use(
+      http.get("*/api/v1/games/7/teams/2", () =>
+        HttpResponse.json({
+          team_id: 2,
+          name: "AI Team 2",
+          players: [
+            { gsis_id: "a", name: "A", slot: "QB", season: 2000, weeks: { 1: 1, 2: 2 } },
+            { gsis_id: "b", name: "B", slot: "RB1", season: 2001, weeks: { 1: 3 } },
+          ],
+        }),
+      ),
+    );
+    renderAt("/games/7/teams/2");
+    const rows = within(await screen.findByRole("table", { name: "Roster" })).getAllByRole("row");
+    expect(
+      within(rows[2])
+        .getAllByRole("cell")
+        .map((c) => c.textContent),
+    ).toEqual(["RB 1", "B (2001)", "3.0", ""]);
+  });
+
   it("shows not found when the team is not in the game", async () => {
     server.use(
       http.get("*/api/v1/games/7/teams/99", () =>

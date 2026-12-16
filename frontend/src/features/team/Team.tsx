@@ -45,7 +45,7 @@ export default function Team() {
                           <td>{label}</td>
                           <td>{player ? `${player.name} (${player.season})` : "Empty"}</td>
                           {weeks.map((w) => (
-                            <td key={w}>{player?.weeks[w].toFixed(1)}</td>
+                            <td key={w}>{player?.weeks[w]?.toFixed(1)}</td>
                           ))}
                         </tr>
                       );
