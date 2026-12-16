@@ -26,6 +26,11 @@ jobs:
       - run: npx playwright install --with-deps chromium
         working-directory: frontend
       - run: curl --retry 30 --retry-delay 2 --retry-connrefused --fail http://localhost:8000/docs
+      - name: Load nflverse stats
+        # Ingest warns about the seasons not loaded here; expected.
+        run: |
+          python3 backend/scripts/download_nflverse.py backend/data/nflverse 2022 2024
+          docker compose run --rm -T -v "$PWD/backend/scripts:/app/scripts" -v "$PWD/backend/data/nflverse:/app/data/nflverse" api python scripts/ingest_nflverse.py data/nflverse
       - run: npm run e2e
         working-directory: frontend
       - if: failure()
