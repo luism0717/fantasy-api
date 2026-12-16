@@ -40,7 +40,7 @@ One workflow file per area, named `<area>-ci.yml`, in `.github/workflows/`:
 |---|---|
 | `backend-ci.yml` | ruff, mypy, migrations, pytest. Every PR |
 | `frontend-ci.yml` | lint, format, typecheck, Vitest, build, generated-types check. Every PR |
-| `e2e-ci.yml` | Playwright against the compose `db` and `api`. Only PRs touching `frontend/`, `backend/` or `docker-compose.yml` |
+| `e2e-ci.yml` | Playwright against the compose `db` and `api`, after loading seasons 2022-2024. Only PRs touching `frontend/`, `backend/` or `docker-compose.yml` |
 
 **Placement rule:** fast checks that must always report go in a workflow with no `paths:` filter. A slow check gets its own workflow file, because `paths:` applies to a whole file, not to one job.
 
