@@ -131,7 +131,7 @@ sequenceDiagram
 
 Passwords are hashed with bcrypt. Tokens are stateless JWTs in an `httpOnly` cookie;
 `POST /auth/logout` clears it and `GET /auth/me` returns the current user. State-changing
-`/api/` requests without the `X-Requested-With` header get a 403 (CSRF). Admin-only routes use
+`/api/` requests that carry the cookie but not the `X-Requested-With` header get a 403 (CSRF). Admin-only routes use
 `require_admin`, which checks `users.is_admin`.
 
 ## Deployment

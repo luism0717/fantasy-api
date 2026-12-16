@@ -11,6 +11,5 @@ export function useMe() {
       return data;
     },
     retry: false,
-    staleTime: Infinity,
   });
 }

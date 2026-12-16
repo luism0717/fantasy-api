@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -53,6 +53,26 @@ describe("auth", () => {
     await logIn();
     await screen.findByText("Not found");
     expect(router.state.location.pathname).toBe("/games/7/nope");
+  });
+
+  it("logs out through the API and returns to login", async () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...location, assign, origin: location.origin });
+    let loggedOut = false;
+    server.use(
+      http.get("*/api/v1/auth/me", () =>
+        HttpResponse.json({ id: 1, username: "ann", email: "a@b.c" }),
+      ),
+      http.post("*/api/v1/auth/logout", () => {
+        loggedOut = true;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    renderAt("/games/7/nope");
+    await userEvent.click(await screen.findByRole("button", { name: "Log out" }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/login"));
+    expect(loggedOut).toBe(true);
+    vi.unstubAllGlobals();
   });
 
   it("shows the server detail on bad credentials", async () => {

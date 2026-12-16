@@ -126,9 +126,18 @@ def test_logout_clears_cookie(client):
 
 def test_state_changing_request_without_csrf_header_is_forbidden(client):
     bare = TestClient(app)
-    response = bare.post("/api/v1/auth/logout")
+    response = bare.post("/api/v1/auth/logout", headers={"Cookie": "access_token=x"})
     assert response.status_code == 403
     assert bare.get("/api/v1/auth/me").status_code == 401
+
+
+def test_request_without_auth_cookie_needs_no_csrf_header(client):
+    bare = TestClient(app)
+    response = bare.post(
+        "/api/v1/auth/register",
+        json={"username": "luis", "email": "luis@test.com", "password": "test1234"},
+    )
+    assert response.status_code == 201
 
 
 def test_login_wrong_password(client):
