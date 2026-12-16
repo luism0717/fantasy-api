@@ -28,7 +28,7 @@ pre-commit install
    ```
    For frontend changes, run `npm ci`, `npm run lint`, `format:check`, `typecheck`, `test` and
    `build` from `frontend/`; after backend schema changes also `npm run gen:api`.
-   The Playwright smoke test (`npm run e2e`, first `npx playwright install chromium`) needs the
+   The Playwright end-to-end test (`npm run e2e`, first `npx playwright install chromium`) needs the
    API and Postgres up: `docker compose up -d --build db api`.
 5. Open a pull request describing what changed and why.
 
