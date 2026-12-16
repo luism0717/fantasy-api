@@ -48,7 +48,7 @@ For a full 1999-2024 load, running without Docker, tests and admin users, see [d
 |---|---|
 | Backend | Python 3.12, FastAPI, SQLAlchemy, Alembic, pydantic-settings |
 | Database | PostgreSQL |
-| Auth | JWT bearer tokens (python-jose), bcrypt password hashing (passlib) |
+| Auth | JWT in an httpOnly cookie (python-jose), bcrypt password hashing (passlib) |
 | Frontend | React, TypeScript, Vite, Tailwind CSS, shadcn/ui, TanStack Query |
 | Backend tests | pytest, httpx |
 | Frontend tests | Vitest, Testing Library, MSW, Playwright (end to end) |

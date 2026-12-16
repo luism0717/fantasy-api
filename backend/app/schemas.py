@@ -43,11 +43,6 @@ class RosterAdd(BaseModel):
     player_id: int
 
 
-class TokenResponse(BaseModel):
-    access_token: str
-    token_type: str
-
-
 class PlayerResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

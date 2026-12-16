@@ -1,3 +1,4 @@
+from http.cookiejar import DefaultCookiePolicy
 from pathlib import Path
 
 import pytest
@@ -8,6 +9,7 @@ from sqlalchemy.orm import sessionmaker
 from app.config import settings
 from app.database import Base, get_db
 from app.main import app
+from app.middleware import CSRF_HEADER
 
 if not settings.test_database_url:
     raise RuntimeError("TEST_DATABASE_URL must be set to run the tests")
@@ -63,7 +65,10 @@ def setup_database():
 @pytest.fixture
 def client():
     app.dependency_overrides[get_db] = override_get_db
-    yield TestClient(app)
+    test_client = TestClient(app, headers={CSRF_HEADER: "test"})
+    # Don't store cookies: tests pass the auth cookie per request so several users can share a client.
+    test_client.cookies.jar.set_policy(DefaultCookiePolicy(allowed_domains=[]))
+    yield test_client
     app.dependency_overrides.clear()
 
 
@@ -83,7 +88,7 @@ def admin_headers(client):
     finally:
         db.close()
     login = client.post("/api/v1/auth/login", data={"username": "admin", "password": "test1234"})
-    return {"Authorization": f"Bearer {login.json()['access_token']}"}
+    return {"Cookie": f"access_token={login.cookies['access_token']}"}
 
 
 def login_headers(client: TestClient, name: str = "luis") -> dict[str, str]:
@@ -93,7 +98,7 @@ def login_headers(client: TestClient, name: str = "luis") -> dict[str, str]:
         json={"username": name, "email": f"{name}@test.com", "password": "test1234"},
     )
     login = client.post("/api/v1/auth/login", data={"username": name, "password": "test1234"})
-    return {"Authorization": f"Bearer {login.json()['access_token']}"}
+    return {"Cookie": f"access_token={login.cookies['access_token']}"}
 
 
 # Statuses FastAPI/Starlette produce on their own (validation, wrong method), so routes need not declare them.

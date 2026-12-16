@@ -14,9 +14,9 @@ def test_add_to_roster(client, admin_headers):
     )
     # Login to get a token
     login = client.post("/api/v1/auth/login", data={"username": "luis", "password": "test1234"})
-    token = login.json()["access_token"]
+    token = login.cookies["access_token"]
     # Use the token
-    headers = {"Authorization": f"Bearer {token}"}
+    headers = {"Cookie": f"access_token={token}"}
     # Create a player
     player = client.post(
         "/api/v1/players/",
@@ -51,9 +51,9 @@ def test_add_duplicate_player_to_roster(client, admin_headers):
     )
     # Login to get a token
     login = client.post("/api/v1/auth/login", data={"username": "luis", "password": "test1234"})
-    token = login.json()["access_token"]
+    token = login.cookies["access_token"]
     # Use the token
-    headers = {"Authorization": f"Bearer {token}"}
+    headers = {"Cookie": f"access_token={token}"}
     # Create a player
     player = client.post(
         "/api/v1/players/",
