@@ -9,7 +9,7 @@ export function useTeamRoster(gameId: number, teamId: number) {
       const { data, error, response } = await api.GET("/api/v1/games/{game_id}/teams/{team_id}", {
         params: { path: { game_id: gameId, team_id: teamId } },
       });
-      if (!response.ok || data === undefined) throw error;
+      if (!response.ok || data === undefined) throw { ...error, status: response.status };
       return data;
     },
   });

@@ -1,4 +1,4 @@
-import { Navigate, useParams } from "react-router";
+import { Link, Navigate, useParams } from "react-router";
 import QueryState from "@/components/QueryState";
 import { useGame } from "@/features/draft/useGame";
 import type { components } from "@/api/schema";
@@ -96,7 +96,11 @@ function ResultsBody({ gameId, names }: { gameId: number; names: Map<number, str
               {standings.map((team, i) => (
                 <tr key={team.id}>
                   <td>{i + 1}</td>
-                  <td>{team.name}</td>
+                  <td>
+                    <Link to={`/games/${gameId}/teams/${team.id}`} className="underline">
+                      {team.name}
+                    </Link>
+                  </td>
                   <td>
                     {team.wins}-{team.losses}-{team.ties}
                   </td>

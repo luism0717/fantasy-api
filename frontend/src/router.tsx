@@ -5,6 +5,7 @@ import RequireAuth from "@/features/auth/RequireAuth";
 import Draft from "@/features/draft/Draft";
 import GameRedirect from "@/features/game-redirect/GameRedirect";
 import NewGame from "@/features/new-game/NewGame";
+import Team from "@/features/team/Team";
 import Results from "@/features/results/Results";
 
 export const routes = [
@@ -18,6 +19,7 @@ export const routes = [
       { path: "/games/:gameId", element: <GameRedirect /> },
       { path: "/games/:gameId/draft", element: <Draft /> },
       { path: "/games/:gameId/results", element: <Results /> },
+      { path: "/games/:gameId/teams/:teamId", element: <Team /> },
       { path: "*", element: <p className="p-4">Not found</p> },
     ],
   },
