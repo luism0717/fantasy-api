@@ -1,65 +1,23 @@
 # Fantasy All-Time Draft
 
 [![Backend CI](https://github.com/luism0717/fantasy-api/actions/workflows/backend-ci.yml/badge.svg)](https://github.com/luism0717/fantasy-api/actions/workflows/backend-ci.yml)
+[![Frontend CI](https://github.com/luism0717/fantasy-api/actions/workflows/frontend-ci.yml/badge.svg)](https://github.com/luism0717/fantasy-api/actions/workflows/frontend-ci.yml)
+[![E2E CI](https://github.com/luism0717/fantasy-api/actions/workflows/e2e-ci.yml/badge.svg)](https://github.com/luism0717/fantasy-api/actions/workflows/e2e-ci.yml)
 [![codecov](https://codecov.io/gh/luism0717/fantasy-api/branch/main/graph/badge.svg)](https://codecov.io/gh/luism0717/fantasy-api)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A fantasy football "all-time" game on nflverse data, built with **FastAPI** and **PostgreSQL**: spin a random NFL season, snake-draft a team against AI opponents, then simulate the regular season and playoffs.
+A fantasy football "all-time" game built on [nflverse](https://github.com/nflverse/nflverse-data) data. Each draft round spins a random NFL season; you snake-draft a nine-player lineup against AI teams, then simulate the regular season and playoffs.
 
----
+## Features
 
-## Try It
+- Solo games with 4 to 12 teams, a snake draft over 9 rounds, and two season rerolls per game.
+- PPR scoring computed from real weekly stats for seasons 1999-2024.
+- Deterministic season and playoff simulation, with a consolation bracket.
+- REST API (FastAPI) with JWT authentication, and a React web client.
 
-There is no hosted demo at the moment (the project isn't deployed anywhere yet). Run it locally
-with one command - see [Quick Start](#quick-start) - then open the interactive API docs at
-http://localhost:8000/docs to click through every endpoint.
+## Quick start
 
----
-
-## Tech Stack
-
-| Layer | Tool | Why I chose it |
-|---|---|---|
-| Framework | FastAPI | Modern Python framework with automatic docs generation |
-| Database | PostgreSQL | Industry-standard relational database |
-| ORM | SQLAlchemy | Type-safe database queries without writing raw SQL |
-| Migrations | Alembic | Versioned schema changes instead of `create_all()` |
-| Config | pydantic-settings | Typed settings from env vars / `.env`; fails fast if required values are missing |
-| Auth | JWT (python-jose) | Stateless authentication - learned how tokens work under the hood |
-| Password Hashing | bcrypt (passlib) | Industry standard - never store plain text passwords |
-| Testing | pytest + httpx | Isolated test suite with a separate test database |
-| Tooling | uv, ruff, pre-commit | Locked dependencies (`backend/pyproject.toml` + `backend/uv.lock`); linting and formatting, enforced locally and in CI |
-| CI | GitHub Actions + Codecov | Lint, migrations check, tests with coverage on pushes to main and every pull request |
-| Containers | Docker + Compose | One-command local setup (API + Postgres) |
-| Deployment | Docker (Procfile included) | The container applies migrations on start, so it can run on any container host; not currently deployed |
-
----
-
-## API at a Glance
-
-Resources live under `/api/v1`: **auth**, **players**, **leagues** (create / join by invite code),
-**rosters**, and **games** (solo all-time game: create, draft, simulate, results). Auth is a JWT bearer token. Every endpoint, with its auth requirements and error cases, is documented
-in the interactive docs at http://localhost:8000/docs.
-
----
-
-## Architecture
-
-```mermaid
-flowchart LR
-    Client([Client]) --> MW[Middleware<br/>request ID, logging, CORS]
-    MW --> R[Routers<br/>HTTP + validation]
-    R --> S[Services<br/>business rules]
-    S --> DB[(PostgreSQL)]
-```
-
-Routers stay thin; services hold the rules and raise domain errors that one handler maps to
-HTTP responses. See [docs/architecture.md](docs/architecture.md) for the data model, auth flow
-and deployment diagrams.
-
----
-
-## Quick Start
+Requires Docker.
 
 ```bash
 git clone https://github.com/luism0717/fantasy-api
@@ -67,29 +25,48 @@ cd fantasy-api
 docker compose up --build
 ```
 
-The API is then at http://localhost:8000 (docs at `/docs`). Migrations run automatically on
-startup. The compose file uses insecure dev defaults; set `SECRET_KEY` and `POSTGRES_PASSWORD`
-in your environment for anything beyond local use.
+- Web app: http://localhost:5173
+- API: http://localhost:8000, with interactive docs at `/docs`
 
-Prefer running without Docker, running tests, or making an admin user? See
-[docs/local-setup.md](docs/local-setup.md). Design is in
-[docs/architecture.md](docs/architecture.md), and the all-time game's design is in
-[docs/design/fantasy-all-time.md](docs/design/fantasy-all-time.md); the frontend's is in
-[docs/design/frontend.md](docs/design/frontend.md).
+Migrations run on startup. The compose file uses insecure development defaults; set `SECRET_KEY` and `POSTGRES_PASSWORD` in your environment for anything beyond local use.
 
----
+The game needs player stats, which are not bundled. Load a few seasons into the running database:
 
-## Roadmap
+```bash
+python3 backend/scripts/download_nflverse.py backend/data/nflverse 2022 2024
+docker compose run --rm -T \
+  -v "$PWD/backend/scripts:/app/scripts" \
+  -v "$PWD/backend/data/nflverse:/app/data/nflverse" \
+  api python scripts/ingest_nflverse.py data/nflverse
+```
 
-Planned work is tracked in [GitHub Issues](https://github.com/luism0717/fantasy-api/issues),
-grouped by [milestone](https://github.com/luism0717/fantasy-api/milestones). In short:
+For a full 1999-2024 load, running without Docker, tests and admin users, see [docs/local-setup.md](docs/local-setup.md).
 
-- **Done:** `backend/pyproject.toml` + lock file, design doc, nflverse spike and ingest, fantasy scoring, random-season spin, snake draft, season and playoff simulation, solo mode with AI teams, results
-- **In progress:** React frontend (scaffold, API client, login and register, new game, game redirect, draft shell, pool table with position filter and drafting, reroll and simulate, pick log, results header, standings, brackets and week-by-week, team roster pages; see [docs/design/frontend.md](docs/design/frontend.md))
-- **Planned:** multiplayer (#14, #15), performance and testing (#29)
+## Tech stack
 
----
+| Area | Tools |
+|---|---|
+| Backend | Python 3.12, FastAPI, SQLAlchemy, Alembic, pydantic-settings |
+| Database | PostgreSQL |
+| Auth | JWT bearer tokens (python-jose), bcrypt password hashing (passlib) |
+| Frontend | React, TypeScript, Vite, Tailwind CSS, shadcn/ui, TanStack Query |
+| Backend tests | pytest, httpx |
+| Frontend tests | Vitest, Testing Library, MSW, Playwright (end to end) |
+| Tooling | uv, ruff, mypy, ESLint, Prettier, pre-commit |
+| CI and containers | GitHub Actions, Codecov, Docker Compose |
 
-## Contributing
+## Documentation
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Licensed under the [MIT License](LICENSE).
+- [Architecture](docs/architecture.md): request flow, data model, auth, deployment.
+- [Game design](docs/design/fantasy-all-time.md): rules, draft, simulation, playoffs, API surface.
+- [Frontend design](docs/design/frontend.md): stack, data flow, conventions, testing.
+- [Local setup](docs/local-setup.md): running without Docker, tests, lint, admins.
+- [Contributing](CONTRIBUTING.md)
+
+## Status
+
+The solo game is playable end to end. Multiplayer is planned. Open work is tracked in [GitHub Issues](https://github.com/luism0717/fantasy-api/issues) and [milestones](https://github.com/luism0717/fantasy-api/milestones).
+
+## License
+
+[MIT](LICENSE)

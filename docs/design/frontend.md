@@ -1,21 +1,19 @@
-# Design: Frontend architecture (issue #42)
+# Design: Frontend architecture
 
-Architecture for the web client of Fantasy All-Time Draft. The backend is feature-complete for the solo game (see [fantasy-all-time.md](fantasy-all-time.md)); this doc fixes the frontend decisions before any frontend code exists. Each decision has a choice, a reason and the alternatives considered. Decisions marked **Decided in planning** were made before the spike and are recorded here with their reasoning.
+Architecture for the web client of Fantasy All-Time Draft. The backend is feature-complete for the solo game (see [fantasy-all-time.md](fantasy-all-time.md)). Each decision below has a choice, a reason and the alternatives considered.
 
-## 1. Repo and file structure (decided in planning)
+## 1. Repo and file structure
 
-**Choice:** `backend/` and `frontend/` at the repo root, with shared `docs/` and `.claude/`. Issue #50 does the move. Claude Code skills, agents and settings for the frontend are #49.
+**Choice:** `backend/` and `frontend/` at the repo root, with shared `docs/` and `.claude/`.
 
 **Why:** The frontend adds its own toolchain (Node, lockfile, lint config, build output). Next to the current layout, `package.json`, `vite.config.ts` and `tsconfig.json` would sit among `pyproject.toml`, `alembic.ini` and `Dockerfile`, and each CI job and ignore file would need path carve-outs. Two sibling folders give each side one root for tooling, and `docs/` and `.claude/` stay shared because they describe both.
 
-**The move touches:** Dockerfile, `docker-compose.yml`, CI paths, `alembic.ini`, `pyproject.toml`, `CLAUDE.md`, `.claude/` settings and skills, and every doc that cites `app/` or `tests/` paths. That is why it is its own ticket and happens before slice work.
-
 **Alternatives considered:**
-- *`frontend/` next to the current layout:* no move now, but a mixed root and a second restructure later. It only postpones #50.
+- *`frontend/` next to the current layout:* no move, but a mixed root and a second restructure later.
 - *Separate repository:* clean isolation, but the API contract, CI check for generated types (section 4) and docs would span two repos, which is too heavy for one developer.
 - *Monorepo tooling (Nx, Turborepo, workspaces):* nothing is shared between a Python and a TypeScript project, so there is nothing to orchestrate.
 
-**Backend organization (decided in planning):** the backend stays organized by layer (`routers/`, `services/`, `models.py`). It works at this size. Revisit if `draft.py` or `simulation.py` keep growing; the first split would be by feature (`draft/`, `simulation/`), not a rewrite.
+**Backend organization:** the backend stays organized by layer (`routers/`, `services/`, `models.py`). It works at this size. Revisit if `draft.py` or `simulation.py` keep growing; the first split would be by feature (`draft/`, `simulation/`), not a rewrite.
 
 ## 2. Stack
 
@@ -135,7 +133,7 @@ Entering `/games/:gameId/draft` for a `complete` game redirects to results, and 
 
 ## 7. Conventions
 
-**Folder layout (by feature, decided in planning):** one folder per screen with its components, hooks and API calls. Only code used by two or more features moves out.
+**Folder layout (by feature):** one folder per screen with its components, hooks and API calls. Only code used by two or more features moves out.
 
 ```
 frontend/
@@ -196,14 +194,14 @@ Mutations show their error in an inline `ErrorMessage` beside the button that tr
 
 | Item | Choice |
 |------|--------|
-| Node | 24 (LTS at the time of writing; confirm at scaffold time and update this row if it has moved), pinned in `frontend/.nvmrc` and `engines` in `package.json` |
+| Node | 24 (LTS), pinned in `frontend/.nvmrc` and `engines` in `package.json` |
 | Package manager | npm, with `package-lock.json` committed. `npm ci` in CI. Comes with Node, so nothing else to install |
 | Lint | ESLint (flat config, `typescript-eslint`, `react-hooks` rules, `eslint-plugin-unicorn` with `filename-case` set to PascalCase for components and camelCase for other files, enforcing the naming rule in section 7) |
 | Format | Prettier, enforced in CI with `--check` |
 | Typecheck | `tsc --noEmit` with `strict` |
 | Build | `vite build` |
 
-**CI:** a `frontend` job in its own workflow file, `.github/workflows/frontend-ci.yml`, runs `npm ci`, lint, format check, typecheck, Vitest, build and the generated-types check (section 4). It has no path filters, so required checks always report on docs-only PRs. The Playwright test runs in its own workflow file, `.github/workflows/e2e-ci.yml`, against the compose stack, on pushes to `main` and on PRs that touch `frontend/**`, `backend/**`, `docker-compose.yml` or the workflow itself. It covers the whole flow above: register, auth guard, log in, create a 4-team game, nine picks with one reroll, simulate, and the champion on the results screen. CI has no nflverse data, so the workflow downloads and ingests seasons 2022-2024 first; without them game creation returns 409. Backend CI is unfiltered too.
+**CI:** a `frontend` job in its own workflow file, `.github/workflows/frontend-ci.yml`, runs `npm ci`, lint, format check, typecheck, Vitest, build and the generated-types check (section 4). It has no path filters, so required checks always report on docs-only PRs. The Playwright test runs in its own workflow file, `.github/workflows/e2e-ci.yml`, against the compose stack, on pushes to `main` and on PRs that touch `frontend/**`, `backend/**`, `docker-compose.yml` or the workflow itself. It covers the whole flow above: register, auth guard, log in, create a 4-team game, nine picks with one reroll, simulate, and the champion on the results screen. CI has no nflverse data, so the workflow downloads and ingests seasons 2022-2024 first; without them game creation returns 409. Do not mark E2E CI as a required check: a skipped path-filtered workflow leaves the check pending forever. To require it, replace the `paths:` filter with a path check inside the job. Backend CI is unfiltered too.
 
 **Local dev with `docker compose`:** the frontend runs as a `web` service (`node:24`, `npm run dev`, source bind-mounted) on port 5173. The Vite dev server **proxies** `/api` to `http://api:8000`, so the browser makes same-origin requests and the API base URL is the relative `/api/v1`. The proxy is dev-only; the production build does not exist (not deployed).
 
@@ -234,12 +232,3 @@ Anything the frontend needs from the API that does not exist is an issue, never 
 - **Deployment.** The project is intentionally undeployed; there is no production build target, hosting, CDN or environment config beyond local dev.
 - **Server-side rendering.** The app is a client-rendered SPA behind a login; there is no public content to index, and SSR would add a Node server (section 2).
 - **Realtime for multiplayer.** Solo play is request/response. Websockets or polling, pick timers and turn locking are revisited with multiplayer (#14).
-
-## 13. Follow-up tickets
-
-Created from this doc, in order:
-1. #50: restructure into `backend/` and `frontend/` (section 1). Open.
-2. #43: scaffold. Vite + React + TypeScript, Tailwind, `shadcn init` (no components), ESLint/Prettier, Vitest, `npm run gen:api`, `docker compose` web service, CI job (sections 2, 4, 10). No screens.
-3. Gap issues #47, #48, #51, #52 and #53. Filed.
-4. Update the slice tickets (#43 to #46) to the routes, folders and query keys here. The team roster screen (section 6) is added to #46.
-5. #49: Claude Code skills, agents and settings for the frontend.

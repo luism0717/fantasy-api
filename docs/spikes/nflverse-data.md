@@ -1,4 +1,6 @@
-# Spike: nflverse weekly data (issue #9)
+# Spike: nflverse weekly data
+
+> Point-in-time research from when the data pipeline was designed. Figures may be out of date; the code and [the design doc](../design/fantasy-all-time.md) are authoritative.
 
 **Verdict: the data is sufficient. No design change needed.** The stdlib spike script that produced these numbers has been deleted; ingest replaced it.
 
