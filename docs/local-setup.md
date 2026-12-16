@@ -48,6 +48,7 @@ was created by the old `create_all()` startup (before `users.is_admin` existed),
 python scripts/download_nflverse.py data/nflverse 1999 2024
 python scripts/ingest_nflverse.py data/nflverse
 ```
+Old `player_stats_*.csv` and `player_stats_kicking_*.csv` files left in `data/nflverse` are no longer used and can be deleted.
 Ingest reads `stats_player_week_{yr}.csv`, keeps regular-season QB/RB/WR/TE/K lines and upserts
 them, so it is safe to rerun. The 2002 and 2019 files are missing upstream (404); ingest warns about those seasons.
 

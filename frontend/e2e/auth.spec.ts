@@ -42,18 +42,26 @@ test("register, auth guard, log in, draft, simulate, results", async ({ page }) 
     for (const [i, position] of positions.entries()) {
       await page.getByLabel("Position").selectOption(position);
       const posCell = page.getByRole("cell", { name: position, exact: true });
-      const empty = roster.getByText("Empty", { exact: true });
       // The pool is cached per filter, so the first row can be a player drafted since it was fetched.
-      // The server rejects that pick, so retry until the roster fills a slot.
+      // The server rejects that pick, so retry until a pick request succeeds.
       await expect(async () => {
-        await pool
-          .getByRole("row")
-          .filter({ has: posCell })
-          .first()
-          .getByRole("button", { name: /^Draft / })
-          .click({ timeout: 3000 });
-        await expect(empty).toHaveCount(positions.length - i - 1, { timeout: 3000 });
+        const [response] = await Promise.all([
+          page.waitForResponse(
+            (r) => r.request().method() === "POST" && r.url().endsWith("/picks"),
+            { timeout: 3000 },
+          ),
+          pool
+            .getByRole("row")
+            .filter({ has: posCell })
+            .first()
+            .getByRole("button", { name: /^Draft / })
+            .click({ timeout: 3000 }),
+        ]);
+        expect(response.ok()).toBe(true);
       }).toPass();
+      await expect(roster.getByText("Empty", { exact: true })).toHaveCount(
+        positions.length - i - 1,
+      );
     }
   });
 
