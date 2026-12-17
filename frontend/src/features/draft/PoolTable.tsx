@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { components } from "@/api/schema";
 import QueryState from "@/components/QueryState";
 import ErrorMessage from "@/components/ErrorMessage";
 import { usePick } from "./usePick";
@@ -6,7 +7,15 @@ import { POSITIONS, type Position, usePool } from "./usePool";
 
 const PAGE_SIZE = 10;
 
-export default function PoolTable({ gameId, canPick }: { gameId: number; canPick: boolean }) {
+export default function PoolTable({
+  gameId,
+  canPick,
+  onPicked,
+}: {
+  gameId: number;
+  canPick: boolean;
+  onPicked: (picks: components["schemas"]["PickResponse"][]) => void;
+}) {
   const [position, setPosition] = useState<Position | "">("");
   const [offset, setOffset] = useState(0);
   const pool = usePool(gameId, { position: position || undefined, limit: PAGE_SIZE, offset });
@@ -60,7 +69,14 @@ export default function PoolTable({ gameId, canPick }: { gameId: number; canPick
                       type="button"
                       aria-label={`Draft ${p.name}`}
                       disabled={!canPick || pick.isPending}
-                      onClick={() => pick.mutate(p.gsis_id, { onSuccess: () => setOffset(0) })}
+                      onClick={() =>
+                        pick.mutate(p.gsis_id, {
+                          onSuccess: (r) => {
+                            setOffset(0);
+                            onPicked(r.picks);
+                          },
+                        })
+                      }
                       className="rounded border px-2 py-1 disabled:opacity-50"
                     >
                       Draft
