@@ -19,7 +19,7 @@ export default function PoolTable({
   const [position, setPosition] = useState<Position | "">("");
   const [offset, setOffset] = useState(0);
   const pool = usePool(gameId, { position: position || undefined, limit: PAGE_SIZE, offset });
-  const pick = usePick(gameId);
+  const pick = usePick(gameId, onPicked);
   const go = (nextPosition: Position | "", nextOffset: number) => {
     setPosition(nextPosition);
     setOffset(nextOffset);
@@ -69,14 +69,7 @@ export default function PoolTable({
                       type="button"
                       aria-label={`Draft ${p.name}`}
                       disabled={!canPick || pick.isPending}
-                      onClick={() =>
-                        pick.mutate(p.gsis_id, {
-                          onSuccess: (r) => {
-                            setOffset(0);
-                            onPicked(r.picks);
-                          },
-                        })
-                      }
+                      onClick={() => pick.mutate(p.gsis_id, { onSuccess: () => setOffset(0) })}
                       className="rounded border px-2 py-1 disabled:opacity-50"
                     >
                       Draft

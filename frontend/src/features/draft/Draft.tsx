@@ -27,9 +27,10 @@ export default function Draft() {
     return () => clearTimeout(timer);
   }, [unrevealed, replaying]);
 
-  // The response lists the human's pick first, then the AI picks to replay.
+  useEffect(() => () => setUnrevealed([]), [gameId]);
+
   const onPicked = (picks: components["schemas"]["PickResponse"][]) => {
-    const aiPicks = picks.slice(1);
+    const aiPicks = picks.filter((p) => p.team_id !== game.data?.human_team_id);
     if (aiPicks.length && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setUnrevealed(aiPicks);
     }

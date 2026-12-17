@@ -1,8 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/api/client";
 import { keys } from "@/api/keys";
+import type { components } from "@/api/schema";
 
-export function usePick(gameId: number) {
+type PickResponse = components["schemas"]["PickResponse"];
+
+export function usePick(gameId: number, onPicked: (picks: PickResponse[]) => void) {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -14,6 +17,9 @@ export function usePick(gameId: number) {
       if (!response.ok || data === undefined) throw error;
       return data;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.game(gameId) }),
+    onSuccess: (data) => {
+      onPicked(data.picks);
+      return queryClient.invalidateQueries({ queryKey: keys.game(gameId) });
+    },
   });
 }
