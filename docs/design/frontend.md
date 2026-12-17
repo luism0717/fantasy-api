@@ -57,7 +57,7 @@ Prefixing everything with `['game', gameId]` lets one call invalidate or remove 
 | Mutation | Endpoint | After success |
 |----------|----------|---------------|
 | Create game | `POST /games` | Navigate to `/games/{id}` (the redirect route sends it to the draft). Seed `['game', id]` is not needed: the draft screen fetches it |
-| Pick | `POST /games/{id}/picks` | Invalidate `['game', id]` (current pick, status), `['game', id, 'pool']` (the round and its undrafted set change) and `['game', id, 'team', humanTeamId]`. The `['game', id]` prefix also covers `['game', id, 'picks']`, so the pick log and draft board refetch `GET /games/{id}/picks` (it includes the AI picks) rather than reading the POST response |
+| Pick | `POST /games/{id}/picks` | Invalidate `['game', id]` (current pick, status), `['game', id, 'pool']` (the round and its undrafted set change) and `['game', id, 'team', humanTeamId]`. The `['game', id]` prefix also covers `['game', id, 'picks']`, so the pick log and draft board refetch `GET /games/{id}/picks` (it includes the AI picks) rather than reading the POST response. The POST response's AI picks (all after the human's first) only pace a client-side replay (#95): board and log hide them and show the on-the-clock team, one per 800 ms, until done or Skip; input is disabled meanwhile, and `prefers-reduced-motion` or a refresh shows the final state |
 | Reroll | `POST /games/{id}/reroll` | Invalidate `['game', id]` (`rerolls_used`) and `['game', id, 'pool']` (new season). The response's `season` labels the pool until the refetch lands |
 | Simulate | `POST /games/{id}/simulate` | Invalidate `['game', id]` and `['game', id, 'results']`, then navigate to results. Team rosters now carry weekly points, so invalidate `['game', id, 'team']` |
 
@@ -110,7 +110,7 @@ The game id is in the URL, so a refresh or a bookmark keeps the game. The server
 | `/register` | Register | Then logs in |
 | `/games/new` | New game | Choose `num_teams` (4-12) from a dropdown, `POST /games`, go to `/games/:gameId`. Server errors show inline |
 | `/games/:gameId` | Redirect | Loads game state; sends `drafting` and `regular_season` to `/draft`, `complete` to `/results` |
-| `/games/:gameId/draft` | Draft | Round and season, current pick, position filter, pool table, reroll (shows `rerolls_used` of `max_rerolls`), my roster by slot, teams list linking to each roster, draft board (teams × rounds grid, arrows from the server pick order), pick log. When all 9 picks are in (status `regular_season`), the pool and reroll are hidden and a "Simulate season" action is shown |
+| `/games/:gameId/draft` | Draft | Round and season, current pick, position filter, pool table, reroll (shows `rerolls_used` of `max_rerolls`), my roster by slot, teams list linking to each roster, draft board (teams × rounds grid, arrows from the server pick order, on-the-clock column highlighted), pick log; AI picks are revealed one by one with a Skip button. When all 9 picks are in (status `regular_season`), the pool and reroll are hidden and a "Simulate season" action is shown |
 | `/games/:gameId/results` | Results | Champion and trophy, standings, playoff and consolation brackets, week-by-week for my team |
 | `/games/:gameId/teams/:teamId` | Team roster | Any team's players per slot with weekly points. Linked from standings and from the draft screen |
 | `*` | Not found | Also used for 403/404 game responses |
