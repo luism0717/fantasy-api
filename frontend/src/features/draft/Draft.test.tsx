@@ -140,6 +140,15 @@ describe("draft pool", () => {
     await user.click(screen.getByRole("button", { name: "Name" }));
     await waitFor(() => expect(queries.at(-1)).toContain("order=desc"));
     await user.clear(screen.getByLabelText("Search players"));
+    await user.type(screen.getByLabelText("Search players"), " ");
+    await user.click(screen.getByRole("button", { name: "Points" }));
+    await waitFor(() => expect(queries.at(-1)).toContain("sort=fantasy_points"));
+    expect(queries.at(-1)).toContain("order=desc");
+    expect(queries.at(-1)).not.toContain("q=");
+    await user.click(screen.getByRole("button", { name: "Points" }));
+    await waitFor(() => expect(queries.at(-1)).toContain("order=asc"));
+    await user.click(screen.getByRole("button", { name: "FLEX" }));
+    await waitFor(() => expect(queries.at(-1)).toContain("position=FLEX"));
 
     await user.click(await screen.findByRole("button", { name: "Draft Player 0" }));
     expect(picked).toEqual({ gsis_id: "p0" });

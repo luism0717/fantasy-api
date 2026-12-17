@@ -26,7 +26,7 @@ export default function PoolTable({
   const [offset, setOffset] = useState(0);
   const pool = usePool(gameId, {
     position: position || undefined,
-    q: q || undefined,
+    q: q.trim() || undefined,
     sort,
     order,
     limit: PAGE_SIZE,
