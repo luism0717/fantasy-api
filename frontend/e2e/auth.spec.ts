@@ -40,7 +40,10 @@ test("register, auth guard, log in, draft, simulate, results", async ({ page }) 
     // QB, 2 RB, 2 WR, TE, then RB/WR into the flex slots, K
     const positions = ["QB", "RB", "RB", "WR", "WR", "TE", "RB", "WR", "K"];
     for (const [i, position] of positions.entries()) {
-      await page.getByLabel("Position").selectOption(position);
+      await page
+        .getByRole("group", { name: "Position" })
+        .getByRole("button", { name: position, exact: true })
+        .click();
       const posCell = page.getByRole("cell", { name: position, exact: true });
       // The pool is cached per filter, so the first row can be a player drafted since it was fetched.
       // The server rejects that pick, so retry until a pick request succeeds.

@@ -37,7 +37,7 @@ Architecture for the web client of Fantasy All-Time Draft. The backend is featur
 
 ## 3. Data flow
 
-**Choice:** The server is the source of truth. The browser holds no game logic: no snake order, slot fitting, scoring, standings or bracket math. The client renders what the API returns and sends intents (pick, reroll, simulate). Server data lives in the TanStack Query cache; local UI state (selected position filter, open dialog) stays in components.
+**Choice:** The server is the source of truth. The browser holds no game logic: no snake order, slot fitting, scoring, standings or bracket math. The client renders what the API returns and sends intents (pick, reroll, simulate). Server data lives in the TanStack Query cache; local UI state (selected position filter, search text, sort, open dialog) stays in components.
 
 **Query keys** (one factory in `frontend/src/api/keys.ts`):
 
@@ -110,7 +110,7 @@ The game id is in the URL, so a refresh or a bookmark keeps the game. The server
 | `/register` | Register | Then logs in |
 | `/games/new` | New game | Choose `num_teams` (4-12) from a dropdown, `POST /games`, go to `/games/:gameId`. Server errors show inline |
 | `/games/:gameId` | Redirect | Loads game state; sends `drafting` and `regular_season` to `/draft`, `complete` to `/results` |
-| `/games/:gameId/draft` | Draft | Round and season, current pick, position filter, pool table, reroll (shows `rerolls_used` of `max_rerolls`), teams list linking to each roster, and a draft-room layout (#101): the draft board on top (scrolls within a fixed height so the pool stays visible), the pool table below left, and keyboard-accessible Roster (my roster by slot) and Pick log tabs below right (board: teams × rounds grid, arrows from the server pick order, on-the-clock column highlighted); AI picks are revealed one by one with a Skip button. When all 9 picks are in (status `regular_season`), the pool and reroll are hidden and a "Simulate season" action is shown |
+| `/games/:gameId/draft` | Draft | Round and season, current pick, pool table (position chips incl. FLEX, name search, sortable name/position/points columns, season column; #96), reroll (shows `rerolls_used` of `max_rerolls`), teams list linking to each roster, and a draft-room layout (#101): the draft board on top (scrolls within a fixed height so the pool stays visible), the pool table below left, and keyboard-accessible Roster (my roster by slot) and Pick log tabs below right (board: teams × rounds grid, arrows from the server pick order, on-the-clock column highlighted); AI picks are revealed one by one with a Skip button. When all 9 picks are in (status `regular_season`), the pool and reroll are hidden and a "Simulate season" action is shown |
 | `/games/:gameId/results` | Results | Champion and trophy, standings, playoff and consolation brackets, week-by-week for my team |
 | `/games/:gameId/teams/:teamId` | Team roster | Any team's players per slot with weekly points. Linked from standings and from the draft screen |
 | `*` | Not found | Also used for 403/404 game responses |
@@ -215,6 +215,7 @@ Anything the frontend needs from the API that does not exist is an issue, never 
 4. **Cookie-based auth (#52).** Done: see section 5.
 5. **Max rerolls in game state (#72).** Done: `GET /games/{id}` now returns `max_rerolls` (`MAX_REROLLS` in `services/draft.py`) next to `rerolls_used`, so the draft screen can disable Reroll or show "used of N" without hardcoding a game rule; see its route docstring.
 6. **Pick direction per round (#103).** The draft board infers snake arrows from the picks already made, so future rounds have none. Workaround: `DraftBoard.tsx` compares `draft_slot` of a round's first and last pick; remove it when the API returns the direction.
+7. **Pool search, sort and FLEX (#107).** Done: `GET /games/{id}/pool` takes `q`, `sort` (`name|position|fantasy_points`; not `season`, since a pool is one season) and `order`, and `position=FLEX`; see its route docstring.
 
 **Filing gaps:** use the `/file-api-gap` skill, which creates the issue in the format above with the `api-gap` label and the milestone.
 

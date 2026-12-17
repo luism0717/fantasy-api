@@ -5,6 +5,9 @@ import ErrorMessage from "@/components/ErrorMessage";
 import { usePick } from "./usePick";
 import { POSITIONS, type Position, usePool } from "./usePool";
 
+type Sort = NonNullable<Parameters<typeof usePool>[1]["sort"]>;
+type Order = NonNullable<Parameters<typeof usePool>[1]["order"]>;
+
 const PAGE_SIZE = 10;
 
 export default function PoolTable({
@@ -17,32 +20,69 @@ export default function PoolTable({
   onPicked: (picks: components["schemas"]["PickResponse"][]) => void;
 }) {
   const [position, setPosition] = useState<Position | "">("");
+  const [q, setQ] = useState("");
+  const [sort, setSort] = useState<Sort>("fantasy_points");
+  const [order, setOrder] = useState<Order>("desc");
   const [offset, setOffset] = useState(0);
-  const pool = usePool(gameId, { position: position || undefined, limit: PAGE_SIZE, offset });
+  const pool = usePool(gameId, {
+    position: position || undefined,
+    q: q.trim() || undefined,
+    sort,
+    order,
+    limit: PAGE_SIZE,
+    offset,
+  });
   const pick = usePick(gameId, onPicked);
-  const go = (nextPosition: Position | "", nextOffset: number) => {
-    setPosition(nextPosition);
+  const go = (nextOffset: number) => {
     setOffset(nextOffset);
     pick.reset();
   };
+  const sortBy = (column: Sort) => {
+    const flip = order === "asc" ? "desc" : "asc";
+    setOrder(column === sort ? flip : column === "fantasy_points" ? "desc" : "asc");
+    setSort(column);
+    go(0);
+  };
+  const sortHeader = (column: Sort, label: string) => (
+    <th aria-sort={sort === column ? (order === "asc" ? "ascending" : "descending") : "none"}>
+      <button type="button" onClick={() => sortBy(column)} className="font-semibold">
+        {label}
+      </button>
+    </th>
+  );
   const hasNext = (pool.data?.length ?? 0) === PAGE_SIZE;
 
   return (
     <section aria-label="Player pool" className="space-y-2">
       <h2 className="font-semibold">Player pool</h2>
-      <label className="block text-sm">
-        Position
-        <select
-          value={position}
-          onChange={(e) => go(e.target.value as Position | "", 0)}
-          className="ml-2 rounded border px-2 py-1"
-        >
-          <option value="">All</option>
-          {POSITIONS.map((p) => (
-            <option key={p}>{p}</option>
-          ))}
-        </select>
-      </label>
+      <div role="group" aria-label="Position" className="flex flex-wrap gap-1">
+        {["", ...POSITIONS].map((p) => (
+          <button
+            key={p}
+            type="button"
+            aria-pressed={position === p}
+            onClick={() => {
+              setPosition(p as Position | "");
+              go(0);
+            }}
+            className="rounded border px-2 py-1 text-sm aria-pressed:bg-gray-200"
+          >
+            {p || "All"}
+          </button>
+        ))}
+      </div>
+      {/* shortcut: one request per keystroke, debounce q if the pool query gets slow */}
+      <input
+        type="search"
+        aria-label="Search players"
+        placeholder="Search players"
+        value={q}
+        onChange={(e) => {
+          setQ(e.target.value);
+          go(0);
+        }}
+        className="w-full rounded border px-2 py-1 text-sm"
+      />
       {pick.isError && <ErrorMessage error={pick.error} />}
       <QueryState
         query={pool}
@@ -52,9 +92,10 @@ export default function PoolTable({
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left">
-                <th>Name</th>
-                <th>Pos</th>
-                <th>Points</th>
+                {sortHeader("name", "Name")}
+                {sortHeader("position", "Pos")}
+                <th>Season</th>
+                {sortHeader("fantasy_points", "Points")}
                 <th />
               </tr>
             </thead>
@@ -63,6 +104,7 @@ export default function PoolTable({
                 <tr key={p.gsis_id}>
                   <td>{p.name}</td>
                   <td>{p.position}</td>
+                  <td>{p.season}</td>
                   <td>{p.fantasy_points.toFixed(1)}</td>
                   <td>
                     <button
@@ -85,7 +127,7 @@ export default function PoolTable({
         <button
           type="button"
           disabled={offset === 0 || pool.isPlaceholderData}
-          onClick={() => go(position, offset - PAGE_SIZE)}
+          onClick={() => go(offset - PAGE_SIZE)}
           className="rounded border px-2 py-1 disabled:opacity-50"
         >
           Prev
@@ -93,7 +135,7 @@ export default function PoolTable({
         <button
           type="button"
           disabled={!hasNext || pool.isPlaceholderData}
-          onClick={() => go(position, offset + PAGE_SIZE)}
+          onClick={() => go(offset + PAGE_SIZE)}
           className="rounded border px-2 py-1 disabled:opacity-50"
         >
           Next

@@ -223,6 +223,39 @@ def test_pool_excludes_drafted_filters_position_and_sorts(client):
     assert len(client.get(url, params={"limit": 5}, headers=headers).json()) == 5
 
 
+def _pool_ids(client, headers, game_id: int, **params) -> list[str]:
+    response = client.get(f"/api/v1/games/{game_id}/pool", params=params, headers=headers)
+    assert response.status_code == 200
+    return [p["gsis_id"] for p in response.json()]
+
+
+def test_pool_flex_search_and_sort(client):
+    headers = login_headers(client)
+    with TestingSessionLocal() as db:
+        _seed(db, [2001])
+        game_id = _game(db).id
+    flex = client.get(
+        f"/api/v1/games/{game_id}/pool", params={"position": "FLEX", "limit": 100}, headers=headers
+    ).json()
+    assert {p["position"] for p in flex} == {"RB", "WR", "TE"}
+    assert _pool_ids(client, headers, game_id, q="qb1", position="QB") == ["QB1"]
+    assert _pool_ids(client, headers, game_id, q="%") == []  # wildcards are literal
+    by_name = _pool_ids(client, headers, game_id, position="QB", sort="name", order="asc")
+    assert by_name == sorted(by_name, key=str.lower)
+    worst_first = _pool_ids(client, headers, game_id, position="QB", order="asc")
+    assert worst_first == ["QB0", "QB1", "QB2", "QB3"][: len(worst_first)]
+
+
+@pytest.mark.parametrize("params", [{"sort": "season"}, {"order": "up"}])
+def test_pool_rejects_unknown_sort(client, params):
+    headers = login_headers(client)
+    with TestingSessionLocal() as db:
+        _seed(db, [2001])
+        game_id = _game(db).id
+    response = client.get(f"/api/v1/games/{game_id}/pool", params=params, headers=headers)
+    assert response.status_code == 422
+
+
 @pytest.mark.parametrize("position", ["DST", "qb"])
 def test_pool_rejects_unknown_position(client, position):
     headers = login_headers(client)
