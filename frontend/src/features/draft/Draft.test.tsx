@@ -306,6 +306,7 @@ describe("pick log", () => {
     );
     renderDraft();
     const user = userEvent.setup();
+    await user.click(await screen.findByRole("tab", { name: "Pick log" }));
     const section = await screen.findByRole("region", { name: "Pick log" });
     expect(await within(section).findByText(/Kurt Warner/)).toHaveTextContent("AI Team 2");
 
@@ -326,7 +327,40 @@ describe("pick log", () => {
       http.get("*/api/v1/games/7/picks", () => HttpResponse.json([])),
     );
     renderDraft();
+    await userEvent.click(await screen.findByRole("tab", { name: "Pick log" }));
     expect(await screen.findByText("No picks yet.")).toBeInTheDocument();
+  });
+});
+
+describe("draft room tabs", () => {
+  it("switches panels with the arrow keys", async () => {
+    server.use(
+      http.get("*/api/v1/games/7", () => HttpResponse.json(game)),
+      http.get("*/api/v1/games/7/teams/1", () =>
+        HttpResponse.json({ team_id: 1, name: "You", players: [] }),
+      ),
+      http.get("*/api/v1/games/7/pool", () => HttpResponse.json([])),
+      http.get("*/api/v1/games/7/picks", () => HttpResponse.json([])),
+    );
+    renderDraft();
+    const user = userEvent.setup();
+    const roster = await screen.findByRole("tab", { name: "Roster" });
+    expect(roster).toHaveAttribute("aria-selected", "true");
+    roster.focus();
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByRole("tab", { name: "Pick log" })).toHaveFocus();
+    expect(await screen.findByRole("region", { name: "Pick log" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "My roster" })).not.toBeInTheDocument();
+    expect(screen.getByRole("tabpanel")).toHaveAccessibleName("Pick log");
+
+    await user.keyboard("{ArrowRight}");
+    expect(roster).toHaveFocus();
+    await user.keyboard("{ArrowLeft}");
+    expect(screen.getByRole("tab", { name: "Pick log" })).toHaveFocus();
+    await user.keyboard("{Home}");
+    expect(roster).toHaveFocus();
+    await user.keyboard("{End}");
+    expect(screen.getByRole("tab", { name: "Pick log" })).toHaveFocus();
   });
 });
 
@@ -399,6 +433,7 @@ describe("AI pick replay", () => {
     setup(false);
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Draft Ann" }));
+    await user.click(await screen.findByRole("tab", { name: "Pick log" }));
     const log = screen.getByRole("region", { name: "Pick log" });
     expect(await within(log).findByText(/Ann/)).toBeInTheDocument();
     expect(within(log).queryByText(/Bob/)).not.toBeInTheDocument();
@@ -445,6 +480,7 @@ describe("AI pick replay", () => {
     renderDraft();
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Draft Ann" }));
+    await user.click(await screen.findByRole("tab", { name: "Pick log" }));
     const log = screen.getByRole("region", { name: "Pick log" });
     expect(await within(log).findByText(/Ann/)).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: "Skip" })).toBeInTheDocument();
@@ -458,6 +494,7 @@ describe("AI pick replay", () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Draft Ann" }));
     await user.click(await screen.findByRole("button", { name: "Skip" }));
+    await user.click(await screen.findByRole("tab", { name: "Pick log" }));
     const log = screen.getByRole("region", { name: "Pick log" });
     expect(await within(log).findByText(/Cy/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Draft Ann" })).toBeEnabled();
@@ -468,6 +505,7 @@ describe("AI pick replay", () => {
     setup(false);
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Draft Ann" }));
+    await user.click(await screen.findByRole("tab", { name: "Pick log" }));
     const log = screen.getByRole("region", { name: "Pick log" });
     expect(await within(log).findByText(/Cy/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Skip" })).not.toBeInTheDocument();
@@ -475,6 +513,7 @@ describe("AI pick replay", () => {
 
   it("shows the final board on load without replaying", async () => {
     setup(true);
+    await userEvent.click(await screen.findByRole("tab", { name: "Pick log" }));
     const log = await screen.findByRole("region", { name: "Pick log" });
     expect(await within(log).findByText(/Cy/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Skip" })).not.toBeInTheDocument();

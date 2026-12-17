@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { type KeyboardEvent, useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
 import type { components } from "@/api/schema";
 import ErrorMessage from "@/components/ErrorMessage";
@@ -12,6 +12,7 @@ import { useReroll } from "./useReroll";
 import { useSimulate } from "./useSimulate";
 
 const REVEAL_MS = 800;
+const TABS = ["Roster", "Pick log"] as const;
 
 export default function Draft() {
   const gameId = Number(useParams().gameId);
@@ -20,6 +21,21 @@ export default function Draft() {
   const simulate = useSimulate(gameId);
   const [unrevealed, setUnrevealed] = useState<components["schemas"]["PickResponse"][]>([]);
   const replaying = unrevealed.length > 0;
+  const [tab, setTab] = useState<(typeof TABS)[number]>("Roster");
+
+  const onTabKey = (e: KeyboardEvent) => {
+    const i = TABS.indexOf(tab);
+    const to = {
+      ArrowRight: (i + 1) % TABS.length,
+      ArrowLeft: (i - 1 + TABS.length) % TABS.length,
+      Home: 0,
+      End: TABS.length - 1,
+    }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    setTab(TABS[to]);
+    document.getElementById(`tab-${to}`)?.focus();
+  };
 
   useEffect(() => {
     if (!replaying) return;
@@ -37,7 +53,7 @@ export default function Draft() {
   };
 
   return (
-    <main className="mx-auto max-w-5xl space-y-4 p-4">
+    <main className="mx-auto max-w-7xl space-y-4 p-4">
       <QueryState query={game}>
         {({ status, current_pick, teams, rerolls_used, max_rerolls, human_team_id }) => {
           const clock = unrevealed.at(0) ?? current_pick;
@@ -85,13 +101,19 @@ export default function Draft() {
                 )}
                 {reroll.isError && <ErrorMessage error={reroll.error} />}
               </header>
-              {current_pick && (
-                <PoolTable
+              <div
+                role="group"
+                aria-label="Scrollable draft board"
+                tabIndex={0}
+                className="max-h-80 overflow-y-auto focus-visible:ring-2"
+              >
+                <DraftBoard
                   gameId={gameId}
-                  canPick={!replaying && current_pick.team_id === human_team_id}
-                  onPicked={onPicked}
+                  teams={teams}
+                  hideFrom={unrevealed.at(0)?.pick_no}
+                  onClockTeamId={clock?.team_id}
                 />
-              )}
+              </div>
               {status === "regular_season" && (
                 <div className="space-y-1">
                   <button
@@ -105,7 +127,56 @@ export default function Draft() {
                   {simulate.isError && <ErrorMessage error={simulate.error} />}
                 </div>
               )}
-              <RosterPanel gameId={gameId} teamId={human_team_id} />
+              <div className={`grid gap-4 ${current_pick ? "md:grid-cols-2" : ""}`}>
+                {current_pick && (
+                  <div className="min-w-0">
+                    <PoolTable
+                      gameId={gameId}
+                      canPick={!replaying && current_pick.team_id === human_team_id}
+                      onPicked={onPicked}
+                    />
+                  </div>
+                )}
+                <div className="min-w-0 space-y-2">
+                  <div role="tablist" aria-label="Draft panels" className="flex gap-2">
+                    {TABS.map((name, i) => (
+                      <button
+                        key={name}
+                        type="button"
+                        role="tab"
+                        id={`tab-${i}`}
+                        aria-selected={tab === name}
+                        aria-controls={`tabpanel-${i}`}
+                        tabIndex={tab === name ? 0 : -1}
+                        onClick={() => setTab(name)}
+                        onKeyDown={onTabKey}
+                        className={`rounded border px-2 py-1 focus-visible:ring-2 ${tab === name ? "bg-gray-200 font-semibold" : ""}`}
+                      >
+                        {name}
+                      </button>
+                    ))}
+                  </div>
+                  {TABS.map((name, i) => (
+                    <div
+                      key={name}
+                      role="tabpanel"
+                      id={`tabpanel-${i}`}
+                      aria-labelledby={`tab-${i}`}
+                      hidden={tab !== name}
+                    >
+                      {name === "Roster" ? (
+                        <RosterPanel gameId={gameId} teamId={human_team_id} />
+                      ) : (
+                        <PickLog
+                          gameId={gameId}
+                          teams={teams}
+                          hideFrom={unrevealed.at(0)?.pick_no}
+                        />
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
               <section aria-label="Teams">
                 <h2 className="font-semibold">Teams</h2>
                 <ul className="space-y-1 text-sm">
@@ -118,13 +189,6 @@ export default function Draft() {
                   ))}
                 </ul>
               </section>
-              <DraftBoard
-                gameId={gameId}
-                teams={teams}
-                hideFrom={unrevealed.at(0)?.pick_no}
-                onClockTeamId={clock?.team_id}
-              />
-              <PickLog gameId={gameId} teams={teams} hideFrom={unrevealed.at(0)?.pick_no} />
             </>
           );
         }}
