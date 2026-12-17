@@ -28,7 +28,7 @@ test("register, auth guard, log in, draft, simulate, results", async ({ page }) 
   await test.step("create game and reroll", async () => {
     await page.getByLabel("Number of teams").selectOption("4");
     await page.getByRole("button", { name: "Start game" }).click();
-    await expect(page.getByRole("heading", { name: "Draft" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Draft", exact: true })).toBeVisible();
 
     await page.getByRole("button", { name: "Reroll season" }).click();
     await expect(page.getByText("Rerolls used: 1 of")).toBeVisible();
