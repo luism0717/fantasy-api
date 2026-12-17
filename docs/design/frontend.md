@@ -214,6 +214,7 @@ Anything the frontend needs from the API that does not exist is an issue, never 
 3. **Typed `status` values (#53).** Done: `schemas.py` uses a `GameStatus` `Literal`, so the OpenAPI types list the four states.
 4. **Cookie-based auth (#52).** Done: see section 5.
 5. **Max rerolls in game state (#72).** Done: `GET /games/{id}` now returns `max_rerolls` (`MAX_REROLLS` in `services/draft.py`) next to `rerolls_used`, so the draft screen can disable Reroll or show "used of N" without hardcoding a game rule; see its route docstring.
+6. **Pick direction per round (#103).** The draft board infers snake arrows from the picks already made, so future rounds have none. Workaround: `DraftBoard.tsx` compares `draft_slot` of a round's first and last pick; remove it when the API returns the direction.
 
 **Filing gaps:** use the `/file-api-gap` skill, which creates the issue in the format above with the `api-gap` label and the milestone.
 

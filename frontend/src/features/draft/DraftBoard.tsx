@@ -30,7 +30,7 @@ export default function DraftBoard({ gameId, teams }: { gameId: number; teams: T
               {SLOTS.map((_, i) => {
                 const round = i + 1;
                 const inRound = rows.filter((p) => p.round === round);
-                // Direction comes from the server's pick order; nothing is computed client-side.
+                // Workaround for #103: infer direction from picks made; remove when the API returns it.
                 const first = inRound.at(0);
                 const last = inRound.at(-1);
                 const arrow =
@@ -44,7 +44,10 @@ export default function DraftBoard({ gameId, teams }: { gameId: number; teams: T
                     <th scope="row">
                       {round}{" "}
                       {arrow && (
-                        <span aria-label={arrow === "→" ? "left to right" : "right to left"}>
+                        <span
+                          role="img"
+                          aria-label={arrow === "→" ? "left to right" : "right to left"}
+                        >
                           {arrow}
                         </span>
                       )}
