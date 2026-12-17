@@ -216,6 +216,7 @@ Anything the frontend needs from the API that does not exist is an issue, never 
 5. **Max rerolls in game state (#72).** Done: `GET /games/{id}` now returns `max_rerolls` (`MAX_REROLLS` in `services/draft.py`) next to `rerolls_used`, so the draft screen can disable Reroll or show "used of N" without hardcoding a game rule; see its route docstring.
 6. **Pick direction per round (#103).** The draft board infers snake arrows from the picks already made, so future rounds have none. Workaround: `DraftBoard.tsx` compares `draft_slot` of a round's first and last pick; remove it when the API returns the direction.
 7. **Pool search, sort and FLEX (#107).** Done: `GET /games/{id}/pool` takes `q`, `sort` (`name|position|fantasy_points`; not `season`, since a pool is one season) and `order`, and `position=FLEX`; see its route docstring.
+8. **Pool rows that fit no open slot (#109).** Needed by #97: the server should flag pool players who fit none of the human team's open slots. No workaround; the browser must not compute slot-fitting.
 
 **Filing gaps:** use the `/file-api-gap` skill, which creates the issue in the format above with the `api-gap` label and the milestone.
 
