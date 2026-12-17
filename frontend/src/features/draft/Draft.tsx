@@ -1,6 +1,7 @@
 import { Link, Navigate, useParams } from "react-router";
 import ErrorMessage from "@/components/ErrorMessage";
 import QueryState from "@/components/QueryState";
+import DraftBoard from "./DraftBoard";
 import PickLog from "./PickLog";
 import PoolTable from "./PoolTable";
 import RosterPanel from "./RosterPanel";
@@ -15,7 +16,7 @@ export default function Draft() {
   const simulate = useSimulate(gameId);
 
   return (
-    <main className="mx-auto max-w-3xl space-y-4 p-4">
+    <main className="mx-auto max-w-5xl space-y-4 p-4">
       <QueryState query={game}>
         {({ status, current_pick, teams, rerolls_used, max_rerolls, human_team_id }) =>
           status === "complete" ? (
@@ -81,6 +82,7 @@ export default function Draft() {
                   ))}
                 </ul>
               </section>
+              <DraftBoard gameId={gameId} teams={teams} />
               <PickLog gameId={gameId} teams={teams} />
             </>
           )

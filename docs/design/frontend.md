@@ -57,7 +57,7 @@ Prefixing everything with `['game', gameId]` lets one call invalidate or remove 
 | Mutation | Endpoint | After success |
 |----------|----------|---------------|
 | Create game | `POST /games` | Navigate to `/games/{id}` (the redirect route sends it to the draft). Seed `['game', id]` is not needed: the draft screen fetches it |
-| Pick | `POST /games/{id}/picks` | Invalidate `['game', id]` (current pick, status), `['game', id, 'pool']` (the round and its undrafted set change) and `['game', id, 'team', humanTeamId]`. The `['game', id]` prefix also covers `['game', id, 'picks']`, so the pick log refetches `GET /games/{id}/picks` (it includes the AI picks) rather than reading the POST response |
+| Pick | `POST /games/{id}/picks` | Invalidate `['game', id]` (current pick, status), `['game', id, 'pool']` (the round and its undrafted set change) and `['game', id, 'team', humanTeamId]`. The `['game', id]` prefix also covers `['game', id, 'picks']`, so the pick log and draft board refetch `GET /games/{id}/picks` (it includes the AI picks) rather than reading the POST response |
 | Reroll | `POST /games/{id}/reroll` | Invalidate `['game', id]` (`rerolls_used`) and `['game', id, 'pool']` (new season). The response's `season` labels the pool until the refetch lands |
 | Simulate | `POST /games/{id}/simulate` | Invalidate `['game', id]` and `['game', id, 'results']`, then navigate to results. Team rosters now carry weekly points, so invalidate `['game', id, 'team']` |
 
@@ -110,7 +110,7 @@ The game id is in the URL, so a refresh or a bookmark keeps the game. The server
 | `/register` | Register | Then logs in |
 | `/games/new` | New game | Choose `num_teams` (4-12) from a dropdown, `POST /games`, go to `/games/:gameId`. Server errors show inline |
 | `/games/:gameId` | Redirect | Loads game state; sends `drafting` and `regular_season` to `/draft`, `complete` to `/results` |
-| `/games/:gameId/draft` | Draft | Round and season, current pick, position filter, pool table, reroll (shows `rerolls_used` of `max_rerolls`), my roster by slot, teams list linking to each roster, pick log. When all 9 picks are in (status `regular_season`), the pool and reroll are hidden and a "Simulate season" action is shown |
+| `/games/:gameId/draft` | Draft | Round and season, current pick, position filter, pool table, reroll (shows `rerolls_used` of `max_rerolls`), my roster by slot, teams list linking to each roster, draft board (teams × rounds grid, arrows from the server pick order), pick log. When all 9 picks are in (status `regular_season`), the pool and reroll are hidden and a "Simulate season" action is shown |
 | `/games/:gameId/results` | Results | Champion and trophy, standings, playoff and consolation brackets, week-by-week for my team |
 | `/games/:gameId/teams/:teamId` | Team roster | Any team's players per slot with weekly points. Linked from standings and from the draft screen |
 | `*` | Not found | Also used for 403/404 game responses |
@@ -214,6 +214,7 @@ Anything the frontend needs from the API that does not exist is an issue, never 
 3. **Typed `status` values (#53).** Done: `schemas.py` uses a `GameStatus` `Literal`, so the OpenAPI types list the four states.
 4. **Cookie-based auth (#52).** Done: see section 5.
 5. **Max rerolls in game state (#72).** Done: `GET /games/{id}` now returns `max_rerolls` (`MAX_REROLLS` in `services/draft.py`) next to `rerolls_used`, so the draft screen can disable Reroll or show "used of N" without hardcoding a game rule; see its route docstring.
+6. **Pick direction per round (#103).** The draft board infers snake arrows from the picks already made, so future rounds have none. Workaround: `DraftBoard.tsx` compares `draft_slot` of a round's first and last pick; remove it when the API returns the direction.
 
 **Filing gaps:** use the `/file-api-gap` skill, which creates the issue in the format above with the `api-gap` label and the milestone.
 
