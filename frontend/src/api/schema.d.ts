@@ -361,8 +361,9 @@ export interface paths {
         };
         /**
          * Get Pool
-         * @description Draftable players for the current pick's season, best season points first (404 if not your
-         *     game, 409 if not drafting). Creates and stores the round's season spin on first access.
+         * @description Draftable players for the current pick's season, best season points first by default (404
+         *     if not your game, 409 if not drafting). `position=FLEX` is RB, WR and TE together. Creates and
+         *     stores the round's season spin on first access.
          */
         get: operations["get_pool_api_v1_games__game_id__pool_get"];
         put?: never;
@@ -1829,7 +1830,11 @@ export interface operations {
     get_pool_api_v1_games__game_id__pool_get: {
         parameters: {
             query?: {
-                position?: ("QB" | "RB" | "WR" | "TE" | "K") | null;
+                position?: ("QB" | "RB" | "WR" | "TE" | "K" | "FLEX") | null;
+                /** @description Case-insensitive name substring */
+                q?: string | null;
+                sort?: "name" | "position" | "fantasy_points";
+                order?: "asc" | "desc";
                 /** @description Max items to return */
                 limit?: number;
                 /** @description Items to skip */

@@ -120,9 +120,26 @@ describe("draft pool", () => {
     await user.click(screen.getByRole("button", { name: "Prev" }));
     expect(await screen.findByText("Player 9")).toBeInTheDocument();
 
-    await user.selectOptions(screen.getByLabelText("Position"), "QB");
+    await user.click(screen.getByRole("button", { name: "QB" }));
     await waitFor(() => expect(queries.at(-1)).toContain("position=QB"));
     expect(queries.at(-1)).toContain("offset=0");
+    expect(screen.getByRole("button", { name: "QB" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getAllByText("1999").length).toBeGreaterThan(0);
+
+    await user.type(screen.getByLabelText("Search players"), "ab");
+    await waitFor(() => expect(queries.at(-1)).toContain("q=ab"));
+    expect(queries.at(-1)).toContain("offset=0");
+    await user.click(screen.getByRole("button", { name: "Name" }));
+    await waitFor(() =>
+      expect(queries.at(-1)).toMatch(/sort=name.*order=asc|order=asc.*sort=name/),
+    );
+    expect(screen.getByRole("columnheader", { name: "Name" })).toHaveAttribute(
+      "aria-sort",
+      "ascending",
+    );
+    await user.click(screen.getByRole("button", { name: "Name" }));
+    await waitFor(() => expect(queries.at(-1)).toContain("order=desc"));
+    await user.clear(screen.getByLabelText("Search players"));
 
     await user.click(await screen.findByRole("button", { name: "Draft Player 0" }));
     expect(picked).toEqual({ gsis_id: "p0" });
