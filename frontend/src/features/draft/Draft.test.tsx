@@ -413,6 +413,45 @@ describe("AI pick replay", () => {
     expect(screen.queryByRole("button", { name: "Skip" })).not.toBeInTheDocument();
   });
 
+  it("still replays when the AI picks finish the draft", async () => {
+    stubMotion(false);
+    let done = false;
+    server.use(
+      http.get("*/api/v1/games/7", () =>
+        HttpResponse.json(
+          done ? { ...humanTurn, status: "regular_season", current_pick: null } : humanTurn,
+        ),
+      ),
+      http.get("*/api/v1/games/7/teams/1", () =>
+        HttpResponse.json({ team_id: 1, name: "You", players: [] }),
+      ),
+      http.get("*/api/v1/games/7/pool", () =>
+        HttpResponse.json([
+          { gsis_id: "p1", name: "Ann", position: "QB", season: 1999, fantasy_points: 300 },
+        ]),
+      ),
+      http.get("*/api/v1/games/7/picks", () => HttpResponse.json(done ? all : [])),
+      http.post("*/api/v1/games/7/picks", () => {
+        done = true;
+        return HttpResponse.json({
+          game_id: 7,
+          status: "regular_season",
+          human_team_id: 1,
+          draft_slot: 1,
+          picks: [ai(1), ai(2), ai(3)].map((p, i) => ({ ...p, team_id: i === 0 ? 1 : 2 })),
+        });
+      }),
+    );
+    renderDraft();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Draft Ann" }));
+    const log = screen.getByRole("region", { name: "Pick log" });
+    expect(await within(log).findByText(/Ann/)).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Skip" })).toBeInTheDocument();
+    expect(within(log).queryByText(/Cy/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Simulate season" })).toBeDisabled();
+  });
+
   it("Skip shows every pick and re-enables input", async () => {
     stubMotion(false);
     setup(false);
