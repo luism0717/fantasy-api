@@ -43,7 +43,7 @@ export default function Team() {
                       return (
                         <tr key={slot}>
                           <td>{label}</td>
-                          <td>{player ? `${player.name} (${player.season})` : "Empty"}</td>
+                          <td>{player ? `${player.name} (${player.season})` : "Open"}</td>
                           {weeks.map((w) => (
                             <td key={w}>{player?.weeks[w]?.toFixed(1)}</td>
                           ))}

@@ -62,9 +62,7 @@ test("register, auth guard, log in, draft, simulate, results", async ({ page }) 
         ]);
         expect(response.ok()).toBe(true);
       }).toPass();
-      await expect(roster.getByText("Empty", { exact: true })).toHaveCount(
-        positions.length - i - 1,
-      );
+      await expect(roster.getByText("Open", { exact: true })).toHaveCount(positions.length - i - 1);
     }
   });
 

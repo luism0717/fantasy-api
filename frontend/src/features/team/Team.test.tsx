@@ -43,15 +43,15 @@ describe("team", () => {
     renderAt("/games/7/teams/2");
     const rows = within(await screen.findByRole("table", { name: "Roster" })).getAllByRole("row");
     expect(within(rows[1]).getByText("Player QB (2000)")).toBeInTheDocument();
-    expect(within(rows[2]).getAllByRole("cell")[1]).toHaveTextContent("Empty");
-    expect(screen.getAllByText("Empty")).toHaveLength(SLOTS.length - 1);
+    expect(within(rows[2]).getAllByRole("cell")[1]).toHaveTextContent("Open");
+    expect(screen.getAllByText("Open")).toHaveLength(SLOTS.length - 1);
   });
 
   it("shows an empty roster before any picks", async () => {
     server.use(roster([]));
     renderAt("/games/7/teams/2");
     await screen.findByRole("table", { name: "Roster" });
-    expect(screen.getAllByText("Empty")).toHaveLength(SLOTS.length);
+    expect(screen.getAllByText("Open")).toHaveLength(SLOTS.length);
   });
 
   it("leaves a cell blank when a player has no points for a week", async () => {
