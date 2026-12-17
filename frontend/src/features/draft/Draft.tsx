@@ -146,7 +146,7 @@ export default function Draft() {
                         role="tab"
                         id={`tab-${i}`}
                         aria-selected={tab === name}
-                        aria-controls="draft-tabpanel"
+                        aria-controls={`tabpanel-${i}`}
                         tabIndex={tab === name ? 0 : -1}
                         onClick={() => setTab(name)}
                         onKeyDown={onTabKey}
@@ -156,17 +156,25 @@ export default function Draft() {
                       </button>
                     ))}
                   </div>
-                  <div
-                    role="tabpanel"
-                    id="draft-tabpanel"
-                    aria-labelledby={`tab-${TABS.indexOf(tab)}`}
-                  >
-                    {tab === "Roster" ? (
-                      <RosterPanel gameId={gameId} teamId={human_team_id} />
-                    ) : (
-                      <PickLog gameId={gameId} teams={teams} hideFrom={unrevealed.at(0)?.pick_no} />
-                    )}
-                  </div>
+                  {TABS.map((name, i) => (
+                    <div
+                      key={name}
+                      role="tabpanel"
+                      id={`tabpanel-${i}`}
+                      aria-labelledby={`tab-${i}`}
+                      hidden={tab !== name}
+                    >
+                      {name === "Roster" ? (
+                        <RosterPanel gameId={gameId} teamId={human_team_id} />
+                      ) : (
+                        <PickLog
+                          gameId={gameId}
+                          teams={teams}
+                          hideFrom={unrevealed.at(0)?.pick_no}
+                        />
+                      )}
+                    </div>
+                  ))}
                 </div>
               </div>
               <section aria-label="Teams">
