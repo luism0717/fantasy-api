@@ -180,7 +180,7 @@ def pool(
         stmt = stmt.where(query.c.position == position)
     if q:
         stmt = stmt.where(query.c.name.icontains(q, autoescape=True))
-    column = query.c[sort]
+    column = func.lower(query.c.name) if sort == "name" else query.c[sort]
     stmt = (
         stmt.order_by(column.desc() if order == "desc" else column.asc(), query.c.gsis_id)
         .offset(page.offset)

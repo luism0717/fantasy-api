@@ -241,7 +241,7 @@ def test_pool_flex_search_and_sort(client):
     assert _pool_ids(client, headers, game_id, q="qb1", position="QB") == ["QB1"]
     assert _pool_ids(client, headers, game_id, q="%") == []  # wildcards are literal
     by_name = _pool_ids(client, headers, game_id, position="QB", sort="name", order="asc")
-    assert by_name == sorted(by_name)
+    assert by_name == sorted(by_name, key=str.lower)
     worst_first = _pool_ids(client, headers, game_id, position="QB", order="asc")
     assert worst_first == ["QB0", "QB1", "QB2", "QB3"][: len(worst_first)]
 
