@@ -498,7 +498,7 @@ def _headers(client, name: str) -> dict[str, str]:
         json={"username": name, "email": f"{name}@test.com", "password": "test1234"},
     )
     login = client.post("/api/v1/auth/login", data={"username": name, "password": "test1234"})
-    return {"Authorization": f"Bearer {login.json()['access_token']}"}
+    return {"Cookie": f"access_token={login.cookies['access_token']}"}
 
 
 def _route_game(status: str) -> int:

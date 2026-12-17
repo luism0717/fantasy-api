@@ -43,7 +43,7 @@ def _auth(client, username):
         json={"username": username, "email": f"{username}@test.com", "password": "test1234"},
     )
     login = client.post("/api/v1/auth/login", data={"username": username, "password": "test1234"})
-    return {"Authorization": f"Bearer {login.json()['access_token']}"}
+    return {"Cookie": f"access_token={login.cookies['access_token']}"}
 
 
 def test_delete_player_unauthenticated(client):

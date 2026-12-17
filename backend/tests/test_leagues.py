@@ -16,9 +16,9 @@ def test_create_league(client):
     )
     # Login to get a token
     login = client.post("/api/v1/auth/login", data={"username": "luis", "password": "test1234"})
-    token = login.json()["access_token"]
+    token = login.cookies["access_token"]
     # Use the token
-    headers = {"Authorization": f"Bearer {token}"}
+    headers = {"Cookie": f"access_token={token}"}
     response = client.post(
         "/api/v1/leagues/", json={"name": "Test", "sport": "test", "max_teams": 8}, headers=headers
     )
@@ -43,9 +43,9 @@ def test_join_league(client):
     )
     # Login to get a token
     login = client.post("/api/v1/auth/login", data={"username": "luis", "password": "test1234"})
-    token = login.json()["access_token"]
+    token = login.cookies["access_token"]
     # Use the token
-    headers = {"Authorization": f"Bearer {token}"}
+    headers = {"Cookie": f"access_token={token}"}
     # Create a league
     league = client.post(
         "/api/v1/leagues/", json={"name": "Test", "sport": "test", "max_teams": 8}, headers=headers
@@ -65,7 +65,7 @@ def test_join_league_with_other_leagues_invite_code(client):
         json={"username": "luis", "email": "luis@test.com", "password": "test1234"},
     )
     login = client.post("/api/v1/auth/login", data={"username": "luis", "password": "test1234"})
-    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    headers = {"Cookie": f"access_token={login.cookies['access_token']}"}
     # Create two leagues, each with its own invite code
     league1 = client.post(
         "/api/v1/leagues/", json={"name": "One", "sport": "test", "max_teams": 8}, headers=headers

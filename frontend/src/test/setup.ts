@@ -17,6 +17,5 @@ afterEach(async () => {
   await queryClient.cancelQueries();
   queryClient.clear();
   server.resetHandlers();
-  localStorage.clear();
 });
 afterAll(() => server.close());

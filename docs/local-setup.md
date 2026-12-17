@@ -40,7 +40,7 @@ cp .env.example .env
 ```
 
 Required: `DATABASE_URL`, `SECRET_KEY` and `CORS_ORIGINS` (comma-separated). Optional:
-`ACCESS_TOKEN_EXPIRE_MINUTES` (default 1440). `TEST_DATABASE_URL` is required to run the tests. The
+`ACCESS_TOKEN_EXPIRE_MINUTES` (default 1440), `COOKIE_SECURE` (default true; false only for plain-http hosts other than `localhost`). `TEST_DATABASE_URL` is required to run the tests. The
 app refuses to start if a required setting is missing.
 
 ### 4. Apply migrations

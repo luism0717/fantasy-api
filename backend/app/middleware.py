@@ -5,9 +5,11 @@ import time
 import uuid
 
 from starlette.datastructures import Headers, MutableHeaders
+from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.logging_config import request_id_var
+from app.security import AUTH_COOKIE
 
 logger = logging.getLogger("app.request")
 
@@ -82,3 +84,35 @@ class RequestContextMiddleware:
                 },
             )
             request_id_var.reset(token)
+
+
+CSRF_HEADER = "X-Requested-With"
+_SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+
+
+class CsrfHeaderMiddleware:
+    """Rejects cookie-authenticated, state-changing API requests that lack the CSRF header.
+
+    Requests without the auth cookie (register, login, Swagger's first call) have no session to forge.
+    shortcut: login CSRF is not blocked; add an Origin check if that ever matters.
+
+    A browser only lets a cross-site page add a custom header after a CORS preflight, which
+    `cors_origins` denies. The auth cookie is also SameSite=Lax.
+    """
+
+    def __init__(self, app: ASGIApp):
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if (
+            scope["type"] == "http"
+            and scope["method"] not in _SAFE_METHODS
+            and scope["path"].startswith("/api/")
+            and CSRF_HEADER not in (headers := Headers(scope=scope))
+            and f"{AUTH_COOKIE}=" in headers.get("cookie", "")
+        ):
+            await JSONResponse({"detail": f"Missing {CSRF_HEADER} header"}, 403)(
+                scope, receive, send
+            )
+            return
+        await self.app(scope, receive, send)

@@ -1,6 +1,7 @@
 type Page = { limit?: number; offset?: number };
 
 export const keys = {
+  me: ["me"] as const,
   games: (page: Page) => ["games", page] as const,
   game: (gameId: number) => ["game", gameId] as const,
   pool: (gameId: number, params: Page & { position?: string }) =>

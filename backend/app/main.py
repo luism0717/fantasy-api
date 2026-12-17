@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.database import get_db
 from app.logging_config import setup_logging
-from app.middleware import RequestContextMiddleware
+from app.middleware import CsrfHeaderMiddleware, RequestContextMiddleware
 from app.routers import auth, games, leagues, players, rosters
 from app.services.errors import ServiceError
 
@@ -22,6 +22,7 @@ app = FastAPI(
     version="0.1.0",
 )
 
+app.add_middleware(CsrfHeaderMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,

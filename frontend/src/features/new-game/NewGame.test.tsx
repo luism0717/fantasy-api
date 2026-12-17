@@ -6,8 +6,8 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it } from "vitest";
 import { queryClient } from "@/api/client";
 import type { components } from "@/api/schema";
-import { setToken } from "@/features/auth/token";
 import { routes } from "@/router";
+import { mockSignedIn } from "@/test/renderAt";
 import { server } from "@/test/server";
 
 const created: components["schemas"]["DraftResponse"] = {
@@ -19,7 +19,7 @@ const created: components["schemas"]["DraftResponse"] = {
 };
 
 function renderNewGame() {
-  setToken("tok");
+  mockSignedIn();
   const router = createMemoryRouter(routes, { initialEntries: ["/games/new"] });
   render(
     <QueryClientProvider client={queryClient}>
@@ -30,7 +30,7 @@ function renderNewGame() {
 }
 
 async function start(teams: string) {
-  await userEvent.selectOptions(screen.getByLabelText(/Number of teams/), teams);
+  await userEvent.selectOptions(await screen.findByLabelText(/Number of teams/), teams);
   await userEvent.click(screen.getByRole("button", { name: "Start game" }));
 }
 
@@ -43,8 +43,8 @@ describe("new game", () => {
         if (url.pathname !== "/api/v1/games") {
           return HttpResponse.json({ detail: "wrong path" }, { status: 404 });
         }
-        if (request.headers.get("authorization") !== "Bearer tok") {
-          return HttpResponse.json({ detail: "Not authenticated" }, { status: 401 });
+        if (!request.headers.get("x-requested-with")) {
+          return HttpResponse.json({ detail: "missing CSRF header" }, { status: 403 });
         }
         if (!request.headers.get("content-type")?.startsWith("application/json")) {
           return HttpResponse.json({ detail: "expected json body" }, { status: 422 });
@@ -62,11 +62,11 @@ describe("new game", () => {
     expect(body).toEqual({ num_teams: 6 });
   });
 
-  it("offers 4 to 12 teams, defaulting to 8", () => {
+  it("offers 4 to 12 teams, defaulting to 8", async () => {
     renderNewGame();
-    const options = screen.getAllByRole("option").map((o) => o.textContent);
+    const options = (await screen.findAllByRole("option")).map((o) => o.textContent);
     expect(options).toEqual(["4", "5", "6", "7", "8", "9", "10", "11", "12"]);
-    expect(screen.getByLabelText(/Number of teams/)).toHaveValue("8");
+    expect(await screen.findByLabelText(/Number of teams/)).toHaveValue("8");
   });
 
   it("shows a validation error from the server", async () => {
