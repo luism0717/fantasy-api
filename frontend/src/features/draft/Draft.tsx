@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
+import type { components } from "@/api/schema";
 import ErrorMessage from "@/components/ErrorMessage";
 import QueryState from "@/components/QueryState";
 import DraftBoard from "./DraftBoard";
@@ -9,27 +11,46 @@ import { useGame } from "./useGame";
 import { useReroll } from "./useReroll";
 import { useSimulate } from "./useSimulate";
 
+const REVEAL_MS = 800;
+
 export default function Draft() {
   const gameId = Number(useParams().gameId);
   const game = useGame(gameId);
   const reroll = useReroll(gameId);
   const simulate = useSimulate(gameId);
+  const [unrevealed, setUnrevealed] = useState<components["schemas"]["PickResponse"][]>([]);
+  const replaying = unrevealed.length > 0;
+
+  useEffect(() => {
+    if (!replaying) return;
+    const timer = setTimeout(() => setUnrevealed((p) => p.slice(1)), REVEAL_MS);
+    return () => clearTimeout(timer);
+  }, [unrevealed, replaying]);
+
+  // The response lists the human's pick first, then the AI picks to replay.
+  const onPicked = (picks: components["schemas"]["PickResponse"][]) => {
+    const aiPicks = picks.slice(1);
+    if (aiPicks.length && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setUnrevealed(aiPicks);
+    }
+  };
 
   return (
     <main className="mx-auto max-w-5xl space-y-4 p-4">
       <QueryState query={game}>
-        {({ status, current_pick, teams, rerolls_used, max_rerolls, human_team_id }) =>
-          status === "complete" ? (
+        {({ status, current_pick, teams, rerolls_used, max_rerolls, human_team_id }) => {
+          const clock = unrevealed.at(0) ?? current_pick;
+          return status === "complete" ? (
             <Navigate to={`/games/${gameId}/results`} replace />
           ) : (
             <>
               <header className="space-y-1">
                 <h1 className="text-2xl font-semibold">Draft</h1>
-                {current_pick ? (
+                {clock ? (
                   <p>
-                    Round {current_pick.round}, pick {current_pick.pick_no}:{" "}
-                    {teams.find((t) => t.id === current_pick.team_id)?.name} on the clock. Season{" "}
-                    {current_pick.season}.
+                    Round {clock.round}, pick {clock.pick_no}:{" "}
+                    {teams.find((t) => t.id === clock.team_id)?.name} on the clock. Season{" "}
+                    {clock.season}.
                   </p>
                 ) : (
                   <p>Draft complete.</p>
@@ -37,10 +58,20 @@ export default function Draft() {
                 <p className="text-sm">
                   Rerolls used: {rerolls_used} of {max_rerolls}
                 </p>
+                {replaying && (
+                  <button
+                    type="button"
+                    onClick={() => setUnrevealed([])}
+                    className="rounded border px-2 py-1"
+                  >
+                    Skip
+                  </button>
+                )}
                 {current_pick && (
                   <button
                     type="button"
                     disabled={
+                      replaying ||
                       current_pick.team_id !== human_team_id ||
                       rerolls_used >= max_rerolls ||
                       reroll.isPending
@@ -54,13 +85,17 @@ export default function Draft() {
                 {reroll.isError && <ErrorMessage error={reroll.error} />}
               </header>
               {current_pick && (
-                <PoolTable gameId={gameId} canPick={current_pick.team_id === human_team_id} />
+                <PoolTable
+                  gameId={gameId}
+                  canPick={!replaying && current_pick.team_id === human_team_id}
+                  onPicked={onPicked}
+                />
               )}
               {status === "regular_season" && (
                 <div className="space-y-1">
                   <button
                     type="button"
-                    disabled={simulate.isPending}
+                    disabled={replaying || simulate.isPending}
                     onClick={() => simulate.mutate()}
                     className="rounded border px-2 py-1 disabled:opacity-50"
                   >
@@ -82,11 +117,16 @@ export default function Draft() {
                   ))}
                 </ul>
               </section>
-              <DraftBoard gameId={gameId} teams={teams} />
-              <PickLog gameId={gameId} teams={teams} />
+              <DraftBoard
+                gameId={gameId}
+                teams={teams}
+                hideFrom={unrevealed.at(0)?.pick_no}
+                onClockTeamId={clock?.team_id}
+              />
+              <PickLog gameId={gameId} teams={teams} hideFrom={unrevealed.at(0)?.pick_no} />
             </>
-          )
-        }
+          );
+        }}
       </QueryState>
     </main>
   );
