@@ -351,6 +351,16 @@ describe("draft room tabs", () => {
     expect(screen.getByRole("tab", { name: "Pick log" })).toHaveFocus();
     expect(await screen.findByRole("region", { name: "Pick log" })).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "My roster" })).not.toBeInTheDocument();
+    expect(screen.getByRole("tabpanel")).toHaveAccessibleName("Pick log");
+
+    await user.keyboard("{ArrowRight}");
+    expect(roster).toHaveFocus();
+    await user.keyboard("{ArrowLeft}");
+    expect(screen.getByRole("tab", { name: "Pick log" })).toHaveFocus();
+    await user.keyboard("{Home}");
+    expect(roster).toHaveFocus();
+    await user.keyboard("{End}");
+    expect(screen.getByRole("tab", { name: "Pick log" })).toHaveFocus();
   });
 });
 

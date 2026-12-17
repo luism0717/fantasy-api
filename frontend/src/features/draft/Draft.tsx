@@ -24,12 +24,17 @@ export default function Draft() {
   const [tab, setTab] = useState<(typeof TABS)[number]>("Roster");
 
   const onTabKey = (e: KeyboardEvent) => {
-    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-    if (!step) return;
+    const i = TABS.indexOf(tab);
+    const to = {
+      ArrowRight: (i + 1) % TABS.length,
+      ArrowLeft: (i - 1 + TABS.length) % TABS.length,
+      Home: 0,
+      End: TABS.length - 1,
+    }[e.key];
+    if (to === undefined) return;
     e.preventDefault();
-    const next = TABS[(TABS.indexOf(tab) + step + TABS.length) % TABS.length];
-    setTab(next);
-    document.getElementById(`tab-${next}`)?.focus();
+    setTab(TABS[to]);
+    document.getElementById(`tab-${to}`)?.focus();
   };
 
   useEffect(() => {
@@ -100,7 +105,7 @@ export default function Draft() {
                 role="group"
                 aria-label="Scrollable draft board"
                 tabIndex={0}
-                className="max-h-64 overflow-y-auto"
+                className="max-h-80 overflow-y-auto focus-visible:ring-2"
               >
                 <DraftBoard
                   gameId={gameId}
@@ -122,36 +127,40 @@ export default function Draft() {
                   {simulate.isError && <ErrorMessage error={simulate.error} />}
                 </div>
               )}
-              <div className="grid gap-4 md:grid-cols-2">
-                <div>
-                  {current_pick && (
+              <div className={`grid gap-4 ${current_pick ? "md:grid-cols-2" : ""}`}>
+                {current_pick && (
+                  <div className="min-w-0">
                     <PoolTable
                       gameId={gameId}
                       canPick={!replaying && current_pick.team_id === human_team_id}
                       onPicked={onPicked}
                     />
-                  )}
-                </div>
-                <div className="space-y-2">
+                  </div>
+                )}
+                <div className="min-w-0 space-y-2">
                   <div role="tablist" aria-label="Draft panels" className="flex gap-2">
-                    {TABS.map((name) => (
+                    {TABS.map((name, i) => (
                       <button
                         key={name}
                         type="button"
                         role="tab"
-                        id={`tab-${name}`}
+                        id={`tab-${i}`}
                         aria-selected={tab === name}
                         aria-controls="draft-tabpanel"
                         tabIndex={tab === name ? 0 : -1}
                         onClick={() => setTab(name)}
                         onKeyDown={onTabKey}
-                        className={`rounded border px-2 py-1 ${tab === name ? "bg-gray-200 font-semibold" : ""}`}
+                        className={`rounded border px-2 py-1 focus-visible:ring-2 ${tab === name ? "bg-gray-200 font-semibold" : ""}`}
                       >
                         {name}
                       </button>
                     ))}
                   </div>
-                  <div role="tabpanel" id="draft-tabpanel" aria-labelledby={`tab-${tab}`}>
+                  <div
+                    role="tabpanel"
+                    id="draft-tabpanel"
+                    aria-labelledby={`tab-${TABS.indexOf(tab)}`}
+                  >
                     {tab === "Roster" ? (
                       <RosterPanel gameId={gameId} teamId={human_team_id} />
                     ) : (
