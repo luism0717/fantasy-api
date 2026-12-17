@@ -160,17 +160,29 @@ def reroll(db: Session, game_id: int, user: models.User) -> tuple[int, int]:
 
 
 def pool(
-    db: Session, game_id: int, user: models.User, position: str | None, page: Pagination
+    db: Session,
+    game_id: int,
+    user: models.User,
+    position: str | None,
+    q: str | None,
+    sort: str,
+    order: str,
+    page: Pagination,
 ) -> list[dict[str, Any]]:
     game = games.get_game(db, game_id, user)
     season = current_season(db, game, current_pick(db, game))
     db.commit()  # persist the round's spin if it was just created
     query = _available(game.id, season).subquery()
     stmt = select(query)
-    if position:
+    if position == "FLEX":
+        stmt = stmt.where(query.c.position.in_(SLOT_POSITIONS["FLEX1"]))
+    elif position:
         stmt = stmt.where(query.c.position == position)
+    if q:
+        stmt = stmt.where(query.c.name.icontains(q, autoescape=True))
+    column = query.c[sort]
     stmt = (
-        stmt.order_by(query.c.fantasy_points.desc(), query.c.gsis_id)
+        stmt.order_by(column.desc() if order == "desc" else column.asc(), query.c.gsis_id)
         .offset(page.offset)
         .limit(page.limit)
     )

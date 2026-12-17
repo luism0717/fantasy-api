@@ -1,6 +1,6 @@
 from typing import Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app import models, schemas
@@ -131,14 +131,18 @@ def reroll(
 )
 def get_pool(
     game_id: int,
-    position: Literal["QB", "RB", "WR", "TE", "K"] | None = None,
+    position: Literal["QB", "RB", "WR", "TE", "K", "FLEX"] | None = None,
+    q: str | None = Query(None, max_length=100, description="Case-insensitive name substring"),
+    sort: Literal["name", "position", "fantasy_points"] = "fantasy_points",
+    order: Literal["asc", "desc"] = "desc",
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
     page: Pagination = Depends(pagination_params),
 ):
-    """Draftable players for the current pick's season, best season points first (404 if not your
-    game, 409 if not drafting). Creates and stores the round's season spin on first access."""
-    return draft_service.pool(db, game_id, current_user, position, page)
+    """Draftable players for the current pick's season, best season points first by default (404
+    if not your game, 409 if not drafting). `position=FLEX` is RB, WR and TE together. Creates and
+    stores the round's season spin on first access."""
+    return draft_service.pool(db, game_id, current_user, position, q, sort, order, page)
 
 
 @router.post(
