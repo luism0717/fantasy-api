@@ -17,9 +17,11 @@ export default function RosterPanel({ gameId, teamId }: { gameId: number; teamId
                 <li key={name} className="flex gap-2 text-sm">
                   <span className="w-14 font-medium">{label}</span>
                   {player ? (
-                    <span>{`${player.name} (${player.season})`}</span>
+                    <span>
+                      {player.name} ({player.season})
+                    </span>
                   ) : (
-                    <span className="italic text-gray-500">Open</span>
+                    <span className="italic text-gray-600">Open</span>
                   )}
                 </li>
               );
