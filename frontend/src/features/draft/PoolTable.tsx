@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { components } from "@/api/schema";
 import QueryState from "@/components/QueryState";
 import ErrorMessage from "@/components/ErrorMessage";
 import { usePick } from "./usePick";
@@ -6,11 +7,19 @@ import { POSITIONS, type Position, usePool } from "./usePool";
 
 const PAGE_SIZE = 10;
 
-export default function PoolTable({ gameId, canPick }: { gameId: number; canPick: boolean }) {
+export default function PoolTable({
+  gameId,
+  canPick,
+  onPicked,
+}: {
+  gameId: number;
+  canPick: boolean;
+  onPicked: (picks: components["schemas"]["PickResponse"][]) => void;
+}) {
   const [position, setPosition] = useState<Position | "">("");
   const [offset, setOffset] = useState(0);
   const pool = usePool(gameId, { position: position || undefined, limit: PAGE_SIZE, offset });
-  const pick = usePick(gameId);
+  const pick = usePick(gameId, onPicked);
   const go = (nextPosition: Position | "", nextOffset: number) => {
     setPosition(nextPosition);
     setOffset(nextOffset);
