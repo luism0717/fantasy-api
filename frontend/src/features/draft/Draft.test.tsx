@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "@/api/schema";
 import { renderAt } from "@/test/renderAt";
 import { server } from "@/test/server";
@@ -345,5 +345,99 @@ describe("draft teams list", () => {
         .getAllByRole("link")
         .map((a) => a.getAttribute("href")),
     ).toEqual(game.teams.map((t) => `/games/7/teams/${t.id}`));
+  });
+});
+
+describe("AI pick replay", () => {
+  const detail = (pick_no: number, team_id: number, name: string) => ({
+    pick_no,
+    round: 1,
+    team_id,
+    season: 1999,
+    gsis_id: `p${pick_no}`,
+    slot: "QB",
+    name,
+    position: "QB",
+  });
+  const ai = (pick_no: number) => ({ ...detail(pick_no, 2, "x"), name: undefined });
+  const humanTurn = { ...game, current_pick: { ...game.current_pick!, team_id: 1 } };
+  const all = [detail(1, 1, "Ann"), detail(2, 2, "Bob"), detail(3, 2, "Cy")];
+  const stubMotion = (reduce: boolean) =>
+    vi.stubGlobal("matchMedia", () => ({ matches: reduce }) as MediaQueryList);
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  const setup = (picked: boolean) => {
+    let done = picked;
+    server.use(
+      http.get("*/api/v1/games/7", () => HttpResponse.json(humanTurn)),
+      http.get("*/api/v1/games/7/teams/1", () =>
+        HttpResponse.json({ team_id: 1, name: "You", players: [] }),
+      ),
+      http.get("*/api/v1/games/7/pool", () =>
+        HttpResponse.json([
+          { gsis_id: "p1", name: "Ann", position: "QB", season: 1999, fantasy_points: 300 },
+        ]),
+      ),
+      http.get("*/api/v1/games/7/picks", () => HttpResponse.json(done ? all : [])),
+      http.post("*/api/v1/games/7/picks", () => {
+        done = true;
+        return HttpResponse.json({
+          game_id: 7,
+          status: "drafting",
+          human_team_id: 1,
+          draft_slot: 1,
+          picks: [ai(1), ai(2), ai(3)],
+        });
+      }),
+    );
+    renderDraft();
+  };
+
+  it("reveals AI picks one at a time and locks input until done", async () => {
+    stubMotion(false);
+    setup(false);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Draft Ann" }));
+    const log = screen.getByRole("region", { name: "Pick log" });
+    expect(await within(log).findByText(/Ann/)).toBeInTheDocument();
+    expect(within(log).queryByText(/Bob/)).not.toBeInTheDocument();
+    expect(screen.getByText(/pick 2/)).toHaveTextContent("AI Team 2 on the clock");
+    expect(screen.getByRole("button", { name: "Draft Ann" })).toBeDisabled();
+    expect(await within(log).findByText(/Bob/)).toBeInTheDocument();
+    expect(within(log).queryByText(/Cy/)).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Draft Ann" })).toBeEnabled(), {
+      timeout: 3000,
+    });
+    expect(within(log).getByText(/Cy/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Skip" })).not.toBeInTheDocument();
+  });
+
+  it("Skip shows every pick and re-enables input", async () => {
+    stubMotion(false);
+    setup(false);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Draft Ann" }));
+    await user.click(await screen.findByRole("button", { name: "Skip" }));
+    const log = screen.getByRole("region", { name: "Pick log" });
+    expect(await within(log).findByText(/Cy/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Draft Ann" })).toBeEnabled();
+  });
+
+  it("does not delay when the user prefers reduced motion", async () => {
+    stubMotion(true);
+    setup(false);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Draft Ann" }));
+    const log = screen.getByRole("region", { name: "Pick log" });
+    expect(await within(log).findByText(/Cy/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Skip" })).not.toBeInTheDocument();
+  });
+
+  it("shows the final board on load without replaying", async () => {
+    setup(true);
+    const log = await screen.findByRole("region", { name: "Pick log" });
+    expect(await within(log).findByText(/Cy/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Skip" })).not.toBeInTheDocument();
   });
 });
