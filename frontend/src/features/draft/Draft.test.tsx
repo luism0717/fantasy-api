@@ -45,14 +45,14 @@ describe("draft", () => {
     );
     expect(items.map((li) => li.textContent)).toEqual([
       "QBJoe QB (1998)",
-      "RB 1Empty",
-      "RB 2Empty",
-      "WR 1Empty",
-      "WR 2Empty",
-      "TEEmpty",
-      "Flex 1Empty",
-      "Flex 2Empty",
-      "KEmpty",
+      "RB 1Open",
+      "RB 2Open",
+      "WR 1Open",
+      "WR 2Open",
+      "TEOpen",
+      "Flex 1Open",
+      "Flex 2Open",
+      "KOpen",
     ]);
   });
 
