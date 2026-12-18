@@ -39,6 +39,14 @@ pre-commit install
    [Quick start](README.md#quick-start) for loading data.
 5. Open a pull request describing what changed and why.
 
+### Worktree runner (optional)
+
+`scripts/factory/new-worktree.sh <issue>` creates `factory/<issue>` off `origin/main` in
+`.claude/worktrees/`. With the compose stack running (`docker compose up -d`),
+`scripts/factory/verify.sh <checkout>` rebuilds only `api` from that checkout against the shared db,
+then runs the register, login, create-game and pool curl flow. It holds a lock, so one task verifies
+at a time. Run it with the main checkout path to put the main stack's `api` back afterwards.
+
 ### Pull request checklist
 
 - [ ] Tests added or updated for the behavior change
