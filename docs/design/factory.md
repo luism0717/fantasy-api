@@ -125,6 +125,22 @@ Deliberately skipped for now: prompt/skill eval harness, queue service and retry
 - The `--max-turns` and `--max-budget-usd` flags were read from the CLI reference, not run here.
 - I did not run any of the repo scripts for this doc; repo descriptions come from reading them.
 
+## Running it here
+
+Moved from CONTRIBUTING.md; this is the operator's reference for the factory pieces in the repo.
+
+**Worktree runner.** `scripts/factory/new-worktree.sh <issue>` creates `factory/<issue>` off `origin/main` in `.claude/worktrees/`. With the compose stack running, `scripts/factory/verify.sh <checkout>` rebuilds only `api` from that checkout against the shared db, then runs the register, login, create-game and pool curl flow, holding a lock so one task verifies at a time. Run it with the main checkout path to put the main stack's `api` back afterwards. Limits: Linux only (`flock`, git >= 2.31, curl >= 7.79 for the Secure auth cookie); port 8000 and project name `fantasy-api` are hardcoded; each run leaves a test user and game in the shared db. The api image runs `alembic upgrade head` on start, so a checkout whose `backend/migrations` differs from the main checkout's is refused (`FACTORY_ALLOW_MIGRATIONS=1` overrides, at the cost of a manual downgrade before restoring main).
+
+**Factory profile.** `.claude/settings.factory.json` is a stricter Claude Code profile for unattended runs. Use it instead of the project settings, not on top of them (the project `ask` rules would win otherwise):
+
+```bash
+claude -p --setting-sources user --settings .claude/settings.factory.json "<task>"
+```
+
+It denies force-pushes, `gh pr merge`, `gh issue close` and reads of `.env*`, `backend/data`, `.venv`, `node_modules`, `dist` and `schema.d.ts`, and keeps the ruff/prettier format hook. `--setting-sources user` still loads `~/.claude/settings.json`: its deny rules add to the profile, but its allow rules can open up more, so the guarantees hold only if your user settings do not allow `git push`, `gh pr merge` and similar.
+
+**Guard hook.** `.claude/hooks/factory_guard.py` (tests in `backend/tests/test_factory_guard.py`) is a best-effort allowlist on command text; new bypasses may exist. A command that runs git or gh must be one plain line matching an allowed shape: read-only `git status|diff|log|show|rev-parse|ls-files|fetch` and `gh issue view|pr view|pr checks|pr diff`, `git switch`, and on a `factory/<n>[-<slug>]` branch `git add <files>`, `git commit -m`, `git push -u origin <that branch>`, `gh pr create --draft`, `gh issue comment` and state-label edits. Anything with shell metacharacters, wrappers (`env`, `timeout`, `bash -c`), `git -c` or `--git-dir` is refused; the refusal message lists the allowed shapes, and any hook error blocks. Write PR bodies and commit messages without backticks, `$` or backslashes. The hook cannot see git aliases or config, scripts that run git, git hooks, remote URLs, `gh api`/`curl`, or reads like `cat .env`. The real boundary is GitHub branch protection plus a restricted token (#123); do not run the factory unattended on a machine until it is in place.
+
 ## Reading list
 
 - Anthropic, [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents).
