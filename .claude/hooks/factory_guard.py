@@ -22,8 +22,13 @@ import sys
 
 STATE_LABELS = {"factory:in-progress", "factory:blocked", "factory:needs-review"}
 GIT_WORD = re.compile(r"(git|gh)(-[\w.-]*)?", re.IGNORECASE)
-GLOB = re.compile(r"[*?\[\]]")
-SEGMENT_SPLIT = re.compile(r"[;&|(){}`$<>\n\r]")
+SPECIAL_RAW = re.compile(r"[$`\\]")
+SPECIAL_UNQUOTED = re.compile(r"[{}*?\[\]~]")
+SEGMENT_OPERATORS = ";&|()<>\n\r"
+WRAPPERS = {
+    "env", "timeout", "xargs", "nice", "sudo", "bash", "sh", "zsh", "eval", "exec",
+    "command", "nohup", "setsid", "stdbuf", "time", "watch", "busybox",
+}  # fmt: skip
 HARMLESS = {"cd", "ls", "echo", "grep", "rg", "cat", "head", "tail", "wc", "pytest"}
 FORBIDDEN = re.compile(r"[\n\r;&|(){}`$<>\\]")
 PATH = r"[A-Za-z0-9._/-]+"
@@ -102,18 +107,38 @@ def require_factory_branch(cwd: str) -> str:
     return branch
 
 
-def check_read_args(args: str) -> None:
+def check_secret_free(token: str, cwd: str) -> None:
+    """Refuse secret-looking paths, resolved against the repo root (cwd may be a subdirectory)."""
+    root = os.path.realpath(
+        subprocess.run(
+            ["git", "-C", cwd, "rev-parse", "--show-toplevel"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+    )
+    for candidate in {token, token.split(":", 1)[-1]}:
+        rel = os.path.relpath(os.path.realpath(os.path.join(cwd, candidate)), root)
+        if SECRET_PATH.search(candidate) or SECRET_PATH.search(rel):
+            raise Refuse(
+                "refusing secret-looking paths (.env*, backend/data, *.pem, *.key)"
+            )
+        if rel.startswith("..") and "/" in candidate and ":" not in candidate:
+            raise Refuse("paths must stay inside the repository")
+
+
+def check_read_args(args: str, cwd: str) -> None:
     for token in args.split():
-        if SECRET_PATH.search(token):
-            raise Refuse("read-only commands refuse secret-looking paths")
+        if not token.startswith("-"):
+            check_secret_free(token, cwd)
 
 
 def check_add(args: str, cwd: str) -> None:
     for path in args.split():
         parts = path.split("/")
+        check_secret_free(path, cwd)
         if (
-            SECRET_PATH.search(path)
-            or ".." in parts
+            ".." in parts
             or path.endswith("/")
             or path == "."
             or os.path.isdir(os.path.join(cwd, path))
@@ -146,21 +171,48 @@ def is_git_word(word: str) -> bool:
     return bool(GIT_WORD.fullmatch(os.path.basename(word)))
 
 
-def mentions_git(command: str) -> bool:
-    """True if some non-harmless command word could be git/gh, after removing quotes and backslashes."""
-    normalized = re.sub(r"[\\\"']", "", command)
-    dynamic = "$" in command or "`" in command or "\\" in command
-    for segment in SEGMENT_SPLIT.split(normalized):
-        words = segment.split()
-        while words and (m := re.fullmatch(r"\w+=(\S*)", words[0])):
-            if is_git_word(m.group(1)):
-                return True
-            words.pop(0)
-        if not words or os.path.basename(words[0]) in HARMLESS:
+def split_segments(command: str) -> list[str]:
+    """Split on shell operators outside quotes; quotes stay in the segments."""
+    segments, current, quote = [], [], ""
+    for ch in command:
+        if quote:
+            if ch == quote:
+                quote = ""
+        elif ch in "\"'":
+            quote = ch
+        elif ch in SEGMENT_OPERATORS:
+            segments.append("".join(current))
+            current = []
             continue
-        if dynamic or GLOB.search(words[0]) or any(is_git_word(w) for w in words):
+        current.append(ch)
+    segments.append("".join(current))
+    if quote or "\\" in command:  # cannot split reliably: treat the whole command as one suspect segment
+        return ["env " + command]
+    return segments
+
+
+def is_suspect(segment: str) -> bool:
+    words = re.sub(r"[\\\"']", "", segment).split()
+    while words and (m := re.fullmatch(r"\w+=(\S*)", words[0])):
+        if is_git_word(m.group(1)):
             return True
-    return False
+        words.pop(0)
+    if not words or os.path.basename(words[0]) in HARMLESS:
+        return False
+    names = [os.path.basename(w) for w in words]
+    return bool(
+        any(is_git_word(w) for w in words)
+        or SPECIAL_RAW.search(segment)
+        or SPECIAL_UNQUOTED.search(QUOTED_ANY.sub("Q", segment))
+        or WRAPPERS & set(names)
+        or "-exec" in words
+        or ("-c" in words and any(n.startswith("python") for n in names))
+    )
+
+
+def mentions_git(command: str) -> bool:
+    """True if some non-harmless segment could run git/gh in a way the guard cannot parse."""
+    return any(is_suspect(segment) for segment in split_segments(command))
 
 
 def check(command: str, cwd: str) -> None:
@@ -173,7 +225,7 @@ def check(command: str, cwd: str) -> None:
     if command.startswith("gh pr create"):
         check_pr_create(command, cwd)
     elif m := (READ_ONLY.fullmatch(command) or LS_FILES.fullmatch(command)):
-        check_read_args(m.group(1))
+        check_read_args(m.group(1), cwd)
     elif (
         REV_PARSE.fullmatch(command)
         or SIMPLE_READS.fullmatch(command)

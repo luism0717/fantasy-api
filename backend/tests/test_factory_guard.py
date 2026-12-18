@@ -69,6 +69,11 @@ def guard(command: str, cwd: Path) -> int:
         "python src/git.py",
         "npm --prefix /home/x/git/y test",
         "cd ~/git",
+        "ruff check .",
+        "uv run ruff check .",
+        "pytest -k 'git or gh'",
+        "echo 'x;y' | wc -l",
+        "npm run lint 2>&1",
         "ruff check /home/luism/git/fantasy-api",
         "gh issue view 128",
         "gh pr view 146",
@@ -169,6 +174,19 @@ BYPASSES = [
     "git diff --no-index /etc/passwd x",
     "git diff HEAD~1 --output=x",
     "git log --since=$(whoami)",
+    "{git,push,origin,main}",
+    "{git,push,origin,main} --force",
+    "env /usr/bin/g*t push origin main",
+    "timeout 60 /usr/bin/g?t push origin main",
+    "nice -n 5 git push origin main",
+    "ruff x; /usr/bin/g[i]t push origin main",
+    "foo ~/bin/git push origin main",
+    "python3 -c 'import os'",
+    "uv run python -c 'import os'",
+    "bash -c 'echo hi'",
+    "find . -exec sh -c x {} +",
+    'echo \\" ; git push origin main \\"',
+    "echo 'unterminated ; git push origin main",
     "g=git; $g push origin main --force",
     "g=git\n$g push origin main",
     "/usr/bin/g[i]t push origin main",
@@ -264,3 +282,24 @@ def test_mixed_case_slug_allowed_everywhere(tmp_path: Path) -> None:
     assert guard('git commit -m "x"', repo) == 0
     assert guard("git push -u origin factory/7-Fix-Thing", repo) == 0
     assert guard("git switch factory/7-Fix-Thing", repo) == 0
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "git add data/x.csv",
+        "git add ../backend/data/x.csv",
+        "git add ../backend",
+        "git diff data/x.csv",
+        "git diff .env",
+        "git show HEAD:backend/data/x.csv",
+        "git diff ../../outside",
+    ],
+)
+def test_secret_paths_resolved_from_subdirectory(command: str, factory_repo: Path) -> None:
+    assert guard(command, factory_repo / "backend") == 2
+
+
+def test_subdirectory_cwd_allows_normal_paths(factory_repo: Path) -> None:
+    assert guard("git add app/x.py", factory_repo / "backend") == 0
+    assert guard("git diff app/x.py", factory_repo / "backend") == 0

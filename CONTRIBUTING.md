@@ -82,9 +82,12 @@ machine until #123 is in place.
 **allowlist**. It strips quotes and backslashes, splits the command into segments, and treats a
 segment as git/gh when a word in it has basename `git`, `gh` or `git-*` (path components such as
 `/home/me/git/repo` or `src/git.py` do not count) and its first word (after `VAR=` prefixes) is not
-on a short harmless list (`cd ls echo grep rg cat head tail wc pytest`). Any `$`, backtick or
-backslash in the command, a glob character in a command word, or git/gh hidden in a `VAR=` value
-makes every non-harmless segment suspect, since it cannot be parsed. Suspect commands are refused
+on a short harmless list (`cd ls echo grep rg cat head tail wc pytest`). A non-harmless
+segment is also suspect if any word in it contains `{ } $ ` \ * ? [ ] ~` (outside quotes), if it uses a
+wrapper word (`env timeout xargs nice sudo bash sh eval exec command nohup setsid stdbuf time watch
+busybox`), `find -exec`, or `python -c`, or if git/gh hides in a `VAR=` value. A backslash or an
+unbalanced quote anywhere makes the whole command suspect. Secret-path checks resolve paths against
+the repository root, so they also work from a subdirectory. Suspect commands are refused
 unless they are one plain line matching one of these shapes. Everything else (`ls .git`,
 `grep git README`, `pytest -k git`, `python x.py`, `cd /home/me/git/repo && ruff check .`) is untouched.
 
