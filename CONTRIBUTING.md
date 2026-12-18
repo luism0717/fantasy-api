@@ -56,9 +56,9 @@ overrides, at the cost of a manual downgrade before restoring main).
 ### Pull request checklist
 
 Open issues from the forms in `.github/ISSUE_TEMPLATE/` (feature, bug, tech debt, spike, API gap);
-blank issues are disabled. Each form sets its label and title prefix. Feature, bug and tech-debt forms
-require a **Done means** line, and features also an **Acceptance** checklist, which is the finish condition
-copied into the PR (other forms use Done means). `blank_issues_enabled: false` only affects the web UI;
+blank issues are disabled. Each form sets its label and title prefix. Every form
+requires a **Done means** line, and features also an **Acceptance** checklist, which is the finish condition
+copied into the PR (other kinds use Done means). `blank_issues_enabled: false` only affects the web UI;
 issues filed with `gh` or a skill follow the forms by hand and do not set milestones.
 
 ### Autonomous (factory) runs

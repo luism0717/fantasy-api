@@ -6,7 +6,7 @@ argument-hint: "<task or issue #>"
 You lead: plan, build, verify. Pick one playbook, say which in one line, and track its steps as todos. Do the work inline; spawn a subagent only for a search too big for a few greps.
 
 **Bug**
-1. Reproduce it (a failing test, or `/verify-running-app` for API/UI) and keep the output.
+1. Reproduce it (the issue's `### Done means` is the finish condition; a failing test, or `/verify-running-app` for API/UI) and keep the output.
 2. Find the cause with runtime evidence (test output, a log line, a query result), not greps alone. Name the root cause before editing. A change that "might help" without evidence does not ship; revert what the evidence refutes.
 3. Land the failing test, then fix it once in the shared code, then `/run-ci-checks`.
 4. Reply with the failing-then-passing output.
@@ -18,7 +18,7 @@ You lead: plan, build, verify. Pick one playbook, say which in one line, and tra
 4. `/run-ci-checks`; `/verify-running-app` if it touches API, auth or a screen.
 
 **Refactor**
-1. Pin behavior: `/run-ci-checks` must be green, and if the area has thin tests, write one that captures current behavior before moving anything.
+1. Pin behavior (the issue's `### Done means` is the finish condition): `/run-ci-checks` must be green, and if the area has thin tests, write one that captures current behavior before moving anything.
 2. Change in behavior-free steps; grep every caller, migrate them all and delete the old code in the same change (no shims).
 3. `/run-ci-checks` again.
 
@@ -30,4 +30,4 @@ You lead: plan, build, verify. Pick one playbook, say which in one line, and tra
 
 **PR title and description** (only when asked; give them in a fenced `md` block, short and simple)
 - Title: imperative, under ~60 chars, ending with the issue number, e.g. `Add brackets and week breakdown to results screen (#85)`.
-- Body: fill in `.github/PULL_REQUEST_TEMPLATE.md`, copying the issue's `### Acceptance` checklist (or its Done means) into `## Acceptance` and ticking it.
+- Body: fill in `.github/PULL_REQUEST_TEMPLATE.md`, copying the issue's `### Acceptance` checklist (or its Done means) into `## Acceptance` and ticking it. Strip the HTML comments, and delete the `Closes #` line when there is no issue.
