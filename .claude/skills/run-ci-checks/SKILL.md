@@ -15,6 +15,6 @@ Frontend (same steps as `.github/workflows/frontend-ci.yml`; `npm ci` first if `
 
 5. `npm run lint && npm run format:check` (fix with `npm run format`)
 6. `npm run typecheck && npm test && npm run build`
-7. If backend schemas or routes changed: `npm run gen:api` (needs `uv` and the backend config, `backend/.env` locally), and commit the regenerated `src/api/schema.d.ts`: CI fails if the committed file differs from what the backend produces. `gen:api` also writes the gitignored `backend/openapi.json`; it is not part of the diff.
+7. If backend schemas or routes changed: `npm run gen:api` (needs `uv` and the backend config, `backend/.env` locally), and keep the regenerated `src/api/schema.d.ts` in the change: CI fails if the committed file differs from what the backend produces. `gen:api` also writes the gitignored `backend/openapi.json`; it is not part of the diff.
 
-Fix root causes, not symptoms: no `# noqa`/`type: ignore` unless justified in one line. Report a one-line pass/fail per step. If you also run pre-commit, pass `--files <changed files>`, not `--all-files`: its whitespace hooks rewrite old migration files. Do not commit.
+Fix root causes, not symptoms: no `# noqa`/`type: ignore` unless justified in one line. Report a one-line pass/fail per step. If you also run pre-commit, pass `--files <changed files>`, not `--all-files`: its whitespace hooks rewrite old migration files.
