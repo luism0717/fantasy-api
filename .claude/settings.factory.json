@@ -4,17 +4,19 @@
       "Bash(git add:*)",
       "Bash(git commit:*)",
       "Bash(git push:*)",
-      "Bash(gh pr create*--draft*)"
+      "Bash(gh pr create:*)"
     ],
     "deny": [
       "Bash(git push*--force*)",
       "Bash(git push* -f*)",
       "Bash(git push* +*)",
-      "Bash(git push*main*)",
-      "Bash(git push*master*)",
       "Bash(gh pr merge:*)",
       "Bash(gh issue close:*)",
       "Read(./backend/data/**)",
+      "Read(./backend/.venv/**)",
+      "Read(./frontend/node_modules/**)",
+      "Read(./frontend/dist/**)",
+      "Read(./frontend/src/api/schema.d.ts)",
       "Read(./**/.env)",
       "Read(./**/.env.*)"
     ]
@@ -26,7 +28,18 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -c \"import json,re,subprocess,sys; c=json.load(sys.stdin)['tool_input'].get('command',''); b=subprocess.run(['git','branch','--show-current'],capture_output=True,text=True).stdout.strip(); bad=re.search(r'\\bgit\\s+(commit|push)\\b',c) and not b.startswith('factory/'); bad and print('factory profile: git commit/push only on factory/* branches (on '+repr(b)+')',file=sys.stderr); sys.exit(2 if bad else 0)\""
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/factory_guard.py\"; [ $? -eq 0 ] || exit 2"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -c \"import json,sys; d=json.load(sys.stdin); print(d.get('tool_response',{}).get('filePath') or d['tool_input']['file_path'])\" | { read -r f; case \"$f\" in *.py) \"$CLAUDE_PROJECT_DIR/backend/.venv/bin/ruff\" format \"$f\" ;; */frontend/src/api/schema.d.ts) ;; */frontend/*.ts|*/frontend/*.tsx) \"$CLAUDE_PROJECT_DIR/frontend/node_modules/.bin/prettier\" --write \"$f\" ;; esac; } 2>/dev/null || true"
           }
         ]
       }
