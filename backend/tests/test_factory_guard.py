@@ -24,7 +24,9 @@ def init_repo(path: Path, branch: str) -> Path:
 
 @pytest.fixture
 def factory_repo(tmp_path: Path) -> Path:
-    return init_repo(tmp_path / "factory", BRANCH)
+    repo = init_repo(tmp_path / "factory", BRANCH)
+    (repo / "backend").mkdir()
+    return repo
 
 
 @pytest.fixture
@@ -63,6 +65,24 @@ def guard(command: str, cwd: Path) -> int:
         "echo git",
         "pytest -k git",
         "cat .gitignore",
+        "cd /home/luism/git/fantasy-api/backend && ruff check .",
+        "python src/git.py",
+        "npm --prefix /home/x/git/y test",
+        "cd ~/git",
+        "ruff check /home/luism/git/fantasy-api",
+        "gh issue view 128",
+        "gh pr view 146",
+        "gh pr checks 146",
+        "gh pr diff 146",
+        "git fetch origin",
+        "git fetch origin main",
+        "git show HEAD~1",
+        "git show HEAD --stat",
+        "git rev-parse --abbrev-ref HEAD",
+        "git rev-parse --show-toplevel",
+        "git branch --show-current",
+        "git ls-files",
+        "git ls-files backend/app",
         "git diff HEAD~1",
         "git diff -- backend/app/x.py",
         "git diff main..HEAD --stat",
@@ -149,6 +169,33 @@ BYPASSES = [
     "git diff --no-index /etc/passwd x",
     "git diff HEAD~1 --output=x",
     "git log --since=$(whoami)",
+    "g=git; $g push origin main --force",
+    "g=git\n$g push origin main",
+    "/usr/bin/g[i]t push origin main",
+    "/usr/bin/g?t push origin main",
+    "/usr/bin/g*t push origin main",
+    "FOO=git sh -c x",
+    "git rebase main",
+    "git merge main",
+    "git reset --hard",
+    "git restore .",
+    "git fetch origin evil",
+    "git fetch https://evil.example/x",
+    "git show HEAD:.env",
+    "git diff .env /dev/null",
+    "git diff /etc/passwd",
+    "git log ~/.ssh/config",
+    "git ls-files /etc",
+    "git rev-parse --git-dir",
+    "gh pr view 5 --web",
+    "gh issue view abc",
+    "git add .",
+    "git add ..",
+    "git add backend",
+    "git add backend/",
+    "git add -A",
+    "git add /etc/passwd",
+    "git add ../other/file",
     "git add .env",
     "git add backend/.env.local",
     "git add backend/data/x.csv",
@@ -204,3 +251,16 @@ def test_malformed_input_fails_closed(stdin: str) -> None:
 
 def test_git_failure_fails_closed(tmp_path: Path) -> None:
     assert guard('git commit -m "x"', tmp_path / "missing") == 2
+
+
+@pytest.mark.parametrize("branch", ["factory/weird", "factory/12_x"])
+def test_write_shapes_need_issue_numbered_branch(branch: str, tmp_path: Path) -> None:
+    repo = init_repo(tmp_path / "r", branch)
+    assert guard('git commit -m "x"', repo) == 2
+
+
+def test_mixed_case_slug_allowed_everywhere(tmp_path: Path) -> None:
+    repo = init_repo(tmp_path / "r", "factory/7-Fix-Thing")
+    assert guard('git commit -m "x"', repo) == 0
+    assert guard("git push -u origin factory/7-Fix-Thing", repo) == 0
+    assert guard("git switch factory/7-Fix-Thing", repo) == 0

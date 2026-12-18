@@ -72,36 +72,48 @@ claude -p --setting-sources user --settings .claude/settings.factory.json "<task
 
 The profile denies force-pushes, `gh pr merge`, `gh issue close`, and reads of `.env*`,
 `backend/data`, `.venv`, `node_modules`, `dist` and `schema.d.ts`, and keeps the ruff/prettier
-format hook. Permission patterns match command text, not branches, so
-`.claude/hooks/factory_guard.py` (tested in `backend/tests/test_factory_guard.py`) is an
-**allowlist**. The hook strips quotes and backslashes, splits the command into segments, and treats
-a segment as git/gh when its first word (after `VAR=` prefixes, path removed) is not on a short
-harmless list (`ls echo grep rg cat head tail wc pytest`) and any word is `git`, `gh` or `git-*`.
-A command with `$(`, `${`, backticks or backslashes is treated that way for every non-harmless
-segment, since it cannot be parsed. Such commands are refused unless they are one plain line
-matching one of these shapes. Everything else (`ls .git`, `grep git README`, `pytest -k git`,
-`python x.py`) is untouched.
+format hook. Permission patterns match command text, not branches, so a hook does the real checking.
 
-- `git status|diff|log` with only these flags: `--stat --oneline --name-only --name-status
-  --cached --staged --no-color --graph --short --porcelain -s -n N -N --format=<simple>
-  --since=/--until=<value>`, plus refs and paths (`HEAD~1`, `a..b`, `--`). No `--no-index`, `--output`.
+**This hook is a best-effort guardrail on command text. New bypasses may exist.** The real boundary
+is GitHub branch protection plus a restricted token (#123). Do not run the factory unattended on a
+machine until #123 is in place.
+
+`.claude/hooks/factory_guard.py` (tested in `backend/tests/test_factory_guard.py`) is an
+**allowlist**. It strips quotes and backslashes, splits the command into segments, and treats a
+segment as git/gh when a word in it has basename `git`, `gh` or `git-*` (path components such as
+`/home/me/git/repo` or `src/git.py` do not count) and its first word (after `VAR=` prefixes) is not
+on a short harmless list (`cd ls echo grep rg cat head tail wc pytest`). Any `$`, backtick or
+backslash in the command, a glob character in a command word, or git/gh hidden in a `VAR=` value
+makes every non-harmless segment suspect, since it cannot be parsed. Suspect commands are refused
+unless they are one plain line matching one of these shapes. Everything else (`ls .git`,
+`grep git README`, `pytest -k git`, `python x.py`, `cd /home/me/git/repo && ruff check .`) is untouched.
+
+- Read-only: `git status|diff|log|show` with only these flags: `--stat --oneline --name-only
+  --name-status --cached --staged --no-color --graph --short --porcelain -s -n N -N
+  --format=<simple> --since=/--until=<value>`, plus refs and relative paths (`HEAD~1`, `a..b`, `--`).
+  No `--no-index`, `--output`, absolute paths, or secret-looking paths. Also `git rev-parse` (simple
+  flags and refs), `git ls-files [paths]`, `git branch --show-current`, `git fetch origin [main]`,
+  and `gh issue view|pr view|pr checks|pr diff <n>`.
 - `git switch [-c] factory/<n>[-<slug>]`
-- on a `factory/*` branch: `git add <paths>` (refuses `.env*`, `backend/data`, `*.pem`, `*.key`;
-  note `git add .` is not inspected, so rely on `.gitignore` for those), and
-  `git commit -m "<msg>"` with up to four `-m` (no heredocs, `-a`, `--amend`)
+- on a `factory/<n>[-<slug>]` branch: `git add <explicit files>` (no directories, `.`, `..`, `-A`,
+  or `.env*`, `backend/data`, `*.pem`, `*.key`), and `git commit -m "<msg>"` with up to four `-m`
+  (no heredocs, `-a`, `--amend`)
 - `git push [--dry-run] -u origin factory/<n>[-<slug>]`, where the branch equals the current branch
-- on a `factory/*` branch: `gh pr create --draft [--base main] --title "<t>" --body "<b>"`;
-  `--body` may span several lines inside double quotes
+- on a factory branch: `gh pr create --draft [--base main] --title "<t>" --body "<b>"`; `--body`
+  may span several lines inside double quotes
 - `gh issue comment <n> --body "<b>"`, and `gh issue edit <n> --add-label|--remove-label <label>`
   for the state labels in `STATE_LABELS` in the hook. They are placeholders: the label state
   machine (#138) must create them (and the hook updated to match).
 
+`git rebase`, `merge`, `restore` and `reset` stay refused.
+
 Outside quotes, `; & | ( ) { } < > \`, `$`, backticks and newlines are refused, so `2>&1`, pipes,
 `&&` chains, wrappers (`timeout`, `env`, `bash -c`), `git -c`, `--git-dir`, `--work-tree` and
-`GIT_*` prefixes all fail. Inside quotes `$`, backticks and backslashes are refused, and newlines
-are allowed only in double quotes. Trailers such as `Co-Authored-By:` are technically possible in a
-`-m` message or PR body, but this repo's rule is not to add them. The refusal message lists the
-allowed shapes. Any hook error also blocks (exit 2).
+`GIT_*` prefixes all fail. Inside double quotes `$`, backticks and backslashes are refused too, so
+write PR bodies and commit messages without them: no code spans in backticks (use plain words or
+indentation), no `$VAR`, and no escapes; newlines are fine. Trailers such as `Co-Authored-By:` are
+technically possible in a `-m` message or PR body, but this repo's rule is not to add them. The
+refusal message lists the allowed shapes. Any hook error also blocks (exit 2).
 
 What it cannot see: git aliases and config (`push.default`, `remote.*.push`), scripts that run
 git, git hooks, remote URLs, `gh api`/`curl`, and reads like `cat .env`. The check is also on the

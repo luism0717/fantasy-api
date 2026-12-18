@@ -1,13 +1,17 @@
 """PreToolUse hook for the factory profile. Exit 0 = allow, exit 2 = block.
 
+BEST-EFFORT GUARDRAIL on command text. New bypasses may exist. The real boundary is GitHub
+branch protection plus a restricted token (#123); do not run the factory unattended without it.
+
 Allowlist design: a Bash command with a git/gh command word (after removing quotes and
-backslashes; a dynamic `$(`, backtick or backslash makes every non-trivial word suspect)
-is allowed only if it matches one of the exact shapes below. Everything else is refused.
-Commands whose words are all harmless (ls, echo, grep, cat, pytest...) are left alone.
+backslashes) is allowed only if it matches one of the exact shapes below. Any `$`, backtick,
+backslash, glob character in a command word, or git/gh hidden in an assignment makes
+every non-harmless segment suspect. Commands whose first words are all harmless
+(ls, echo, grep, cat, pytest...) and that never mention a git/gh command word are left alone.
 Fails closed: any error or bad input exits 2.
 
-It reads command text only. It cannot see git aliases or config, scripts that run git,
-remote URLs, `gh api`/`curl`, or reads like `cat .env`.
+It cannot see git aliases or config, scripts that run git, git hooks, remote URLs,
+`gh api`/`curl`, or reads like `cat .env`.
 """
 
 import json
@@ -17,25 +21,32 @@ import subprocess
 import sys
 
 STATE_LABELS = {"factory:in-progress", "factory:blocked", "factory:needs-review"}
-GIT_WORD = re.compile(r"(?<![\w.-])(git|gh)(?!\w)", re.IGNORECASE)
-DYNAMIC = re.compile(r"\$[({]|`|\\")
+GIT_WORD = re.compile(r"(git|gh)(-[\w.-]*)?", re.IGNORECASE)
+GLOB = re.compile(r"[*?\[\]]")
 SEGMENT_SPLIT = re.compile(r"[;&|(){}`$<>\n\r]")
-HARMLESS = {"ls", "echo", "grep", "rg", "cat", "head", "tail", "wc", "pytest"}
+HARMLESS = {"cd", "ls", "echo", "grep", "rg", "cat", "head", "tail", "wc", "pytest"}
 FORBIDDEN = re.compile(r"[\n\r;&|(){}`$<>\\]")
 PATH = r"[A-Za-z0-9._/-]+"
-REF = r"(?!-)[A-Za-z0-9._/~^@:%,-]+"
+REF = r"(?![-/~])[A-Za-z0-9._/~^@:%,-]+"
 QUOTED = r"(?:\"[^\"]*\"|'[^'\n\r]*')"
-BRANCH = r"factory/\d+(?:-[a-z0-9][a-z0-9-]*)?"
+BRANCH = r"factory/\d+(?:-[A-Za-z0-9][A-Za-z0-9-]*)?"
 READ_ARG = (
     r"(?:--(?:stat|oneline|name-only|name-status|cached|staged|no-color|graph|short|porcelain)"
     r"|-s|-n \d+|-\d+|--format=[A-Za-z0-9%_:,.-]+"
     rf"|--(?:since|until)=(?:{QUOTED}|[A-Za-z0-9.-]+)|--|{REF})"
 )
-SECRET_PATH = re.compile(r"(^|/)\.env|(^|/)backend/data(/|$)|\.(pem|key)$")
+SECRET_PATH = re.compile(r"(^|[/:])\.env|(^|[/:])backend/data(/|$)|\.(pem|key)$")
 
-READ_ONLY = re.compile(rf"git (?:status|diff|log)(?: {READ_ARG})*")
+READ_ONLY = re.compile(rf"git (?:status|diff|log|show)((?: {READ_ARG})*)")
+REV_PARSE = re.compile(
+    rf"git rev-parse(?: (?:--show-toplevel|--abbrev-ref|--short|--verify|--is-inside-work-tree|{REF}))*"
+)
+LS_FILES = re.compile(rf"git ls-files((?: {REF})*)")
+SIMPLE_READS = re.compile(
+    r"git branch --show-current|git fetch origin(?: main)?|gh (?:issue view|pr view|pr checks|pr diff) \d+"
+)
 SWITCH = re.compile(rf"git switch (?:-c )?{BRANCH}")
-ADD = re.compile(rf"git add((?: (?!-){PATH})+)")
+ADD = re.compile(rf"git add((?: (?![-/]){PATH})+)")
 COMMIT = re.compile(rf"git commit -m {QUOTED}(?: -m {QUOTED}){{0,3}}")
 PUSH = re.compile(rf"git push(?: --dry-run)? -u origin ({BRANCH})")
 PR_ARG = re.compile(rf" (--draft|--base main|--title {QUOTED}|--body {QUOTED})")
@@ -46,15 +57,18 @@ QUOTED_ANY = re.compile(QUOTED)
 
 SHAPES = """Allowed shapes (outside quotes none of ; & | ( ) { } ` $ < > \\ or newline, so no 2>&1;
 inside double quotes newlines are fine, but no $, backtick or backslash):
-  git status|diff|log [--stat|--oneline|--name-only|--name-status|--cached|-n N|--format=..|--since=..] [refs/paths]
-  git add <paths>                           (on a factory/* branch; not .env*, backend/data, *.pem, *.key)
+  git status|diff|log|show [--stat|--oneline|--name-only|--name-status|--cached|-n N|--format=..|--since=..] [refs/relative paths]
+  git rev-parse [--show-toplevel|--abbrev-ref|--short|--verify|<ref>]   git ls-files [paths]
+  git branch --show-current    git fetch origin [main]
+  gh issue view|pr view|pr checks|pr diff <n>
+  git add <explicit file paths>             (on a factory/* branch; no dirs, ., .env*, backend/data, *.pem, *.key)
   git commit -m "<msg>" [-m "<msg>" ...]    (up to 4 -m, on a factory/* branch; no heredocs)
   git switch [-c] factory/<n>[-<slug>]
   git push [--dry-run] -u origin factory/<n>[-<slug>]   (must equal the current branch)
   gh pr create --draft [--base main] --title "<t>" --body "<b>"   (on a factory/* branch)
   gh issue comment <n> --body "<b>"
   gh issue edit <n> --add-label|--remove-label <state label>
-Refused outright: git -c, --git-dir, --work-tree, GIT_* env, wrappers, compound commands."""
+Refused outright: git -c, --git-dir, --work-tree, GIT_* env, wrappers, compound commands, rebase/merge/reset/restore."""
 
 
 class Refuse(Exception):
@@ -62,10 +76,9 @@ class Refuse(Exception):
 
 
 def check_quoted(text: str) -> str:
-    unsafe = r"[\r$`\\]" if text[0] == '"' else r"[\n\r]"
-    if re.search(unsafe, text):
+    if text[0] == '"' and re.search(r"[\r$`\\]", text):
         raise Refuse(
-            "quoted strings may not contain $, backticks or backslashes (newlines only inside double quotes)"
+            "double-quoted strings may not contain $, backticks or backslashes"
         )
     return "Q"
 
@@ -82,9 +95,32 @@ def current_branch(cwd: str) -> str:
 
 def require_factory_branch(cwd: str) -> str:
     branch = current_branch(cwd)
-    if not branch.startswith("factory/"):
-        raise Refuse(f"only allowed on factory/* branches (on {branch!r})")
+    if not re.fullmatch(BRANCH, branch):
+        raise Refuse(
+            f"only allowed on branches named factory/<issue number>[-<slug>] (on {branch!r})"
+        )
     return branch
+
+
+def check_read_args(args: str) -> None:
+    for token in args.split():
+        if SECRET_PATH.search(token):
+            raise Refuse("read-only commands refuse secret-looking paths")
+
+
+def check_add(args: str, cwd: str) -> None:
+    for path in args.split():
+        parts = path.split("/")
+        if (
+            SECRET_PATH.search(path)
+            or ".." in parts
+            or path.endswith("/")
+            or path == "."
+            or os.path.isdir(os.path.join(cwd, path))
+        ):
+            raise Refuse(
+                "git add takes explicit file paths only (no directories, ., .., or secret-looking paths)"
+            )
 
 
 def check_pr_create(command: str, cwd: str) -> None:
@@ -106,17 +142,23 @@ def check_pr_create(command: str, cwd: str) -> None:
     require_factory_branch(cwd)
 
 
+def is_git_word(word: str) -> bool:
+    return bool(GIT_WORD.fullmatch(os.path.basename(word)))
+
+
 def mentions_git(command: str) -> bool:
-    """True if a non-harmless command word could be git/gh, after removing quotes and backslashes."""
+    """True if some non-harmless command word could be git/gh, after removing quotes and backslashes."""
     normalized = re.sub(r"[\\\"']", "", command)
-    dynamic = bool(DYNAMIC.search(command))
+    dynamic = "$" in command or "`" in command or "\\" in command
     for segment in SEGMENT_SPLIT.split(normalized):
         words = segment.split()
-        while words and re.fullmatch(r"\w+=\S*", words[0]):
+        while words and (m := re.fullmatch(r"\w+=(\S*)", words[0])):
+            if is_git_word(m.group(1)):
+                return True
             words.pop(0)
         if not words or os.path.basename(words[0]) in HARMLESS:
             continue
-        if dynamic or GIT_WORD.search(segment):
+        if dynamic or GLOB.search(words[0]) or any(is_git_word(w) for w in words):
             return True
     return False
 
@@ -130,11 +172,16 @@ def check(command: str, cwd: str) -> None:
         raise Refuse("git/gh commands must be a single plain line")
     if command.startswith("gh pr create"):
         check_pr_create(command, cwd)
-    elif READ_ONLY.fullmatch(command) or SWITCH.fullmatch(command):
+    elif m := (READ_ONLY.fullmatch(command) or LS_FILES.fullmatch(command)):
+        check_read_args(m.group(1))
+    elif (
+        REV_PARSE.fullmatch(command)
+        or SIMPLE_READS.fullmatch(command)
+        or SWITCH.fullmatch(command)
+    ):
         pass
     elif m := ADD.fullmatch(command):
-        if any(SECRET_PATH.search(p) for p in m.group(1).split()):
-            raise Refuse("git add refuses secret-looking paths")
+        check_add(m.group(1), cwd)
         require_factory_branch(cwd)
     elif COMMIT.fullmatch(command):
         require_factory_branch(cwd)
