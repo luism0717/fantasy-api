@@ -70,27 +70,36 @@ instead of the project settings, not on top of them (the project `ask` rules wou
 claude -p --setting-sources user --settings .claude/settings.factory.json "<task>"
 ```
 
-It allows `git commit`/`git push` and `gh pr create`; denies force-pushes, `gh pr merge`,
-`gh issue close`, and reads of `.env*`, `backend/data`, `.venv`, `node_modules`, `dist` and
-`schema.d.ts`; and keeps the ruff/prettier format hook. Permission patterns match command text,
-not branches, so `.claude/hooks/factory_guard.py` (tested in `backend/tests/test_factory_guard.py`)
-does the real checking and fails closed (any error exits 2). It requires:
+The profile denies force-pushes, `gh pr merge`, `gh issue close`, and reads of `.env*`,
+`backend/data`, `.venv`, `node_modules`, `dist` and `schema.d.ts`, and keeps the ruff/prettier
+format hook. Permission patterns match command text, not branches, so
+`.claude/hooks/factory_guard.py` (tested in `backend/tests/test_factory_guard.py`) is an
+**allowlist**: any Bash command that mentions `git` or `gh` is refused unless the whole command is
+one plain line matching one of these shapes. Commands that do not mention git/gh are untouched.
 
-- `git commit`/`git push` only while the current branch (of the `-C` dir, if given) is `factory/*`;
-- `git push` with an explicit remote and refspecs whose destination is `factory/*` or `HEAD`; it
-  refuses `--all`, `--mirror`, `--delete`/`-d`, `--prune`, force flags, `+refspec` and `:dst`;
-- `gh pr create` with `--draft`;
-- no branch-changing git command (`checkout`, `switch`, `reset`, ...) or `cd` in the same command
-  line as a commit/push, and no `bash -c`, `eval`, `env`, `sudo`, `$(...)` or backticks around them.
+- `git status|diff|log [flags] [paths]`, and `git switch -c factory/<n>[-<slug>]`
+- on a `factory/*` branch: `git add <paths>`, `git commit -m "<one message>"`
+  (`-m` with one quoted message is the only supported form: no heredocs, `-a`, `--amend`)
+- `git push [--dry-run] -u origin factory/<n>[-<slug>]`, where the branch equals the current branch
+- `gh pr create --draft [--base main] --title "<t>" --body "<b>"`
+- `gh issue comment <n> --body "<b>"`, and `gh issue edit <n> --add-label|--remove-label <label>`
+  for the state labels listed in `STATE_LABELS` in the hook (placeholders: match them to the
+  labels the factory really uses)
 
-It parses command text only. It cannot see aliases, scripts that run git, git hooks, git config
-(`push.default`, `remote.*.push`), arbitrary remote URLs, or other routes to the same effect
-(`gh api`, `curl`). Treat it as a guardrail against mistakes, not a sandbox, and keep branch
-protection on `main`. Shell reads such as `cat .env` are not blocked.
+Outside quotes, `; & | ( ) { } < > \`, `$` and backticks and newlines are refused, so `2>&1`,
+pipes, `&&` chains, wrappers (`timeout`, `env`, `bash -c`), `git -c`, `--git-dir`, `--work-tree`
+and `GIT_*` prefixes all fail. Quoted strings may not contain newlines, `$`, backticks or
+backslashes. The refusal message lists the allowed shapes. Any hook error also blocks (exit 2).
+
+What it cannot see: git aliases and config (`push.default`, `remote.*.push`), scripts that run
+git, git hooks, remote URLs, `gh api`/`curl`, and reads like `cat .env`. The check is also on the
+text only, so a factory branch can still be pushed to a remote you did not intend. It is a
+guardrail against mistakes, not a sandbox: GitHub branch protection on `main` (#123) is the real
+backstop.
 
 `--setting-sources user` still loads `~/.claude/settings.json`. Its deny rules and hooks add to the
-profile, but its allow rules can open up more, so the guarantees above hold only if your user
-settings do not allow `git push`, `gh pr merge` and similar. Deny rules always win over allows.
+profile, but its allow rules can open up more, so the guarantees hold only if your user settings
+do not allow `git push`, `gh pr merge` and similar. Deny rules always win over allows.
 
 ## CI
 

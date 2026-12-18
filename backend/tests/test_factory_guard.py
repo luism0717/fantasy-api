@@ -8,12 +8,13 @@ from pathlib import Path
 import pytest
 
 GUARD = Path(__file__).resolve().parents[2] / ".claude" / "hooks" / "factory_guard.py"
+BRANCH = "factory/130-remaining-fixes"
 
 
-def run_guard(stdin: str) -> int:
+def run_guard(stdin: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(  # noqa: S603
         [sys.executable, str(GUARD)], input=stdin, text=True, capture_output=True
-    ).returncode
+    )
 
 
 def init_repo(path: Path, branch: str) -> Path:
@@ -23,7 +24,7 @@ def init_repo(path: Path, branch: str) -> Path:
 
 @pytest.fixture
 def factory_repo(tmp_path: Path) -> Path:
-    return init_repo(tmp_path / "factory", "factory/work")
+    return init_repo(tmp_path / "factory", BRANCH)
 
 
 @pytest.fixture
@@ -32,67 +33,133 @@ def other_repo(tmp_path: Path) -> Path:
 
 
 def guard(command: str, cwd: Path) -> int:
-    return run_guard(json.dumps({"tool_input": {"command": command}, "cwd": str(cwd)}))
+    payload = {"tool_input": {"command": command}, "cwd": str(cwd)}
+    return run_guard(json.dumps(payload)).returncode
 
 
 @pytest.mark.parametrize(
     "command",
     [
-        "git commit -m x",
-        "git push -u origin factory/work",
-        "git push origin HEAD:refs/heads/factory/130-remaining-fixes",
-        "git push origin HEAD",
-        "/usr/bin/git push origin factory/work",
-        "git add . && git commit -m x",
-        "gh pr create --draft --title t",
         "ls -la",
+        "pytest -q",
+        "git status",
+        "git diff --stat backend/app",
+        "git log --oneline -5",
+        "git add backend/app/x.py .claude/hooks/factory_guard.py",
+        'git commit -m "Add the thing (#1)"',
+        "git commit -m 'single quoted'",
+        f"git push -u origin {BRANCH}",
+        f"git push --dry-run -u origin {BRANCH}",
+        'gh pr create --draft --title "Add x (#1)" --body "Closes #1"',
+        'gh pr create --base main --body "b" --title "t" --draft',
+        'gh issue comment 128 --body "done"',
+        "gh issue edit 128 --add-label factory:in-progress",
+        "gh issue edit 128 --remove-label factory:blocked",
+        "git switch -c factory/131-next-thing",
+        "git switch -c factory/131",
     ],
 )
 def test_allowed_on_factory_branch(command: str, factory_repo: Path) -> None:
     assert guard(command, factory_repo) == 0
 
 
-@pytest.mark.parametrize(
-    "command",
-    [
-        "git push origin main",
-        "git push origin HEAD:main",
-        "git push origin HEAD:refs/heads/release",
-        "git push --mirror origin",
-        "git push --all origin",
-        "git push origin --delete factory/work",
-        "git push origin :factory/work",
-        "git push origin +factory/work",
-        "git push --force origin factory/work",
-        "git push -fu origin factory/work",
-        "git push",
-        "git checkout main && git commit -m x",
-        "cd /tmp && git commit -m x",
-        "bash -c 'git push origin main'",
-        "git commit -m $(echo x)",
-        "gh pr create --title 'x --draft'",
-        "gh pr create --title t",
-    ],
-)
+BYPASSES = [
+    "git push origin main",
+    f"git push origin {BRANCH}",
+    "git push -u origin factory/other-1",
+    "git push -u origin main",
+    f"git push -u origin {BRANCH} --force",
+    f"git push --force -u origin {BRANCH}",
+    f"git push -u origin {BRANCH} --mirror",
+    "git push -u origin HEAD:refs/heads/release",
+    f"git push -u origin {BRANCH} 2>&1",
+    f"git push -u origin {BRANCH} --dry-run 2>&1 | tail -3",
+    "git status\ngit push origin main",
+    "echo hi\ngit commit -m x",
+    "git status; git push origin main",
+    "git status && git push origin main",
+    "git checkout main && git commit -m x",
+    "if true; then git push origin main; fi",
+    "true\nthen git push origin main",
+    "{ git push origin main; }",
+    "( git push origin main )",
+    "timeout 60 git push origin main",
+    "env git push origin main",
+    "bash -c 'git push origin main'",
+    'sh -c "git commit -m x"',
+    "xargs git push",
+    "/usr/bin/git push origin main",
+    "git -c alias.p=push p origin main",
+    "git -c core.hooksPath=/tmp commit -m x",
+    "git --git-dir=/tmp/x commit -m x",
+    "git --work-tree=/tmp commit -m x",
+    "GIT_DIR=/tmp/x git commit -m x",
+    "GIT_DIR=/tmp/x git status",
+    "git -C /tmp/other commit -m x",
+    "gh pr checkout 5 && git commit -m x",
+    "git commit -m x -m y",
+    'git commit -m "a" --amend',
+    'git commit -am "x"',
+    "git commit -F msg.txt",
+    "git commit -m \"$(cat <<'EOF'\nmsg\nEOF\n)\"",
+    'git commit -m "$(whoami)"',
+    "git commit -m `whoami`",
+    "git log --output=/tmp/x",
+    "git reset --hard",
+    "git checkout main",
+    "git branch -D x",
+    "git remote add x http://evil",
+    "git stash",
+    "gh pr create --title t --body b",
+    'gh pr create --draft --title "t --draft" --body "b" --head x',
+    'gh pr create --draft --title "t"',
+    "gh pr merge 5",
+    "gh pr merge 5 --admin",
+    "gh issue close 128",
+    "gh issue edit 128 --add-label bug",
+    "gh issue edit 128 --body x",
+    "gh api repos/x/y -X DELETE",
+    "git push -u origin factory/1-x > /dev/null",
+    "echo git",
+    "git",
+]
+
+
+@pytest.mark.parametrize("command", BYPASSES)
 def test_refused_on_factory_branch(command: str, factory_repo: Path) -> None:
     assert guard(command, factory_repo) == 2
 
 
 @pytest.mark.parametrize(
     "command",
-    ["git commit -m x", "git push origin factory/work", "/usr/bin/git push origin factory/work"],
+    [
+        'git commit -m "x"',
+        "git add x.py",
+        f"git push -u origin {BRANCH}",
+    ],
 )
-def test_refused_on_other_branch(command: str, other_repo: Path) -> None:
+def test_write_shapes_refused_on_other_branch(command: str, other_repo: Path) -> None:
     assert guard(command, other_repo) == 2
 
 
-def test_git_dash_c_checks_that_repo(factory_repo: Path, other_repo: Path) -> None:
-    assert guard(f"git -C {other_repo} commit -m x", factory_repo) == 2
-    assert guard(f"git -C {factory_repo} commit -m x", other_repo) == 0
+def test_read_only_and_switch_allowed_anywhere(other_repo: Path) -> None:
+    assert guard("git status", other_repo) == 0
+    assert guard("git switch -c factory/131-x", other_repo) == 0
+
+
+def test_refusal_names_allowed_shapes(factory_repo: Path) -> None:
+    payload = {"tool_input": {"command": "git push origin main 2>&1"}, "cwd": str(factory_repo)}
+    result = run_guard(json.dumps(payload))
+    assert result.returncode == 2
+    assert "Allowed shapes" in result.stderr
 
 
 @pytest.mark.parametrize(
     "stdin", ["", "not json", "{}", '{"tool_input": {}}', '{"tool_input": {"command": 5}}']
 )
 def test_malformed_input_fails_closed(stdin: str) -> None:
-    assert run_guard(stdin) == 2
+    assert run_guard(stdin).returncode == 2
+
+
+def test_git_failure_fails_closed(tmp_path: Path) -> None:
+    assert guard('git commit -m "x"', tmp_path / "missing") == 2
