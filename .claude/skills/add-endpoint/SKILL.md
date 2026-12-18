@@ -10,4 +10,4 @@ Follow the nearest existing router in `backend/app/routers/` and its service in 
 3. Thin route in `backend/app/routers/<resource>.py`: auth via `get_current_user`/`require_admin`, pagination via `backend/app/pagination.py` for lists, correct status code (201 on create).
 4. Model change? Run `/make-migration`.
 5. Tests in `backend/tests/test_<resource>.py`: happy path, 401/403 auth, 404/409 error cases, validation 422.
-6. Response shape changed? From `frontend/` run `npm run gen:api`, fix the code and MSW fixtures that fail `npm run typecheck`, and keep the regenerated `src/api/schema.d.ts` in the change. A field added to a response can also break existing backend tests that build that state without the data it needs: seed it, and rerun the touched test files.
+6. Response shape changed? Regenerate types as in `/run-ci-checks` step 7 and fix the code and MSW fixtures that fail `npm run typecheck`. A field added to a response can also break existing backend tests that build that state without the data it needs: seed it, and rerun the touched test files.

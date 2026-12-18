@@ -14,4 +14,3 @@ Evidence over claims: show real output, never "should work". Unit or MSW tests p
    Only run as far as the change needs.
 4. Frontend change: open `localhost:5173` in a browser and exercise the screen, including one error path.
 5. Report each step as call -> status -> the field that proves it, plus failing-then-passing output for a bug. Anything you could not reach (stack down, no browser) is "unverified", not passed.
-Do not commit.

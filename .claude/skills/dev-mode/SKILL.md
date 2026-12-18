@@ -23,11 +23,10 @@ You lead: plan, build, verify. Pick one playbook, say which in one line, and tra
 3. `/run-ci-checks` again.
 
 **Every playbook ends**
-1. `/deslop`, then `/update-docs`.
-2. Run the `code-reviewer` agent on `git diff main`; fix Must fix items.
+1. `/simplify`, then `/update-docs`.
+2. `/code-review high`; fix what it finds.
 3. `/run-ci-checks` last, so the docs edits and review fixes are checked too.
 4. Reply: what changed and why, how it was verified, what was skipped or unverified, open decisions.
-Do not commit, push or open a PR; ask first.
 
 **PR title and description** (only when asked; give them in a fenced `md` block, short and simple)
 - Title: imperative, under ~60 chars, ending with the issue number, e.g. `Add brackets and week breakdown to results screen (#85)`.
