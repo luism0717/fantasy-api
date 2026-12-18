@@ -40,13 +40,57 @@ pre-commit install
 5. Open a pull request. The template in `.github/PULL_REQUEST_TEMPLATE.md` asks for a summary,
    type, testing, what is not covered, a checklist and the issue's acceptance items; CI must be green.
 
-### Issues
+### Worktree runner (optional)
+
+`scripts/factory/new-worktree.sh <issue>` creates `factory/<issue>` off `origin/main` in
+`.claude/worktrees/`. With the compose stack running (`docker compose up -d`),
+`scripts/factory/verify.sh <checkout>` rebuilds only `api` from that checkout against the shared db,
+then runs the register, login, create-game and pool curl flow. It holds a lock, so one task verifies
+at a time. Run it with the main checkout path to put the main stack's `api` back afterwards.
+
+Limits: Linux only (needs `flock`); hardcodes port 8000 and project name `fantasy-api`; leaves a
+test user and game in the shared db. The api image runs `alembic upgrade head` on start, so a
+checkout whose `backend/migrations` differs from main's is refused (`FACTORY_ALLOW_MIGRATIONS=1`
+overrides, at the cost of a manual downgrade before restoring main).
+
+### Pull request checklist
 
 Open issues from the forms in `.github/ISSUE_TEMPLATE/` (feature, bug, tech debt, spike, API gap);
 blank issues are disabled. Each form sets its label and title prefix. Feature, bug and tech-debt forms
 require a **Done means** line, and features also an **Acceptance** checklist, which is the finish condition
 copied into the PR (other forms use Done means). `blank_issues_enabled: false` only affects the web UI;
 issues filed with `gh` or a skill follow the forms by hand and do not set milestones.
+
+### Autonomous (factory) runs
+
+`.claude/settings.factory.json` is a stricter Claude Code profile for unattended runs. Use it
+instead of the project settings, not on top of them (the project `ask` rules would win otherwise):
+
+```bash
+claude -p --setting-sources user --settings .claude/settings.factory.json "<task>"
+```
+
+It allows `git commit`/`git push` and `gh pr create`; denies force-pushes, `gh pr merge`,
+`gh issue close`, and reads of `.env*`, `backend/data`, `.venv`, `node_modules`, `dist` and
+`schema.d.ts`; and keeps the ruff/prettier format hook. Permission patterns match command text,
+not branches, so `.claude/hooks/factory_guard.py` (tested in `backend/tests/test_factory_guard.py`)
+does the real checking and fails closed (any error exits 2). It requires:
+
+- `git commit`/`git push` only while the current branch (of the `-C` dir, if given) is `factory/*`;
+- `git push` with an explicit remote and refspecs whose destination is `factory/*` or `HEAD`; it
+  refuses `--all`, `--mirror`, `--delete`/`-d`, `--prune`, force flags, `+refspec` and `:dst`;
+- `gh pr create` with `--draft`;
+- no branch-changing git command (`checkout`, `switch`, `reset`, ...) or `cd` in the same command
+  line as a commit/push, and no `bash -c`, `eval`, `env`, `sudo`, `$(...)` or backticks around them.
+
+It parses command text only. It cannot see aliases, scripts that run git, git hooks, git config
+(`push.default`, `remote.*.push`), arbitrary remote URLs, or other routes to the same effect
+(`gh api`, `curl`). Treat it as a guardrail against mistakes, not a sandbox, and keep branch
+protection on `main`. Shell reads such as `cat .env` are not blocked.
+
+`--setting-sources user` still loads `~/.claude/settings.json`. Its deny rules and hooks add to the
+profile, but its allow rules can open up more, so the guarantees above hold only if your user
+settings do not allow `git push`, `gh pr merge` and similar. Deny rules always win over allows.
 
 ## CI
 
