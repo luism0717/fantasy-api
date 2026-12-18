@@ -46,6 +46,21 @@ pre-commit install
 - [ ] Docs updated if setup, behavior or conventions changed
 - [ ] CI is green
 
+### Autonomous (factory) runs
+
+`.claude/settings.factory.json` is a stricter Claude Code profile for unattended runs. Use it
+instead of the project settings, not on top of them (the project `ask` rules would win otherwise):
+
+```bash
+claude -p --setting-sources user --settings .claude/settings.factory.json "<task>"
+```
+
+It allows `git commit`/`git push` (a hook refuses them unless the current branch is `factory/*`)
+and `gh pr create --draft`. It denies pushes mentioning `main`/`master`, force-pushes,
+`gh pr merge`, `gh issue close`, and reads of `.env` and `backend/data`. Pattern rules match
+command text, not branches, so the push-target check is by name only: the hook is the real guard.
+Shell reads such as `cat .env` are not covered.
+
 ## CI
 
 | Workflow | Checks | Runs on |
