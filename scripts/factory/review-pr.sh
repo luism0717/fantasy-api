@@ -20,8 +20,8 @@ flock -n 9 || { echo "a review of PR #$pr is already running" >&2; exit 1; }
 sha=$(gh pr view "$pr" --json headRefOid -q .headRefOid)
 marker="<!-- factory-review sha=$sha -->"
 if [ -z "$dry" ]; then
-  me=$(gh api user -q .login)
-  mine=$(gh api --paginate "repos/{owner}/{repo}/issues/$pr/comments" -q ".[] | select(.user.login == \"$me\") | .body")
+  me=$(gh api user -q .login 2>/dev/null || true)
+  mine=$(gh api --paginate "repos/{owner}/{repo}/issues/$pr/comments" -q ".[] | select(\"$me\" == \"\" or .user.login == \"$me\") | .body")
   if grep -qF -- "$marker" <<<"$mine"; then
     echo "PR #$pr already reviewed at $sha; skipping"
     exit 0
@@ -40,10 +40,12 @@ cleanup() {
   rm -rf "$wt" "$out" "$err"
 }
 trap cleanup EXIT
-git fetch -q origin "+pull/$pr/head:$ref"
+git fetch -q "$(gh repo view --json url -q .url)" "+pull/$pr/head:$ref"
 [ "$(git rev-parse "$ref")" = "$sha" ] || { echo "fetched head is not $sha (PR moved?)" >&2; exit 1; }
 git worktree add -q --detach "$wt" "$sha"
 [ "$(git -C "$wt" rev-parse HEAD)" = "$sha" ] || { echo "worktree is not at $sha" >&2; exit 1; }
+# A committed symlink could point a Read inside the worktree at files outside it.
+find "$wt" -path "$wt/.git" -prune -o -type l -exec rm -f {} +
 
 # The checkout is untrusted PR code. Only user settings plus the inline settings below are loaded, so
 # the PR's .claude/settings.json (hooks, allow rules) is ignored and hooks are disabled outright, and
@@ -62,19 +64,21 @@ timeout 20m claude -p "/code-review high $pr" --max-turns 60 </dev/null \
   --disallowedTools "Edit" "Write" "NotebookEdit" "Agent" "WebFetch" "WebSearch" "Grep" "Glob" \
     "Bash(gh * -R*)" "Bash(gh * --repo*)" "Bash(gh * http*)" \
     "Read(~/.ssh/**)" "Read(~/.config/**)" "Read(~/.claude/**)" "Read(~/.aws/**)" "Read(//etc/**)" \
+    "Read(~/.netrc)" "Read(~/.git-credentials)" "Read(~/.npmrc)" "Read(//proc/**)" \
   >"$out" 2>"$err" \
   || { echo "review session failed:" >&2; cat "$out" "$err" >&2; exit 1; }
 
 # Accept only a JSON array (optionally fenced; `[]` for a clean review). Scan the raw output and the
 # decoded text for a few known token formats (a backstop; the real guard is the read-only session).
-# Re-render it ourselves in a fence longer than any backtick run, with @ defused so untrusted text cannot ping users or format.
+# Re-render it ourselves in a fence longer than any backtick run so untrusted text cannot format the comment.
 # Cut on a line boundary under 60000 chars (GitHub caps comments at 65536).
 review=$(python3 -I - "$out" <<'PY'
 import json, re, sys
 text = "\n".join(l for l in open(sys.argv[1]).read().splitlines() if not l.startswith("```"))
 try:
     data = json.loads(text)
-    assert isinstance(data, list)
+    keys = {"file", "line", "summary", "failure_scenario", "severity"}
+    assert isinstance(data, list) and all(isinstance(d, dict) and keys <= d.keys() for d in data)
 except Exception:
     sys.exit(1)
 tok = re.compile(r"gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-ant-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|BEGIN [A-Z ]*PRIVATE KEY")
@@ -90,7 +94,7 @@ def walk(v):
 walk(data)
 if any(tok.search(t) for t in (text, decoded, *strings)):
     sys.exit(3)
-body = json.dumps(data, indent=2, ensure_ascii=False).replace("@", "@" + chr(0x200b))
+body = decoded
 fence = "`" * max(3, max((len(m) for m in re.findall(r"`+", body)), default=0) + 1)
 if len(body) > 60000:
     body = body[:60000].rsplit("\n", 1)[0] + "\n[truncated]"
