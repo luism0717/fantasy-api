@@ -60,7 +60,8 @@ blank issues are disabled. Each form sets its label and title prefix. Every form
 requires a **Done means** line (a spike's **Output** is its Done means), and features also have an
 **Acceptance** checklist. The PR copies the Acceptance checklist, or the Done means (the Output for
 spikes) when there is none. `blank_issues_enabled: false` only affects the web UI; issues filed with
-`gh` or a skill follow the forms by hand and do not set milestones.
+`gh` or a skill follow the forms by hand. The web form does not set milestones; `/file-api-gap` sets
+the type label and milestone through the CLI.
 
 ### Autonomous (factory) runs
 

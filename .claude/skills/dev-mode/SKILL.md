@@ -5,20 +5,22 @@ argument-hint: "<task or issue #>"
 ---
 You lead: plan, build, verify. Pick one playbook, say which in one line, and track its steps as todos. Do the work inline; spawn a subagent only for a search too big for a few greps.
 
+**Finish condition:** the issue's `### Acceptance` checklist for features, `### Output` for spikes, otherwise `### Done means`; the issue body when it has none.
+
 **Bug**
-1. Read the issue; its `### Done means` is the finish condition (or the issue body when it has none). Reproduce it (a failing test, or `/verify-running-app` for API/UI) and keep the output.
+1. Read the issue and note its finish condition. Reproduce it (a failing test, or `/verify-running-app` for API/UI) and keep the output.
 2. Find the cause with runtime evidence (test output, a log line, a query result), not greps alone. Name the root cause before editing. A change that "might help" without evidence does not ship; revert what the evidence refutes.
 3. Land the failing test, then fix it once in the shared code, then `/run-ci-checks`.
 4. Reply with the failing-then-passing output.
 
 **Feature** (route: `/add-endpoint`; screen: `/add-screen`; model change: `/make-migration`)
-1. Read the issue (its `### Acceptance` checklist, or `### Done means` (`### Output` for spikes) when there is none, is the finish condition) and the nearest existing code. List everything the change must reach.
+1. Read the issue and note its finish condition, then the nearest existing code. List everything the change must reach.
 2. Frontend needs an API that is missing: `/file-api-gap` and stop.
 3. Build in small steps, test each with the behavior test it needs.
 4. `/run-ci-checks`; `/verify-running-app` if it touches API, auth or a screen.
 
 **Refactor**
-1. Read the issue; its `### Done means` is the finish condition (or the issue body when it has none). Pin behavior: `/run-ci-checks` must be green, and if the area has thin tests, write one that captures current behavior before moving anything.
+1. Read the issue and note its finish condition. Pin behavior: `/run-ci-checks` must be green, and if the area has thin tests, write one that captures current behavior before moving anything.
 2. Change in behavior-free steps; grep every caller, migrate them all and delete the old code in the same change (no shims).
 3. `/run-ci-checks` again.
 

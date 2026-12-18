@@ -204,7 +204,7 @@ Mutations show their error in an inline `ErrorMessage` beside the button that tr
 Anything the frontend needs from the API that does not exist is an issue, never a silent workaround.
 
 - **Label** `api-gap`, **milestone** "v0.6 - API gaps (frontend-driven)".
-- **Issue body:** the screen that needs it, today's workaround, and the proposed change (endpoint or schema field).
+- **Issue body:** the screen that needs it, today's workaround, the proposed change (endpoint or schema field), and a one-line, checkable Done means.
 - **Frontend PRs** that depend on a gap link its issue. A workaround in code carries a one-line comment naming the issue, and is removed when the gap closes.
 - The change itself follows the backend rules in `CLAUDE.md` (router, service, test, migration if the schema changes).
 
