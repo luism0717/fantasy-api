@@ -1,0 +1,25 @@
+name: API gap
+description: The frontend needs an API that does not exist
+title: "API gap: "
+labels: ["api-gap"]
+body:
+  - type: textarea
+    id: screen
+    attributes:
+      label: Screen that needs it
+    validations:
+      required: true
+  - type: textarea
+    id: workaround
+    attributes:
+      label: Today's workaround
+      description: Or "none".
+    validations:
+      required: true
+  - type: textarea
+    id: proposed
+    attributes:
+      label: Proposed
+      description: Endpoint or schema field. For a frontend follow-up, name the file.
+    validations:
+      required: true

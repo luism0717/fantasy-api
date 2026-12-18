@@ -1,0 +1,36 @@
+name: Bug
+description: Something is broken
+title: "Bug: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: observed
+    attributes:
+      label: Observed
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduce
+      description: Steps or a failing test.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Logs or output.
+  - type: input
+    id: done
+    attributes:
+      label: Done means
+      description: One checkable line.
+    validations:
+      required: true

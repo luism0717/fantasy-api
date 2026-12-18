@@ -1,0 +1,31 @@
+## Summary
+
+-
+
+## Type
+
+- [ ] Feature
+- [ ] Bug
+- [ ] Refactor
+- [ ] Docs
+- [ ] Tooling
+
+## Testing
+
+<!-- Tests added, CI, real-API check -->
+
+## Not covered
+
+## Checklist
+
+- [ ] New behavior has a test
+- [ ] `models.py` change has a migration
+- [ ] Response change regenerated `schema.d.ts`
+- [ ] Docs updated
+- [ ] No check weakened
+
+## Acceptance
+
+<!-- Copy the issue's Acceptance checklist and tick it -->
+
+Closes #

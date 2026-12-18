@@ -1,0 +1,36 @@
+name: Feature
+description: A new capability
+title: "Feature: "
+labels: ["feature"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+    validations:
+      required: true
+  - type: textarea
+    id: proposed
+    attributes:
+      label: Proposed
+    validations:
+      required: true
+  - type: input
+    id: done
+    attributes:
+      label: Done means
+      description: One checkable line.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance
+      description: One `- [ ]` item per line. dev-mode reads this as the finish condition.
+      value: "- [ ] "
+    validations:
+      required: true
+  - type: textarea
+    id: out_of_scope
+    attributes:
+      label: Out of scope
