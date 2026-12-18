@@ -73,7 +73,7 @@ What big orgs do. pstack's overnight loop is one change, one check, one log row 
 
 What this repo already does. Git history, PRs and the PR template are the audit trail. Claude Code keeps its own session transcripts locally. The guard hook prints a reason when it blocks, but it does not log blocks anywhere.
 
-Decision: adopt git plus the PR body as the log, with a short "Decisions" list in the PR description when the agent chose between options. Reason: a solo reviewer reads one PR, and the sources' point (a human audits flagged decisions, not everything) is met by that. Skip a TSV decision log and a cross-model trail review for now. Later: if unattended multi-hour runs start, add the pstack-style log under `.audit/` (needs approval for the new path).
+Decision: adopt git plus the PR body as the log, with a "Decisions" table (decision, reason, evidence, result) in the PR description ("Autonomous mode" in `/dev-mode` requires it) when the agent chose between options. Reason: a solo reviewer reads one PR, and the sources' point (a human audits flagged decisions, not everything) is met by that. Skip a TSV decision log and a cross-model trail review for now. Later: if unattended multi-hour runs start, add the pstack-style log under `.audit/` (needs approval for the new path).
 
 ## 8. Where humans sit: gates vs async review
 
