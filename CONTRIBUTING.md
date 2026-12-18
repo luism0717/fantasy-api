@@ -37,7 +37,8 @@ pre-commit install
    The Playwright end-to-end test (`npm run e2e`, after `npx playwright install chromium`) needs the
    API, Postgres and some loaded seasons: `docker compose up -d --build db api`, then see
    [Quick start](README.md#quick-start) for loading data.
-5. Open a pull request describing what changed and why.
+5. Open a pull request. The template in `.github/PULL_REQUEST_TEMPLATE.md` asks for a summary,
+   type, testing, what is not covered, a checklist and the issue's acceptance items; CI must be green.
 
 ### Worktree runner (optional)
 
@@ -54,10 +55,11 @@ overrides, at the cost of a manual downgrade before restoring main).
 
 ### Pull request checklist
 
-- [ ] Tests added or updated for the behavior change
-- [ ] Migration included for any change to `backend/app/models.py`
-- [ ] Docs updated if setup, behavior or conventions changed
-- [ ] CI is green
+Open issues from the forms in `.github/ISSUE_TEMPLATE/` (feature, bug, tech debt, spike, API gap);
+blank issues are disabled. Each form sets its label and title prefix. Feature, bug and tech-debt forms
+require a **Done means** line, and features also an **Acceptance** checklist, which is the finish condition
+copied into the PR (other forms use Done means). `blank_issues_enabled: false` only affects the web UI;
+issues filed with `gh` or a skill follow the forms by hand and do not set milestones.
 
 ### Autonomous (factory) runs
 
