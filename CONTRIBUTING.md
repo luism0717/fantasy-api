@@ -72,27 +72,63 @@ instead of the project settings, not on top of them (the project `ask` rules wou
 claude -p --setting-sources user --settings .claude/settings.factory.json "<task>"
 ```
 
-It allows `git commit`/`git push` and `gh pr create`; denies force-pushes, `gh pr merge`,
-`gh issue close`, and reads of `.env*`, `backend/data`, `.venv`, `node_modules`, `dist` and
-`schema.d.ts`; and keeps the ruff/prettier format hook. Permission patterns match command text,
-not branches, so `.claude/hooks/factory_guard.py` (tested in `backend/tests/test_factory_guard.py`)
-does the real checking and fails closed (any error exits 2). It requires:
+The profile denies force-pushes, `gh pr merge`, `gh issue close`, and reads of `.env*`,
+`backend/data`, `.venv`, `node_modules`, `dist` and `schema.d.ts`, and keeps the ruff/prettier
+format hook. Permission patterns match command text, not branches, so a hook does the real checking.
 
-- `git commit`/`git push` only while the current branch (of the `-C` dir, if given) is `factory/*`;
-- `git push` with an explicit remote and refspecs whose destination is `factory/*` or `HEAD`; it
-  refuses `--all`, `--mirror`, `--delete`/`-d`, `--prune`, force flags, `+refspec` and `:dst`;
-- `gh pr create` with `--draft`;
-- no branch-changing git command (`checkout`, `switch`, `reset`, ...) or `cd` in the same command
-  line as a commit/push, and no `bash -c`, `eval`, `env`, `sudo`, `$(...)` or backticks around them.
+**This hook is a best-effort guardrail on command text. New bypasses may exist.** The real boundary
+is GitHub branch protection plus a restricted token (#123). Do not run the factory unattended on a
+machine until #123 is in place.
 
-It parses command text only. It cannot see aliases, scripts that run git, git hooks, git config
-(`push.default`, `remote.*.push`), arbitrary remote URLs, or other routes to the same effect
-(`gh api`, `curl`). Treat it as a guardrail against mistakes, not a sandbox, and keep branch
-protection on `main`. Shell reads such as `cat .env` are not blocked.
+`.claude/hooks/factory_guard.py` (tested in `backend/tests/test_factory_guard.py`) is an
+**allowlist**. It strips quotes and backslashes, splits the command into segments, and treats a
+segment as git/gh when a word in it has basename `git`, `gh` or `git-*` (path components such as
+`/home/me/git/repo` or `src/git.py` do not count) and its first word (after `VAR=` prefixes) is not
+on a short harmless list (`cd ls echo grep rg cat head tail wc pytest`). A non-harmless
+segment is also suspect if any word in it contains `{ } $ ` \ * ? [ ] ~` (outside quotes), if it uses a
+wrapper word (`env timeout xargs nice sudo bash sh eval exec command nohup setsid stdbuf time watch
+busybox`), `find -exec`, or `python -c`, or if git/gh hides in a `VAR=` value. A backslash or an
+unbalanced quote anywhere makes the whole command suspect. Secret-path checks resolve paths against
+the repository root, so they also work from a subdirectory. Suspect commands are refused
+unless they are one plain line matching one of these shapes. Everything else (`ls .git`,
+`grep git README`, `pytest -k git`, `python x.py`, `cd /home/me/git/repo && ruff check .`) is untouched.
+
+- Read-only: `git status|diff|log|show` with only these flags: `--stat --oneline --name-only
+  --name-status --cached --staged --no-color --graph --short --porcelain -s -n N -N
+  --format=<simple> --since=/--until=<value>`, plus refs and relative paths (`HEAD~1`, `a..b`, `--`).
+  No `--no-index`, `--output`, absolute paths, or secret-looking paths. Also `git rev-parse` (simple
+  flags and refs), `git ls-files [paths]`, `git branch --show-current`, `git fetch origin [main]`,
+  and `gh issue view|pr view|pr checks|pr diff <n>`.
+- `git switch [-c] factory/<n>[-<slug>]`
+- on a `factory/<n>[-<slug>]` branch: `git add <explicit files>` (no directories, `.`, `..`, `-A`,
+  or `.env*`, `backend/data`, `*.pem`, `*.key`), and `git commit -m "<msg>"` with up to four `-m`
+  (no heredocs, `-a`, `--amend`)
+- `git push [--dry-run] -u origin factory/<n>[-<slug>]`, where the branch equals the current branch
+- on a factory branch: `gh pr create --draft [--base main] --title "<t>" --body "<b>"`; `--body`
+  may span several lines inside double quotes
+- `gh issue comment <n> --body "<b>"`, and `gh issue edit <n> --add-label|--remove-label <label>`
+  for the state labels in `STATE_LABELS` in the hook. They are placeholders: the label state
+  machine (#138) must create them (and the hook updated to match).
+
+`git rebase`, `merge`, `restore` and `reset` stay refused.
+
+Outside quotes, `; & | ( ) { } < > \`, `$`, backticks and newlines are refused, so `2>&1`, pipes,
+`&&` chains, wrappers (`timeout`, `env`, `bash -c`), `git -c`, `--git-dir`, `--work-tree` and
+`GIT_*` prefixes all fail. Inside double quotes `$`, backticks and backslashes are refused too, so
+write PR bodies and commit messages without them: no code spans in backticks (use plain words or
+indentation), no `$VAR`, and no escapes; newlines are fine. Trailers such as `Co-Authored-By:` are
+technically possible in a `-m` message or PR body, but this repo's rule is not to add them. The
+refusal message lists the allowed shapes. Any hook error also blocks (exit 2).
+
+What it cannot see: git aliases and config (`push.default`, `remote.*.push`), scripts that run
+git, git hooks, remote URLs, `gh api`/`curl`, and reads like `cat .env`. The check is also on the
+text only, so a factory branch can still be pushed to a remote you did not intend. It is a
+guardrail against mistakes, not a sandbox: GitHub branch protection on `main` (#123) is the real
+backstop.
 
 `--setting-sources user` still loads `~/.claude/settings.json`. Its deny rules and hooks add to the
-profile, but its allow rules can open up more, so the guarantees above hold only if your user
-settings do not allow `git push`, `gh pr merge` and similar. Deny rules always win over allows.
+profile, but its allow rules can open up more, so the guarantees hold only if your user settings
+do not allow `git push`, `gh pr merge` and similar. Deny rules always win over allows.
 
 ## CI
 
