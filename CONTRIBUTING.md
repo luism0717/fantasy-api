@@ -52,6 +52,20 @@ The worktree and verify scripts in `scripts/factory/` and the stricter
 guardrails, not a sandbox: see [docs/design/factory.md](docs/design/factory.md#running-it-here)
 before using them.
 
+### Review session
+
+`scripts/factory/review-pr.sh [--dry-run] <pr>` runs `/code-review high <pr>` in a fresh headless
+`claude -p` session that never saw the author's transcript, and posts the findings as one PR comment
+(`--dry-run` prints it instead). The session gets a read-only allowlist (Read, Grep, Glob, and
+`git diff|log|show`, `gh pr view|diff`, `gh issue view`), a 60-turn cap and a 20 minute timeout. The comment
+starts with `<!-- factory-review sha=<head> -->`; if one with the current head SHA exists the script
+skips, so a new review needs a new commit. It fails non-zero with output on errors and refuses to post
+output that looks like a token or key.
+
+Findings go back to the branch by hand: the author (or the build stage) reads the comment, fixes
+what holds up on the authoring branch and pushes, then reruns the script for the new head. Nothing
+applies them automatically.
+
 ## CI
 
 | Workflow | Checks | Runs on |
