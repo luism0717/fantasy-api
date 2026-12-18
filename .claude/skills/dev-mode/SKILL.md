@@ -3,7 +3,7 @@ name: dev-mode
 description: Run a task end to end (plan, build, check, review). Use to start any non-trivial bug, feature, refactor or screen.
 argument-hint: "<task or issue #>"
 ---
-You lead: plan, build, verify. Pick one playbook, say which in one line, and track its steps as todos. Do the work inline; spawn a subagent only for the review step or a search too big for a few greps.
+You lead: plan, build, verify. Pick one playbook, say which in one line, and track its steps as todos. Do the work inline; spawn a subagent only for a search too big for a few greps.
 
 **Bug**
 1. Reproduce it (a failing test, or `/verify-running-app` for API/UI) and keep the output.
@@ -23,8 +23,8 @@ You lead: plan, build, verify. Pick one playbook, say which in one line, and tra
 3. `/run-ci-checks` again.
 
 **Every playbook ends**
-1. `/simplify`, then `/update-docs`.
-2. `/code-review high`; fix what it finds.
+1. `/simplify` (touch only the diff; keep `shortcut:` and `noqa` comments), then `/update-docs`.
+2. `/code-review high`; fix what it finds. It does not check that `models.py` changes have a migration or that new behavior and error paths have tests: confirm both yourself.
 3. `/run-ci-checks` last, so the docs edits and review fixes are checked too.
 4. Reply: what changed and why, how it was verified, what was skipped or unverified, open decisions.
 
