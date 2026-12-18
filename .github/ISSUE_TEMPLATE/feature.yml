@@ -26,8 +26,7 @@ body:
     id: acceptance
     attributes:
       label: Acceptance
-      description: One `- [ ]` item per line. dev-mode reads this as the finish condition.
-      value: "- [ ] "
+      description: "Checklist, one `- [ ] item` per line. dev-mode reads it as the finish condition."
     validations:
       required: true
   - type: textarea

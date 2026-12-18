@@ -12,7 +12,7 @@ You lead: plan, build, verify. Pick one playbook, say which in one line, and tra
 4. Reply with the failing-then-passing output.
 
 **Feature** (route: `/add-endpoint`; screen: `/add-screen`; model change: `/make-migration`)
-1. Read the issue (its `## Acceptance` checklist is the finish condition) and the nearest existing code. List everything the change must reach.
+1. Read the issue (its `### Acceptance` checklist, or `### Done means` when there is none, is the finish condition) and the nearest existing code. List everything the change must reach.
 2. Frontend needs an API that is missing: `/file-api-gap` and stop.
 3. Build in small steps, test each with the behavior test it needs.
 4. `/run-ci-checks`; `/verify-running-app` if it touches API, auth or a screen.
@@ -31,4 +31,4 @@ Do not commit, push or open a PR; ask first.
 
 **PR title and description** (only when asked; give them in a fenced `md` block, short and simple)
 - Title: imperative, under ~60 chars, ending with the issue number, e.g. `Add brackets and week breakdown to results screen (#85)`.
-- Body: fill in `.github/PULL_REQUEST_TEMPLATE.md`, ticking the issue's `## Acceptance` checklist.
+- Body: fill in `.github/PULL_REQUEST_TEMPLATE.md`, copying the issue's `### Acceptance` checklist (or its Done means) into `## Acceptance` and ticking it.

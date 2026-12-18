@@ -45,7 +45,8 @@ pre-commit install
 Open issues from the forms in `.github/ISSUE_TEMPLATE/` (feature, bug, tech debt, spike, API gap);
 blank issues are disabled. Each form sets its label and title prefix. Feature, bug and tech-debt forms
 require a **Done means** line, and features also an **Acceptance** checklist, which is the finish condition
-copied into the PR.
+copied into the PR (other forms use Done means). `blank_issues_enabled: false` only affects the web UI;
+issues filed with `gh` or a skill follow the forms by hand and do not set milestones.
 
 ## CI
 
