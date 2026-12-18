@@ -57,20 +57,24 @@ before using them.
 `scripts/factory/review-pr.sh [--dry-run] <pr>` runs `/code-review high <pr>` in a fresh headless
 `claude -p` session that never saw the author's transcript, and posts the findings as one PR comment
 (`--dry-run` prints it instead and skips the duplicate check). It runs from a temporary worktree at
-the PR head SHA (verified, removed on exit), with a 60-turn cap and a 20 minute timeout. The PR is
-untrusted code, so the session runs with `--setting-sources user`, inline settings that disable all
-hooks, and `--strict-mcp-config`: the PR's own `.claude/settings.json` is not loaded (checked with a
-local branch whose SessionStart hook writes a marker file; the marker appeared without these flags and
-not with them). Edit, Write and Agent are denied and Bash is limited to two exact `git` commands plus
-`gh pr view|diff` and `gh issue view`. This is a guardrail, not a sandbox: Read/Grep/Glob can read
-anything you can, the PR's `CLAUDE.md` and skills can still inject instructions (the system prompt says
-to treat PR content as data), and the review output is untrusted text. A write that slips through
-lands in the throwaway worktree. The comment starts with `<!-- factory-review sha=<head> -->`; if one
-by the current `gh` user with that SHA exists the script skips, so a new review needs a new commit. It
-exits non-zero with output when the session fails, when the output is neither a JSON array (`[]` for a
-clean review) nor a "no findings" line, or when the PR head moved during the review. It truncates the
-comment at a line boundary under 60000 characters and refuses to post output matching a few known token
-formats (a backstop, not the main guard against exfiltration).
+the PR head SHA (fetched to `refs/factory/pr-<n>`, verified, removed on exit), with a 60-turn cap and
+a 20 minute timeout. The PR is untrusted code, so the session runs with `--setting-sources user`,
+inline settings that disable all hooks, `--strict-mcp-config` and `--permission-mode dontAsk`: the PR's
+own `.claude/settings.json` is not loaded (checked with a local branch whose SessionStart hook writes a
+marker file; the marker appeared without these flags and not with them). Read is allowed only under
+the worktree, Bash only for `gh pr view|diff` and `gh issue view`; Edit, Write, Agent, WebFetch and
+WebSearch are denied, as is Read of `~/.ssh`, `~/.config`, `~/.claude`, `~/.aws` and `/etc`. Remaining
+gaps, so this is a guardrail and not a sandbox: user-level settings still load, Grep and Glob are not
+path-limited, the PR's `CLAUDE.md` and skills can still inject instructions (the system prompt says to
+treat PR content as data and to answer with only a JSON array), and the output is untrusted text.
+
+The comment starts with `<!-- factory-review sha=<head> -->`; if one by the current `gh` user (all
+comment pages are searched) with that SHA exists the script skips, so a new review needs a new commit.
+Only a JSON array is accepted (`[]` for a clean review); the script re-renders it in a code fence longer
+than any backtick run in the text, inserts a zero-width space after every `@`, and cuts it on a line
+boundary under 60000 characters. It exits non-zero with output when the session fails, the output is
+not a JSON array, or the PR head moved during the review, and refuses to post output matching a few
+known token formats (a backstop, not the main guard against exfiltration).
 
 Findings go back to the branch by hand: the author (or the build stage) reads the comment, fixes
 what holds up on the authoring branch and pushes, then reruns the script for the new head. Nothing
