@@ -50,7 +50,7 @@ at a time. Run it with the main checkout path to put the main stack's `api` back
 
 Limits: Linux only (needs `flock`, git >= 2.31, curl >= 7.79 for the Secure auth cookie); hardcodes port 8000 and project name `fantasy-api`; leaves a
 test user and game in the shared db. The api image runs `alembic upgrade head` on start, so a
-checkout whose `backend/migrations` differs from `origin/main`'s is refused (`FACTORY_ALLOW_MIGRATIONS=1`
+checkout whose `backend/migrations` differs from the main checkout's is refused (`FACTORY_ALLOW_MIGRATIONS=1`
 overrides, at the cost of a manual downgrade before restoring main).
 
 ### Pull request checklist

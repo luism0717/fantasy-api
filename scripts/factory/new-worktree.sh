@@ -5,7 +5,8 @@
 set -euo pipefail
 issue=${1:-}
 [[ $issue =~ ^[0-9]+$ ]] || { echo "usage: new-worktree.sh <issue-number>" >&2; exit 1; }
-common=$(git rev-parse --path-format=absolute --git-common-dir) || { echo "git >= 2.31 required" >&2; exit 1; }
+common=$(git rev-parse --path-format=absolute --git-common-dir)
+[[ $common == /* && $common != *$'\n'* ]] || { echo "git >= 2.31 required" >&2; exit 1; }
 root=$(dirname "$common")
 path="$root/.claude/worktrees/factory-$issue"
 git -C "$root" fetch -q origin main
