@@ -74,22 +74,34 @@ The profile denies force-pushes, `gh pr merge`, `gh issue close`, and reads of `
 `backend/data`, `.venv`, `node_modules`, `dist` and `schema.d.ts`, and keeps the ruff/prettier
 format hook. Permission patterns match command text, not branches, so
 `.claude/hooks/factory_guard.py` (tested in `backend/tests/test_factory_guard.py`) is an
-**allowlist**: any Bash command that mentions `git` or `gh` is refused unless the whole command is
-one plain line matching one of these shapes. Commands that do not mention git/gh are untouched.
+**allowlist**. The hook strips quotes and backslashes, splits the command into segments, and treats
+a segment as git/gh when its first word (after `VAR=` prefixes, path removed) is not on a short
+harmless list (`ls echo grep rg cat head tail wc pytest`) and any word is `git`, `gh` or `git-*`.
+A command with `$(`, `${`, backticks or backslashes is treated that way for every non-harmless
+segment, since it cannot be parsed. Such commands are refused unless they are one plain line
+matching one of these shapes. Everything else (`ls .git`, `grep git README`, `pytest -k git`,
+`python x.py`) is untouched.
 
-- `git status|diff|log [flags] [paths]`, and `git switch -c factory/<n>[-<slug>]`
-- on a `factory/*` branch: `git add <paths>`, `git commit -m "<one message>"`
-  (`-m` with one quoted message is the only supported form: no heredocs, `-a`, `--amend`)
+- `git status|diff|log` with only these flags: `--stat --oneline --name-only --name-status
+  --cached --staged --no-color --graph --short --porcelain -s -n N -N --format=<simple>
+  --since=/--until=<value>`, plus refs and paths (`HEAD~1`, `a..b`, `--`). No `--no-index`, `--output`.
+- `git switch [-c] factory/<n>[-<slug>]`
+- on a `factory/*` branch: `git add <paths>` (refuses `.env*`, `backend/data`, `*.pem`, `*.key`;
+  note `git add .` is not inspected, so rely on `.gitignore` for those), and
+  `git commit -m "<msg>"` with up to four `-m` (no heredocs, `-a`, `--amend`)
 - `git push [--dry-run] -u origin factory/<n>[-<slug>]`, where the branch equals the current branch
-- `gh pr create --draft [--base main] --title "<t>" --body "<b>"`
+- on a `factory/*` branch: `gh pr create --draft [--base main] --title "<t>" --body "<b>"`;
+  `--body` may span several lines inside double quotes
 - `gh issue comment <n> --body "<b>"`, and `gh issue edit <n> --add-label|--remove-label <label>`
-  for the state labels listed in `STATE_LABELS` in the hook (placeholders: match them to the
-  labels the factory really uses)
+  for the state labels in `STATE_LABELS` in the hook. They are placeholders: the label state
+  machine (#138) must create them (and the hook updated to match).
 
-Outside quotes, `; & | ( ) { } < > \`, `$` and backticks and newlines are refused, so `2>&1`,
-pipes, `&&` chains, wrappers (`timeout`, `env`, `bash -c`), `git -c`, `--git-dir`, `--work-tree`
-and `GIT_*` prefixes all fail. Quoted strings may not contain newlines, `$`, backticks or
-backslashes. The refusal message lists the allowed shapes. Any hook error also blocks (exit 2).
+Outside quotes, `; & | ( ) { } < > \`, `$`, backticks and newlines are refused, so `2>&1`, pipes,
+`&&` chains, wrappers (`timeout`, `env`, `bash -c`), `git -c`, `--git-dir`, `--work-tree` and
+`GIT_*` prefixes all fail. Inside quotes `$`, backticks and backslashes are refused, and newlines
+are allowed only in double quotes. Trailers such as `Co-Authored-By:` are technically possible in a
+`-m` message or PR body, but this repo's rule is not to add them. The refusal message lists the
+allowed shapes. Any hook error also blocks (exit 2).
 
 What it cannot see: git aliases and config (`push.default`, `remote.*.push`), scripts that run
 git, git hooks, remote URLs, `gh api`/`curl`, and reads like `cat .env`. The check is also on the

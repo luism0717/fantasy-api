@@ -1,8 +1,9 @@
 """PreToolUse hook for the factory profile. Exit 0 = allow, exit 2 = block.
 
-Allowlist design: a Bash command that mentions git or gh at all is allowed only if the
-whole command is a single line matching one of the exact shapes below. Everything else
-that mentions git/gh is refused. Commands that do not mention git/gh are left alone.
+Allowlist design: a Bash command with a git/gh command word (after removing quotes and
+backslashes; a dynamic `$(`, backtick or backslash makes every non-trivial word suspect)
+is allowed only if it matches one of the exact shapes below. Everything else is refused.
+Commands whose words are all harmless (ls, echo, grep, cat, pytest...) are left alone.
 Fails closed: any error or bad input exits 2.
 
 It reads command text only. It cannot see git aliases or config, scripts that run git,
@@ -16,21 +17,26 @@ import subprocess
 import sys
 
 STATE_LABELS = {"factory:in-progress", "factory:blocked", "factory:needs-review"}
-MENTIONS_GIT = re.compile(r"(?<![\w-])(git|gh)(?![\w-])", re.IGNORECASE)
+GIT_WORD = re.compile(r"(?<![\w.-])(git|gh)(?!\w)", re.IGNORECASE)
+DYNAMIC = re.compile(r"\$[({]|`|\\")
+SEGMENT_SPLIT = re.compile(r"[;&|(){}`$<>\n\r]")
+HARMLESS = {"ls", "echo", "grep", "rg", "cat", "head", "tail", "wc", "pytest"}
 FORBIDDEN = re.compile(r"[\n\r;&|(){}`$<>\\]")
 PATH = r"[A-Za-z0-9._/-]+"
-QUOTED = r"(?:\"[^\"]*\"|'[^']*')"
+REF = r"(?!-)[A-Za-z0-9._/~^@:%,-]+"
+QUOTED = r"(?:\"[^\"]*\"|'[^'\n\r]*')"
 BRANCH = r"factory/\d+(?:-[a-z0-9][a-z0-9-]*)?"
-READ_FLAG = (
-    r"--?(?!output|git-dir|work-tree|exec-path|ext-diff|textconv)[A-Za-z0-9][A-Za-z0-9-]*(?:="
-    + PATH
-    + ")?"
+READ_ARG = (
+    r"(?:--(?:stat|oneline|name-only|name-status|cached|staged|no-color|graph|short|porcelain)"
+    r"|-s|-n \d+|-\d+|--format=[A-Za-z0-9%_:,.-]+"
+    rf"|--(?:since|until)=(?:{QUOTED}|[A-Za-z0-9.-]+)|--|{REF})"
 )
+SECRET_PATH = re.compile(r"(^|/)\.env|(^|/)backend/data(/|$)|\.(pem|key)$")
 
-READ_ONLY = re.compile(rf"git (?:status|diff|log)(?: (?:{READ_FLAG}|(?!-){PATH}))*")
-SWITCH = re.compile(rf"git switch -c {BRANCH}")
-ADD = re.compile(rf"git add(?: (?!-){PATH})+")
-COMMIT = re.compile(rf"git commit -m {QUOTED}")
+READ_ONLY = re.compile(rf"git (?:status|diff|log)(?: {READ_ARG})*")
+SWITCH = re.compile(rf"git switch (?:-c )?{BRANCH}")
+ADD = re.compile(rf"git add((?: (?!-){PATH})+)")
+COMMIT = re.compile(rf"git commit -m {QUOTED}(?: -m {QUOTED}){{0,3}}")
 PUSH = re.compile(rf"git push(?: --dry-run)? -u origin ({BRANCH})")
 PR_ARG = re.compile(rf" (--draft|--base main|--title {QUOTED}|--body {QUOTED})")
 ISSUE_COMMENT = re.compile(rf"gh issue comment \d+ --body {QUOTED}")
@@ -38,24 +44,14 @@ ISSUE_LABEL = re.compile(r"gh issue edit \d+ --(?:add|remove)-label ([a-z:-]+)")
 
 QUOTED_ANY = re.compile(QUOTED)
 
-
-def check_quoted(text: str) -> str:
-    unsafe = r"[\n\r$`\\]" if text[0] == '"' else r"[\n\r]"
-    if re.search(unsafe, text):
-        raise Refuse(
-            "quoted strings may not contain newlines, $, backticks or backslashes"
-        )
-    return "Q"
-
-
-SHAPES = """Allowed shapes (single line; outside quotes none of ; & | ( ) { } ` $ < > \\, so no 2>&1;
-inside quotes no newline, $, backtick or backslash):
-  git status|diff|log [flags] [paths]
-  git add <paths>                           (on a factory/* branch)
-  git commit -m "<one message>"             (on a factory/* branch; no heredocs)
-  git switch -c factory/<n>[-<slug>]
+SHAPES = """Allowed shapes (outside quotes none of ; & | ( ) { } ` $ < > \\ or newline, so no 2>&1;
+inside double quotes newlines are fine, but no $, backtick or backslash):
+  git status|diff|log [--stat|--oneline|--name-only|--name-status|--cached|-n N|--format=..|--since=..] [refs/paths]
+  git add <paths>                           (on a factory/* branch; not .env*, backend/data, *.pem, *.key)
+  git commit -m "<msg>" [-m "<msg>" ...]    (up to 4 -m, on a factory/* branch; no heredocs)
+  git switch [-c] factory/<n>[-<slug>]
   git push [--dry-run] -u origin factory/<n>[-<slug>]   (must equal the current branch)
-  gh pr create --draft [--base main] --title "<t>" --body "<b>"
+  gh pr create --draft [--base main] --title "<t>" --body "<b>"   (on a factory/* branch)
   gh issue comment <n> --body "<b>"
   gh issue edit <n> --add-label|--remove-label <state label>
 Refused outright: git -c, --git-dir, --work-tree, GIT_* env, wrappers, compound commands."""
@@ -63,6 +59,15 @@ Refused outright: git -c, --git-dir, --work-tree, GIT_* env, wrappers, compound 
 
 class Refuse(Exception):
     pass
+
+
+def check_quoted(text: str) -> str:
+    unsafe = r"[\r$`\\]" if text[0] == '"' else r"[\n\r]"
+    if re.search(unsafe, text):
+        raise Refuse(
+            "quoted strings may not contain $, backticks or backslashes (newlines only inside double quotes)"
+        )
+    return "Q"
 
 
 def current_branch(cwd: str) -> str:
@@ -82,7 +87,7 @@ def require_factory_branch(cwd: str) -> str:
     return branch
 
 
-def check_pr_create(command: str) -> None:
+def check_pr_create(command: str, cwd: str) -> None:
     rest = command.removeprefix("gh pr create")
     names: list[str] = []
     while rest:
@@ -91,29 +96,47 @@ def check_pr_create(command: str) -> None:
             raise Refuse("unexpected gh pr create argument")
         names.append(m.group(1).split(" ")[0])
         rest = rest[m.end() :]
-    if sorted(names) != ["--body", "--draft", "--title"] and sorted(names) != [
-        "--base",
-        "--body",
-        "--draft",
-        "--title",
-    ]:
+    required = {"--draft", "--title", "--body"}
+    if len(names) != len(set(names)) or not required <= set(names) <= required | {
+        "--base"
+    }:
         raise Refuse(
-            "gh pr create needs exactly --draft, --title, --body (and optionally --base main)"
+            "gh pr create needs --draft, --title, --body once each (and optionally --base main)"
         )
+    require_factory_branch(cwd)
+
+
+def mentions_git(command: str) -> bool:
+    """True if a non-harmless command word could be git/gh, after removing quotes and backslashes."""
+    normalized = re.sub(r"[\\\"']", "", command)
+    dynamic = bool(DYNAMIC.search(command))
+    for segment in SEGMENT_SPLIT.split(normalized):
+        words = segment.split()
+        while words and re.fullmatch(r"\w+=\S*", words[0]):
+            words.pop(0)
+        if not words or os.path.basename(words[0]) in HARMLESS:
+            continue
+        if dynamic or GIT_WORD.search(segment):
+            return True
+    return False
 
 
 def check(command: str, cwd: str) -> None:
-    if not MENTIONS_GIT.search(command):
+    if not mentions_git(command):
         return
     command = command.strip()
     unquoted = QUOTED_ANY.sub(lambda m: check_quoted(m.group()), command)
     if FORBIDDEN.search(unquoted):
         raise Refuse("git/gh commands must be a single plain line")
     if command.startswith("gh pr create"):
-        check_pr_create(command)
+        check_pr_create(command, cwd)
     elif READ_ONLY.fullmatch(command) or SWITCH.fullmatch(command):
         pass
-    elif ADD.fullmatch(command) or COMMIT.fullmatch(command):
+    elif m := ADD.fullmatch(command):
+        if any(SECRET_PATH.search(p) for p in m.group(1).split()):
+            raise Refuse("git add refuses secret-looking paths")
+        require_factory_branch(cwd)
+    elif COMMIT.fullmatch(command):
         require_factory_branch(cwd)
     elif m := PUSH.fullmatch(command):
         if require_factory_branch(cwd) != m.group(1):
