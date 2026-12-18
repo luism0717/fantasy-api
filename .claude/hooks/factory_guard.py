@@ -20,7 +20,7 @@ import re
 import subprocess
 import sys
 
-STATE_LABELS = {"factory:in-progress", "factory:blocked", "factory:needs-review"}
+STATE_LABELS = {"triage", "needs-human", "planned", "building", "in-review", "stuck"}
 GIT_WORD = re.compile(r"(git|gh)(-[\w.-]*)?", re.IGNORECASE)
 SPECIAL_RAW = re.compile(r"[$`\\]")
 SPECIAL_UNQUOTED = re.compile(r"[{}*?\[\]~]")
