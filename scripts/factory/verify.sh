@@ -4,30 +4,42 @@
 # the given checkout, waits for /docs, then runs the /verify-running-app curl flow. Exits non-zero,
 # with output, on any failed step. Pass the main checkout to restore the main stack afterwards.
 # The api image runs `alembic upgrade head` on start and shares the db, so a checkout whose
-# backend/migrations differs from main's is refused (FACTORY_ALLOW_MIGRATIONS=1 overrides, and
-# the restore from main will then need a manual downgrade).
+# backend/migrations differs from origin/main's is refused (FACTORY_ALLOW_MIGRATIONS=1 overrides, and
+# the restore from main will then need a manual downgrade). Needs git >= 2.31, curl >= 7.79.
 set -euo pipefail
 command -v flock >/dev/null || { echo "flock is required (Linux)" >&2; exit 1; }
 wt=$(cd "${1:?usage: verify.sh <checkout-path>}" && pwd)
-main=$(dirname "$(git -C "$wt" rev-parse --path-format=absolute --git-common-dir)")
+common=$(git -C "$wt" rev-parse --path-format=absolute --git-common-dir) || { echo "git >= 2.31 required" >&2; exit 1; }
+main=$(dirname "$common")
 exec 9>/tmp/fantasy-factory.lock
-flock -n 9 || { echo "another factory task holds the lock" >&2; exit 1; }
+flock -w 600 9 || { echo "another factory task holds the lock" >&2; exit 1; }
 
 api=http://localhost:8000
 jar=$(mktemp)
-trap 'rm -f "$jar"' EXIT
+ref=$(mktemp -d)
+replaced=
+cleanup() {
+  local rc=$?
+  rm -rf "$jar" "$ref"
+  [ "$rc" = 0 ] || [ -z "$replaced" ] || [ "$wt" = "$main" ] \
+    || echo "api was replaced from $wt; restore main with: $(realpath "$0") $main" >&2
+}
+trap cleanup EXIT
 fail() { echo "FAIL: $*" >&2; exit 1; }
 env_file=()
 [ -f "$main/.env" ] && env_file=(--env-file "$main/.env")
 compose() { docker compose -p fantasy-api "${env_file[@]}" -f "$wt/docker-compose.yml" "$@"; }
 docs_code() { curl -s -o /dev/null -w '%{http_code}' $api/docs; }
 
-if [ -z "${FACTORY_ALLOW_MIGRATIONS:-}" ] \
-  && ! diff -rq -x __pycache__ "$main/backend/migrations" "$wt/backend/migrations"; then
-  fail "backend/migrations differs from main; building would upgrade the shared db"
+if [ -z "${FACTORY_ALLOW_MIGRATIONS:-}" ]; then
+  git -C "$main" fetch -q origin main || echo "warning: fetch failed, comparing with a stale origin/main" >&2
+  git -C "$main" archive origin/main backend/migrations | tar -x -C "$ref"
+  diff -rq -x __pycache__ "$ref/backend/migrations" "$wt/backend/migrations" \
+    || fail "backend/migrations differs from origin/main; building would upgrade the shared db"
 fi
 
 # Same project name as the main stack, so only `api` is replaced.
+replaced=1
 compose up -d --build --no-deps api || fail "docker build/up"
 for _ in $(seq 60); do
   [ "$(docs_code)" = 200 ] && break
