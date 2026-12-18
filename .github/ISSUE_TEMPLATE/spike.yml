@@ -19,6 +19,6 @@ body:
     id: output
     attributes:
       label: Output
-      description: The doc or decision this must produce.
+      description: The doc or decision this must produce. This is the spike's Done means.
     validations:
       required: true

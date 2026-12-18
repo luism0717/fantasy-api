@@ -26,6 +26,6 @@
 
 ## Acceptance
 
-<!-- Copy the issue's Acceptance checklist, or its Done means if it has none, and tick it -->
+<!-- Copy the issue's Acceptance checklist, or its Done means (Output for spikes) if it has none, and tick it -->
 
 Closes #

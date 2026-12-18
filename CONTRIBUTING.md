@@ -53,13 +53,15 @@ test user and game in the shared db. The api image runs `alembic upgrade head` o
 checkout whose `backend/migrations` differs from the main checkout's is refused (`FACTORY_ALLOW_MIGRATIONS=1`
 overrides, at the cost of a manual downgrade before restoring main).
 
-### Pull request checklist
+### Issues
 
 Open issues from the forms in `.github/ISSUE_TEMPLATE/` (feature, bug, tech debt, spike, API gap);
-blank issues are disabled. Each form sets its label and title prefix. Feature, bug and tech-debt forms
-require a **Done means** line, and features also an **Acceptance** checklist, which is the finish condition
-copied into the PR (other forms use Done means). `blank_issues_enabled: false` only affects the web UI;
-issues filed with `gh` or a skill follow the forms by hand and do not set milestones.
+blank issues are disabled. Each form sets its label and title prefix. Every form except spike
+requires a **Done means** line (a spike's **Output** is its Done means), and features also have an
+**Acceptance** checklist. The PR copies the Acceptance checklist, or the Done means (the Output for
+spikes) when there is none. `blank_issues_enabled: false` only affects the web UI; issues filed with
+`gh` or a skill follow the forms by hand. The web form does not set milestones; `/file-api-gap` sets
+the type label and milestone through the CLI.
 
 ### Autonomous (factory) runs
 
